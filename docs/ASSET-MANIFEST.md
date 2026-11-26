@@ -2,7 +2,7 @@
 
 > owner：ASSETS ｜ 生成日期：2026-11-27 ｜ 工具：sharp 0.35.5（外部目录 `_work/assets-tools`，未写入项目依赖）
 >
-> 源文件：`C:\Users\Phantasy\OneDrive\桌面\AI短剧狂飙-3.0优化版.html`（12.4 MB，单文件 base64）
+> 源文件：`AI短剧狂飙-3.0优化版.html`（12.4 MB，单文件 base64；本机原始文件，未随仓库发布）
 > 解码原件：`_analysis/assets-raw/asset-01..25` ｜ 去 base64 副本：`_analysis/source-stripped.html`、`_analysis/css.css`
 
 ## 1. 概览

@@ -166,7 +166,7 @@ export const themes = {
     id: 'light',
     label: '浅 · 档案纸',
     shortLabel: '档案纸',
-    themeColor: '#e9e2d2',
+    themeColor: '#e6e8e3',
     ariaLabel: '切换到深色暗房主题',
   },
 }

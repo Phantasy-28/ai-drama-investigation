@@ -463,10 +463,10 @@ useActReveal(rootRef, ({ gsap, ScrollTrigger, mm }) => {
   border: 1px solid color-mix(in srgb, var(--gold) 24%, transparent);
   border-radius: 3px;
   background-image:
-    radial-gradient(ellipse at 50% 6%, color-mix(in srgb, var(--gold) 13%, transparent), transparent 56%),
+    radial-gradient(ellipse at 50% 6%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 56%),
     radial-gradient(ellipse at 50% 68%, rgba(0, 0, 0, 0.3), transparent 76%),
     url("../../assets/textures/cork.svg"),
-    linear-gradient(165deg, #3a3125, #28221a 56%, #1c1813);
+    linear-gradient(165deg, #1a3a33, #10261f 56%, #0a1915);
   background-repeat: no-repeat, no-repeat, repeat, no-repeat;
   background-position: center, center, center, center;
   background-size: auto, auto, 180px 180px, auto;
@@ -479,15 +479,15 @@ useActReveal(rootRef, ({ gsap, ScrollTrigger, mm }) => {
 
 [data-theme="light"] .eb-frame {
   background-image:
-    radial-gradient(ellipse at 50% 6%, color-mix(in srgb, var(--gold) 18%, transparent), transparent 58%),
-    radial-gradient(ellipse at 50% 68%, rgba(74, 54, 30, 0.2), transparent 78%),
+    radial-gradient(ellipse at 50% 6%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 58%),
+    radial-gradient(ellipse at 50% 68%, rgba(30, 50, 45, 0.18), transparent 78%),
     url("../../assets/textures/cork.svg"),
-    linear-gradient(165deg, #ddcfb4, #cdbb9a 58%, #c0aa84);
+    linear-gradient(165deg, #6aa392, #5a9b89 58%, #549582);
   box-shadow:
-    inset 0 0 110px rgba(74, 54, 30, 0.24),
+    inset 0 0 110px rgba(18, 58, 49, 0.26),
     0 24px 54px -34px var(--shadow-color),
-    0 0 0 7px #b09a76,
-    0 0 0 8px color-mix(in srgb, var(--gold) 42%, transparent);
+    0 0 0 7px #6f8f84,
+    0 0 0 8px color-mix(in srgb, var(--gold) 34%, transparent);
 }
 
 /* 桌面端把板子收进一屏：pin 从 40px 开始，板高 ≤ 视口 − 52px，
@@ -552,8 +552,8 @@ useActReveal(rootRef, ({ gsap, ScrollTrigger, mm }) => {
   z-index: 2;
   display: block;
   padding: clamp(5px, 0.5vw, 7px) clamp(5px, 0.5vw, 7px) clamp(30px, 2.6vw, 34px);
-  color: #2b2418;
-  background: linear-gradient(168deg, #fbf5e4, #eee1c4);
+  color: #2b322e;
+  background: linear-gradient(168deg, #f4f5f1, #e3e8e2);
   box-shadow:
     0 12px 26px rgba(0, 0, 0, 0.45),
     inset 0 1px 0 rgba(255, 255, 255, 0.55);
@@ -628,7 +628,7 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
   height: auto;
   aspect-ratio: var(--ar, 3 / 4);
   border: 1px solid rgba(43, 36, 24, 0.28);
-  background: #d8ccb2;
+  background: #d8ded8;
   object-fit: cover;
   object-position: top;
 }
@@ -638,7 +638,7 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
   right: 0;
   bottom: 5px;
   left: 0;
-  color: #4a3a22;
+  color: #3f4a45;
   font-family: var(--font-serif);
   font-size: clamp(10px, 0.82vw, 13px);
   font-weight: 700;
@@ -651,9 +651,9 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
 .eb-card--person {
   padding: clamp(5px, 0.55vw, 9px) clamp(5px, 0.55vw, 9px) clamp(30px, 2.6vw, 34px);
   background:
-    radial-gradient(circle at 12% 8%, rgba(160, 120, 50, 0.14), transparent 42%),
-    radial-gradient(circle at 90% 95%, rgba(160, 120, 50, 0.16), transparent 45%),
-    linear-gradient(172deg, #f5ecd4, #e9ddbd);
+    radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 42%),
+    radial-gradient(circle at 90% 95%, color-mix(in srgb, var(--accent-2) 10%, transparent), transparent 45%),
+    linear-gradient(172deg, #f4f5f1, #e4e9e4);
 }
 
 .eb-person__stamp {
@@ -677,7 +677,7 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
 .eb-person__no {
   display: block;
   margin: 0 2px 6px;
-  color: #8a744e;
+  color: #6f7c74;
   font-family: var(--font-mono);
   font-size: clamp(8px, 0.6vw, 9.5px);
   letter-spacing: 0.12em;
@@ -686,7 +686,7 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
 
 .eb-person__photo {
   display: block;
-  border: 1px solid #6b5a3a;
+  border: 1px solid #5f6e67;
   background: #fff;
 }
 
@@ -728,12 +728,12 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
   gap: 0.5rem;
   padding: 7px 13px;
   border: 1px solid rgba(158, 27, 30, 0.45);
-  background: linear-gradient(170deg, #fbf4e2, #efe1c2);
+  background: linear-gradient(170deg, #f4f5f1, #e4e9e4);
   white-space: nowrap;
 }
 
 .eb-intake__no {
-  color: #8a744e;
+  color: #6f7c74;
   font-family: var(--font-mono);
   font-size: clamp(8px, 0.62vw, 9.5px);
   letter-spacing: 0.12em;

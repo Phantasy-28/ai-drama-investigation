@@ -2,14 +2,14 @@
 
 ## 原始文件
 
-- `C:\Users\Phantasy\OneDrive\桌面\AI短剧狂飙-3.0优化版.html`（12.4 MB，UTF-8 无 BOM）
-- 去 base64 副本：`D:\orca_workspace\AI 短剧狂飙\_analysis\source-stripped.html`（1.3 MB）
+- `AI短剧狂飙-3.0优化版.html`（12.4 MB，UTF-8 无 BOM；本机原始文件，未随仓库发布）
+- 去 base64 副本：`<analysis-dir>/source-stripped.html`（1.3 MB；本地分析产物，未提交）
 
 **不要整份读原始 12 MB 文件**；用下面的切片和 grep。
 
 ## 章节 HTML 切片（已去 base64）
 
-目录：`D:\orca_workspace\AI 短剧狂飙\_analysis\html\`
+目录：`<analysis-dir>/html/`
 
 | 文件 | 内容 | 用途 |
 |---|---|---|

@@ -172,7 +172,10 @@
 }
 
 .section-title {
-  max-width: 22ch;
+  /* 标题占满 58rem 的章节头；中文字符不在词中断行，靠 <wbr> 在标点后换行。 */
+  max-width: 100%;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   font-family: var(--font-serif);
   font-size: var(--text-2xl);
   font-weight: 600;

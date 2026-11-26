@@ -52,6 +52,8 @@ const { lock, unlock } = useScrollLock()
 const { activate, deactivate } = useFocusTrap(panelRef, {
   onEscape: requestClose,
   initialFocus: '.infringement-overlay__close',
+  // 关闭后由父级把焦点还给触发卡；这里不再覆盖一次，避免两个 rAF 抢焦点。
+  restoreFocus: false,
 })
 
 function requestClose() {

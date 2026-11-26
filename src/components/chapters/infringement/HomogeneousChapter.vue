@@ -50,6 +50,10 @@ let lastTrigger = null
 let shakeTimer = 0
 let shakeFrame = 0
 let finishFrame = 0
+let focusTimer = 0
+let focusGuardTimer = 0
+let focusGuardTrigger = null
+let focusGuardHandler = null
 let finalPending = false
 let pinTrigger = null
 
@@ -232,13 +236,48 @@ function handleOverlayClose() {
   activeCard.value = null
 
   nextTick(() => {
-    if (trigger && trigger.isConnected) {
+    if (!trigger || !trigger.isConnected) return
+
+    const focusTrigger = () => {
       try {
         trigger.focus({ preventScroll: true })
       } catch (error) {
         trigger.focus()
       }
     }
+
+    focusTrigger()
+
+    // 浏览器移除 Teleport 对话框后可能把焦点退回 body；用一次性 focusout 守卫补回。
+    if (focusGuardTrigger && focusGuardHandler) {
+      focusGuardTrigger.removeEventListener('focusout', focusGuardHandler)
+    }
+    focusGuardTrigger = trigger
+    focusGuardHandler = () => {
+      requestAnimationFrame(() => {
+        if (!trigger.isConnected) return
+        if (document.activeElement === document.body) focusTrigger()
+      })
+    }
+    trigger.addEventListener('focusout', focusGuardHandler)
+    if (focusGuardTimer) window.clearTimeout(focusGuardTimer)
+    focusGuardTimer = window.setTimeout(() => {
+      focusGuardTimer = 0
+      if (focusGuardTrigger && focusGuardHandler) {
+        focusGuardTrigger.removeEventListener('focusout', focusGuardHandler)
+      }
+      focusGuardTrigger = null
+      focusGuardHandler = null
+    }, 900)
+
+    // 再兜底一次，覆盖 ScrollTrigger.refresh 之后的焦点修正。
+    if (focusTimer) window.clearTimeout(focusTimer)
+    focusTimer = window.setTimeout(() => {
+      focusTimer = 0
+      if (!trigger.isConnected) return
+      // 只在焦点掉回 body 时补；用户主动 Tab 到别处不抢回。
+      if (document.activeElement === document.body) focusTrigger()
+    }, 450)
 
     if (shouldFinish) {
       ScrollTrigger.refresh()
@@ -405,9 +444,18 @@ onBeforeUnmount(() => {
   if (shakeTimer) clearTimeout(shakeTimer)
   if (shakeFrame) cancelAnimationFrame(shakeFrame)
   if (finishFrame) cancelAnimationFrame(finishFrame)
+  if (focusTimer) clearTimeout(focusTimer)
+  if (focusGuardTimer) clearTimeout(focusGuardTimer)
+  if (focusGuardTrigger && focusGuardHandler) {
+    focusGuardTrigger.removeEventListener('focusout', focusGuardHandler)
+  }
   shakeTimer = 0
   shakeFrame = 0
   finishFrame = 0
+  focusTimer = 0
+  focusGuardTimer = 0
+  focusGuardTrigger = null
+  focusGuardHandler = null
   shakingCard.value = ''
   lastTrigger = null
   finalPending = false
@@ -786,7 +834,7 @@ html[data-gsap="off"] .hub-intro__lead {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: sepia(0.1) saturate(0.88) contrast(1.02);
+  filter: grayscale(0.68) sepia(0.06) saturate(0.72) contrast(1.04);
   transform: scale(var(--zoom, 1));
   transition:
     transform 0.9s var(--ease-out),
@@ -1134,7 +1182,7 @@ html[data-gsap="off"] .hub-intro__lead {
   }
 
   .hub-card {
-    flex: 0 0 min(78vw, 21rem);
+    flex: 0 0 min(80vw, 21rem);
     scroll-snap-align: center;
   }
 

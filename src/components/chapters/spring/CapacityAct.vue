@@ -382,7 +382,7 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
 }
 
 .act-head__title {
-  max-width: 30ch;
+  max-width: 100%;
   margin-top: var(--space-3);
   color: var(--ink);
   font-family: var(--font-serif);
@@ -390,6 +390,8 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.38;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }
 
@@ -420,6 +422,12 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
   gap: clamp(1.4rem, 3.4vh, 2.4rem);
   padding: clamp(3rem, 8vh, 6rem) var(--gutter);
   isolation: isolate;
+}
+
+/* 静态 / reduced：不 pin，舞台压成文档流里的紧凑实况块，首屏即可看到完整计数。 */
+.capacity-act.is-static .live-stage {
+  min-height: 0;
+  padding-block: clamp(2rem, 5vh, 3rem);
 }
 
 /* 横向出血的背景层：pin 的是舞台本体，负边距只留在这一层，
@@ -566,7 +574,7 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
 }
 
 .live-clock {
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .live-count {
@@ -668,7 +676,7 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
 }
 
 .speed__value {
-  color: var(--gold);
+  color: var(--accent);
   font-family: var(--font-mono);
   font-size: clamp(1.15rem, 2.5vw, 1.7rem);
   font-variant-numeric: tabular-nums;
@@ -713,7 +721,7 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
 }
 
 .waffle-year {
-  color: var(--gold);
+  color: var(--accent);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   letter-spacing: 0.14em;

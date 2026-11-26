@@ -390,6 +390,8 @@ useActReveal(rootRef, ({ gsap }) => {
   color: var(--doc-ink);
   background: linear-gradient(170deg, var(--doc-bg), var(--doc-bg-2));
   box-shadow: 0 20px 46px -30px rgba(74, 54, 30, 0.42);
+  /* 未盖章时印章会以 2.2 倍缩放待机，避免它在移动端撑出横向滚动。 */
+  overflow-x: clip;
 }
 
 .sealbox::before {

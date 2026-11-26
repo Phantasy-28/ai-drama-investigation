@@ -152,7 +152,7 @@ html[data-gsap="off"] .creator-act [data-reveal] {
 }
 
 .act-head__title {
-  max-width: 30ch;
+  max-width: 100%;
   margin-top: var(--space-3);
   color: var(--ink);
   font-family: var(--font-serif);
@@ -160,6 +160,8 @@ html[data-gsap="off"] .creator-act [data-reveal] {
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.38;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }
 

@@ -619,7 +619,7 @@ export function buildMarketOption(palette, options = {}) {
           lineStyle: { color: t.gold, type: 'dashed', width: 2 },
           label: {
             show: true,
-            position: 'insideEndTop',
+            position: 'insideStartTop',
             color: t.gold,
             fontSize: 12.5,
             fontFamily: t.font,

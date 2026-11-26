@@ -52,10 +52,10 @@ const PALETTES = {
   },
   light: {
     theme: 'light',
-    bg: '#e9e2d2',
-    bg2: '#ded4bf',
-    paper: '#f7f1e3',
-    paper2: '#f1e8d5',
+    bg: '#e6e8e3',
+    bg2: '#dde1dc',
+    paper: '#f4f5f1',
+    paper2: '#edf0ea',
     ink: '#1c2a27',
     inkDim: '#5b6a62',
     line: 'rgba(28,42,39,.18)',
@@ -70,7 +70,7 @@ const PALETTES = {
       textDim: '#5b6a62',
       axis: 'rgba(28,42,39,.35)',
       split: 'rgba(28,42,39,.12)',
-      tooltipBg: '#f7f1e3',
+      tooltipBg: '#f4f5f1',
       tooltipBorder: 'rgba(28,42,39,.18)',
       tooltipText: '#1c2a27',
       series: ['#0e6e64', '#2f5c86', '#a63b2b', '#8a6a34', '#3a948a', '#5b83a8'],
@@ -218,7 +218,8 @@ export function initTheme() {
       theme.value = stored
       userChosen = true
     } else {
-      theme.value = readSystemTheme()
+      // 首访默认「深 · 暗房」；主题切换后写入 drama-theme。
+      theme.value = 'dark'
     }
 
     bindSystemListener()

@@ -178,7 +178,7 @@ state = {
 ### 4.2 主题（`useTheme.js`）
 
 - `<html data-theme="dark|light">`；key `drama-theme`；兼容迁移旧 key `drama-boot-theme`。
-- 无保存值时跟随 `prefers-color-scheme`，SSR 不存在，默认 dark。
+- 无保存值时默认 **dark**（侦探暗房基调）；用户切换后写入 `drama-theme`，刷新保留。系统偏好只在用户未显式选择时作为可选初始值，不在首访强制覆盖 dark。
 - 封面切换器与导航切换器共用同一 composable，不各自写状态。
 - 切换时同步 `<meta name="theme-color">`；ECharts 通过 `palette` 重绘。
 - `data-motion="full|reduced|static"` 由 `useReducedMotion` 写到 `<html>`。

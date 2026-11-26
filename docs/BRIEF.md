@@ -12,7 +12,7 @@
 - GitHub Pages 可访问的 demo URL；
 - 素材已转为 AVIF/WebP + MP3，不再有 base64 图片；
 - 双主题贯穿全站；
-- 混合滚动：默认长滚动 + 3 个强制翻页节点 + 4 个关键 pin；
+- 混合滚动：默认长滚动 + 3 个强制翻页节点 + 4 个 pin 点位（hub 与 capacity 因解锁链路互斥，同时最多 3 个）；
 - 每一幕都有静态降级路径。
 
 ## 2. 硬约束（不可违背）
@@ -71,7 +71,7 @@
 ### 4.1 主滚动
 
 - 默认长滚动；每幕进入视口自动播放入场时间线（首次进入）。
-- 4 个 pin（桌面端）：
+- 4 个 pin 点位（桌面端；hub 与 capacity 因解锁链路互斥，同时最多 3 个）：
   1. 封面/立案（hero）
   2. 三卡门闩（同质化 hub）
   3. 产能实况（capacity 的 LIVE 计数器）
@@ -132,6 +132,6 @@
 - 三卡强制顺序、自动返回、刷新恢复、`?reset=1` 重置均通过。
 - 打开/关闭 overlay 5 次后 `ScrollTrigger.getAll().length` 回到基线；无重复 pin、无 console error。
 - 桌面 1440×900 与移动 390×844 截图无横向溢出；三卡移动端横滑。
-- `dist` 中无 `data:image/(jpeg|png);base64`；20 张图有 AVIF+WebP；2 条音频为 MP3。
+- `dist` 中无 `data:image/(jpeg|png);base64`；23 张图（去重 22 组）有 AVIF+WebP；2 条音频为 MP3。
 - 两主题截图的高饱和色相 30–45° 占比 < 60%。
 - GitHub Pages 部署成功，URL 可访问。

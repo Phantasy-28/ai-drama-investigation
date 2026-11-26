@@ -317,8 +317,17 @@ watch(
 )
 
 onMounted(() => {
-  if (props.instant) finishTyping()
-  else startTyping()
+  if (props.instant) {
+    finishTyping()
+    // 静态 / reduced：直接呈现一次生成完成的结果，不跑打字机与假进度。
+    if (crt.kw?.length && crt.tpl?.length) {
+      selectKw(crt.kw[0])
+      selectTpl(crt.tpl[0])
+      showResult(true)
+    }
+    return
+  }
+  startTyping()
 })
 
 onBeforeUnmount(() => {

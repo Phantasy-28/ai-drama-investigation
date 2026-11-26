@@ -2,7 +2,7 @@
 
 ## 0. 前置
 
-- 工作目录：`D:\orca_workspace\AI 短剧狂飙\ai-drama-investigation`
+- 工作目录：`<repo-root>`
 - GitHub CLI 已登录 `Phantasy-28`（scopes: repo, workflow）
 - 仓库名：`ai-drama-investigation`，public
 - Pages：GitHub Actions 构建，project site
@@ -11,7 +11,7 @@
 ## 1. 构建
 
 ```powershell
-cd "D:\orca_workspace\AI 短剧狂飙\ai-drama-investigation"
+cd "<repo-root>"
 npm ci
 npm run build
 ```
