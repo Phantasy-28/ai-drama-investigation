@@ -1,7 +1,8 @@
 # QA 验收报告 · AI 短剧狂飙
 
 - 验收日期：2026-11-27（Asia/Shanghai）
-- 验收对象：`ai-drama-investigation` QA 收口工作树（提交前）
+- 验收对象：`ai-drama-investigation` QA 收口工作树（提交 `86d08f3`）
+- 部署状态：已部署到 <https://phantasy-28.github.io/ai-drama-investigation/>；GitHub Actions build/deploy 成功（2026-11-27）。
 - 结论：**PASS WITH NOTES**
 - 是否可进入部署：**是**（构建、运行时、核心交互与视觉验收均通过；部署由主会话执行）
 
@@ -247,9 +248,9 @@ npm run preview -- --port 4174 --strictPort
 
 ---
 
-## 10. 截图与证据路径
+## 10. 本地 QA 证据（未随仓库发布）
 
-均使用项目相对路径，不含本机用户名。
+以下路径为本地验收产物，不含本机用户名；仓库只保留本报告与源码。
 
 - 构建日志：`_ops/qa/final-build.log`
 - 色相：`_ops/qa/hue/`（16 张）+ `_ops/qa/hue/hue-report.json`
@@ -271,11 +272,11 @@ npm run preview -- --port 4174 --strictPort
 4. **构建 warning**：ECharts chunk 549.58 kB > 500 kB；非错误。若要清零，可在主会话决定是否拆分/调高 `chunkSizeWarningLimit`。
 5. **首访固定深色**：已同步 ARCHITECTURE §4.2 为“无存储时默认 dark”；用户选择仍写入 `drama-theme`，刷新保留。
 6. **静态生成器自动展示一组最终结果**：使用现有 `crt.kw[0] × crt.tpl[0]` 数据（《山海奇镜之劈波斩浪》），不跑动画；未新增文案。属于静态最终态实现方式，供主会话知悉。
-7. **未做 GitHub Pages / 线上部署验证**：按 QA 边界仅本地 build + preview；部署由主会话执行。
-8. **工作树中存在非 QA 的既有改动**：`docs/BRIEF.md`、`docs/ASSET-MANIFEST.md`、`docs/DEPLOY.md`、`docs/SOURCE-MAP.md`、`.github/workflows/deploy.yml` 在 QA 开始前已有修改；QA 未触碰。QA 未 git commit/push。
+7. **GitHub Pages 已由主会话部署并验证**：线上首页 200，JS/图片/音频抽检 200；Actions build+deploy 成功。QA 阶段的本地 preview 只用于验收。
+8. **工作树中的既有改动已随提交 `86d08f3` 一并入库**：`docs/BRIEF.md`、`docs/ASSET-MANIFEST.md`、`docs/DEPLOY.md`、`docs/SOURCE-MAP.md`、`.github/workflows/deploy.yml` 为 QA 前主会话的规范/部署改动；QA 未改写其内容。
 
 ---
 
 ## 12. 结论
 
-**PASS WITH NOTES**。所有 P0 验收项通过；3 个 note 属于规范口径/构建提示/静态实现方式，不影响页面可演示性。可以进入主会话的最终 commit、GitHub Pages 部署与线上 URL 验证。
+**PASS WITH NOTES**。所有 P0 验收项通过；3 个 note 属于规范口径/构建提示/静态实现方式，不影响页面可演示性。已由主会话完成最终 commit、GitHub Pages 部署与线上 URL 抽检。
