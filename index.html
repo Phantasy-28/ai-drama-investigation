@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="AI 短剧狂飙：是内容的春天，还是侵权的温床？数据新闻 · 调查报道"
+    />
+    <meta name="theme-color" content="#07110f" />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>AI 短剧狂飙：是内容的春天，还是侵权的温床？</title>
+    <script>
+      /* 预绘制：主题、动效模式与 GSAP 状态必须在首屏 CSS 之前落到 <html> 上。 */
+      (function () {
+        var root = document.documentElement
+        var theme = 'dark'
+        var hasStoredTheme = false
+
+        try {
+          var stored = window.localStorage.getItem('drama-theme')
+          var legacy = window.localStorage.getItem('drama-boot-theme')
+
+          if (stored === 'dark' || stored === 'light') {
+            theme = stored
+            hasStoredTheme = true
+          } else if (legacy === 'dark' || legacy === 'light') {
+            theme = legacy
+            hasStoredTheme = true
+            window.localStorage.setItem('drama-theme', legacy)
+            window.localStorage.removeItem('drama-boot-theme')
+          }
+        } catch (error) {
+          /* 隐私模式 / 禁用存储：继续跟随系统。 */
+        }
+
+        if (!hasStoredTheme && window.matchMedia) {
+          try {
+            if (window.matchMedia('(prefers-color-scheme: light)').matches) theme = 'light'
+          } catch (error) {
+            /* 忽略不支持的颜色查询。 */
+          }
+        }
+
+        root.setAttribute('data-theme', theme)
+        root.style.colorScheme = theme
+
+        var motion = 'full'
+        try {
+          var params = new URLSearchParams(window.location.search)
+          var prefersReduced =
+            window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+          if (params.get('static') === '1') {
+            motion = 'static'
+          } else if (params.get('motion') === 'full') {
+            motion = 'full'
+          } else if (params.get('motion') === 'reduced') {
+            motion = 'reduced'
+          } else if (prefersReduced) {
+            motion = 'reduced'
+          }
+        } catch (error) {
+          motion = 'full'
+        }
+
+        root.setAttribute('data-motion', motion)
+        root.setAttribute('data-gsap', 'on')
+
+        var themeMeta = document.querySelector('meta[name="theme-color"]')
+        if (themeMeta) {
+          themeMeta.setAttribute('content', theme === 'light' ? '#e9e2d2' : '#07110f')
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>
+      <div
+        style="
+          max-width: 42rem;
+          margin: 18vh auto;
+          padding: 0 1.5rem;
+          font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+          line-height: 1.9;
+        "
+      >
+        本页面需要启用 JavaScript 才能展开卷宗。
+      </div>
+    </noscript>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

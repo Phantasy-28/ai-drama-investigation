@@ -1,0 +1,38 @@
+/* ============================================================
+   motion.css — reveal 初始态与静态/减弱动效兜底
+   规则：只有 data-motion="full" 且 data-gsap="on" 才允许预隐藏。
+   任何 reduced / static / GSAP 失败场景，内容都必须完整可见。
+   ============================================================ */
+
+html[data-motion="full"][data-gsap="on"] .reveal {
+  opacity: 0;
+  transform: translate3d(0, 1.6rem, 0);
+}
+
+/* 功能组件的 gsap 时间线完成后应加上 .is-in 或 .is-revealed */
+html[data-motion="full"][data-gsap="on"] .reveal.is-in,
+html[data-motion="full"][data-gsap="on"] .reveal.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+html[data-gsap="off"] .reveal,
+html[data-motion="reduced"] .reveal,
+html[data-motion="static"] .reveal {
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+/* GSAP 只在完整动效模式下接管；其余模式恢复文档流 */
+html[data-motion="reduced"] .pin-spacer,
+html[data-motion="static"] .pin-spacer {
+  display: none !important;
+}
+
+@media print {
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="150" viewBox="0 0 220 150" class="gavel-svg" aria-hidden="true">
+              <ellipse cx="110" cy="139" rx="78" ry="8" fill="#2a1a0c" opacity=".5"/>
+              <!-- 音板 / 底座 -->
+              <rect x="48" y="122" width="124" height="14" rx="4" fill="#6b4423" stroke="#3d2612" stroke-width="2"/>
+              <rect x="42" y="116" width="136" height="9" rx="3" fill="#8a5a2b" stroke="#3d2612" stroke-width="2"/>
+              <g class="gavel-head">
+                <!-- 槌柄：自槌头中央垂直向下，落在音板上 -->
+                <rect x="99" y="68" width="22" height="48" rx="8" fill="#8a5a2b" stroke="#3d2612" stroke-width="2"/>
+                <rect x="97" y="106" width="26" height="12" rx="5" fill="#c79a4e" stroke="#3d2612" stroke-width="2"/>
+                <!-- 槌头：横向木质圆柱，两端黄铜箍 -->
+                <rect x="28" y="26" width="164" height="48" rx="13" fill="#7a4d25" stroke="#33200e" stroke-width="3"/>
+                <rect x="28" y="26" width="164" height="15" rx="7" fill="#96602f" opacity=".85"/>
+                <rect x="20" y="31" width="16" height="38" rx="5" fill="#c79a4e" stroke="#33200e" stroke-width="2"/>
+                <rect x="184" y="31" width="16" height="38" rx="5" fill="#c79a4e" stroke="#33200e" stroke-width="2"/>
+                <path d="M48 53 H172" stroke="#5a3618" stroke-width="2" opacity=".45"/>
+              </g>
+            </svg>

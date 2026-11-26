@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.verify/
+.DS_Store
+Thumbs.db
+*.local
+*.log
+npm-debug.log*
+.vite/

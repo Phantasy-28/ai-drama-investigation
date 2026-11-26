@@ -1,0 +1,163 @@
+/* ============================================================
+   tokens.css — 双主题、排版、间距、动效、阴影与层级
+   颜色值由 ARCHITECTURE.md §7 定稿，功能组件只读变量。
+   ============================================================ */
+
+:root {
+  /* 字体：全部使用系统可用字体，不加载外部字体 */
+  --font-serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+  --font-mono: "SFMono-Regular", "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-kai: "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif;
+
+  /* 字号与行高 */
+  --text-xs: 0.6875rem;
+  --text-sm: 0.8125rem;
+  --text-base: clamp(1rem, 0.96rem + 0.18vw, 1.0625rem);
+  --text-md: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+  --text-lg: clamp(1.25rem, 1.12rem + 0.5vw, 1.5rem);
+  --text-xl: clamp(1.6rem, 1.34rem + 1vw, 2.15rem);
+  --text-2xl: clamp(2rem, 1.55rem + 1.9vw, 3.1rem);
+  --text-3xl: clamp(2.55rem, 1.75rem + 3.6vw, 4.75rem);
+  --leading-tight: 1.22;
+  --leading-snug: 1.55;
+  --leading-normal: 1.9;
+  --leading-loose: 2.05;
+  --tracking-wide: 0.14em;
+  --tracking-wider: 0.22em;
+  --tracking-tight: -0.01em;
+
+  /* 间距（4px 基准） */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+  --space-32: 8rem;
+
+  /* 尺寸 */
+  --nav-width: 14.5rem;
+  --mobile-bar-height: 3.625rem;
+  --reading-max: 48rem;
+  --content-max: 74rem;
+  --gutter: clamp(1.25rem, 4vw, 4rem);
+  --progress-height: 2px;
+
+  /* 圆角与描边 */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --radius-pill: 999px;
+  --border-width: 1px;
+  --border-strong: 1.5px;
+
+  /* 动效：克制、以 power3.out 手感为主 */
+  --duration-fast: 160ms;
+  --duration-base: 280ms;
+  --duration-slow: 620ms;
+  --duration-reveal: 900ms;
+  --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-in-out: cubic-bezier(0.645, 0.045, 0.355, 1);
+
+  /* 层级 */
+  --z-base: 0;
+  --z-content: 1;
+  --z-progress: 60;
+  --z-back-top: 70;
+  --z-mobile-bar: 80;
+  --z-nav: 90;
+  --z-drawer: 120;
+  --z-overlay: 300;
+  --z-boot: 500;
+  --z-debug: 9999;
+}
+
+/* ============================================================
+   深 · 暗房
+   ============================================================ */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #07110f;
+  --bg-2: #0b1815;
+  --paper: #10201c;
+  --paper-2: #142823;
+  --ink: #e9e2d0;
+  --ink-dim: #a7b8ae;
+  --line: rgba(120, 190, 175, 0.22);
+  --accent: #5cc9b8;
+  --accent-2: #7fa8c9;
+  --alert: #c8563f;
+  --gold: #c9a15a;
+  --string: #b33b32;
+
+  --accent-contrast: #04110e;
+  --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
+  --accent-2-soft: color-mix(in srgb, var(--accent-2) 15%, transparent);
+  --alert-soft: color-mix(in srgb, var(--alert) 16%, transparent);
+  --gold-soft: color-mix(in srgb, var(--gold) 14%, transparent);
+  --ink-soft: color-mix(in srgb, var(--ink) 6%, transparent);
+  --paper-soft: color-mix(in srgb, var(--paper) 68%, transparent);
+  --scrim: rgba(2, 9, 7, 0.82);
+  --grain-opacity: 0.3;
+  --grain-blend: soft-light;
+  --shadow-color: rgba(0, 0, 0, 0.7);
+  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.035), 0 10px 32px -22px var(--shadow-color);
+  --shadow-2: 0 2px 0 rgba(255, 255, 255, 0.04), 0 22px 60px -32px var(--shadow-color);
+  --shadow-3: 0 32px 90px -42px rgba(0, 0, 0, 0.9);
+  --focus-ring: var(--accent);
+  --selection-bg: var(--string);
+  --selection-ink: #f7f1e3;
+  --scrollbar-thumb: color-mix(in srgb, var(--ink-dim) 38%, transparent);
+  --scrollbar-track: var(--bg);
+  --hairline: var(--line);
+}
+
+/* ============================================================
+   浅 · 档案纸
+   ============================================================ */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #e9e2d2;
+  --bg-2: #ded4bf;
+  --paper: #f7f1e3;
+  --paper-2: #f1e8d5;
+  --ink: #1c2a27;
+  --ink-dim: #5b6a62;
+  --line: rgba(28, 42, 39, 0.18);
+  --accent: #0e6e64;
+  --accent-2: #2f5c86;
+  --alert: #a63b2b;
+  --gold: #8a6a34;
+  --string: #9e2f27;
+
+  --accent-contrast: #f7f1e3;
+  --accent-soft: color-mix(in srgb, var(--accent) 11%, transparent);
+  --accent-2-soft: color-mix(in srgb, var(--accent-2) 12%, transparent);
+  --alert-soft: color-mix(in srgb, var(--alert) 12%, transparent);
+  --gold-soft: color-mix(in srgb, var(--gold) 12%, transparent);
+  --ink-soft: color-mix(in srgb, var(--ink) 5%, transparent);
+  --paper-soft: color-mix(in srgb, var(--paper) 72%, transparent);
+  --scrim: rgba(42, 32, 20, 0.52);
+  --grain-opacity: 0.42;
+  --grain-blend: multiply;
+  --shadow-color: rgba(60, 43, 21, 0.34);
+  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.7), 0 12px 34px -24px var(--shadow-color);
+  --shadow-2: 0 2px 0 rgba(255, 255, 255, 0.65), 0 24px 56px -34px var(--shadow-color);
+  --shadow-3: 0 34px 90px -44px rgba(48, 34, 16, 0.5);
+  --focus-ring: var(--accent);
+  --selection-bg: var(--string);
+  --selection-ink: #fffaf0;
+  --scrollbar-thumb: color-mix(in srgb, var(--ink-dim) 42%, transparent);
+  --scrollbar-track: var(--bg);
+  --hairline: var(--line);
+}
