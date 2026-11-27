@@ -1,15 +1,16 @@
 <script setup>
 import ChapterShell from '@/components/layout/ChapterShell.vue'
 import PinBar from '@/components/layout/PinBar.vue'
-import ThreeFrameStoryboard from '@/components/chapters/intake/ThreeFrameStoryboard.vue'
+import EvidencePair from '@/components/chapters/intake/EvidencePair.vue'
 import JudgeScene from '@/components/chapters/intake/JudgeScene.vue'
+import { media } from '@/assets/media.js'
 import { CTA, HOOK, META, RECORD_1, RECORD_2, SOURCE_NOTE } from '@/data/chapters/intake.js'
 import { sanitizeHtml } from '@/components/chapters/intake/sanitizeHtml.js'
 
 /**
  * 案件导览 intake。
  *
- * 结构顺序：两条举报记录（第一条内嵌证物 1-1 三帧）→ 法官入口 → hook → 来源注。
+ * 结构顺序：两条举报记录（第一条内嵌证物 1-1 双图）→ 法官入口 → hook → 来源注。
  * 旧 CTA / pinbar 只在静态文档流保留；scene 模式由法庭收槌 pinAndGo 推进。
  * 文案全部来自 src/data/chapters/intake.js，只做白名单富文本清洗。
  * 无 pin / ScrollTrigger：scene 模式由 SceneStage 接管入场与滚动，
@@ -69,14 +70,15 @@ const hookBlocks = HOOK.map((block) => ({
           </h3>
           <p class="evidence__lead">{{ storyboard.lead }}</p>
 
-          <ThreeFrameStoryboard
-            :anchor="storyboard.anchor"
-            :title="storyboard.title"
-            :dossier="storyboard.dossier"
-            :frames="storyboard.frames"
-            :note="storyboard.note"
-            :replay="storyboard.replay"
-          />
+          <div :id="storyboard.anchor" class="evidence__visual">
+            <p class="evidence__visual-title">{{ storyboard.title }}</p>
+            <p class="evidence__visual-head">
+              <span class="evidence__visual-tag">{{ storyboard.dossier.tag }}</span>
+              <span class="evidence__visual-dossier">{{ storyboard.dossier.title }}</span>
+            </p>
+
+            <EvidencePair :images="media.evidence11" />
+          </div>
 
           <p class="evidence__detail" v-html="storyboardDetailHtml"></p>
           <p class="evidence__victim">{{ storyboard.victimNote }}</p>
@@ -284,6 +286,55 @@ const hookBlocks = HOOK.map((block) => ({
   line-height: 1.8;
 }
 
+/* 证物 1-1：标题、卷宗编号与双图都保留，图片本身由 EvidencePair 呈现。 */
+.evidence__visual {
+  min-width: 0;
+  margin-top: clamp(1rem, 2vw, 1.4rem);
+  scroll-margin-top: clamp(5rem, 12vh, 7rem);
+}
+
+.evidence__visual-title {
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: var(--text-md);
+  letter-spacing: 0.02em;
+  line-height: 1.6;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.evidence__visual-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.2rem 0.9rem;
+  margin-top: 0.45rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--gold) 26%, var(--line));
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--paper-2) 72%, transparent);
+}
+
+.evidence__visual-tag {
+  color: color-mix(in srgb, var(--gold) 74%, var(--ink));
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.evidence__visual-dossier {
+  min-width: 0;
+  color: var(--ink-dim);
+  font-family: var(--font-serif);
+  font-size: var(--text-xs);
+  letter-spacing: 0.03em;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
 .evidence__detail {
   margin-top: var(--space-4);
   color: var(--ink-dim);
@@ -469,6 +520,15 @@ const hookBlocks = HOOK.map((block) => ({
   .record__tag {
     font-size: 0.6875rem;
     letter-spacing: 0.03em;
+  }
+
+  .evidence__visual-title {
+    font-size: var(--text-base);
+  }
+
+  .evidence__visual-head {
+    gap: 0.15rem 0.5rem;
+    padding: 0.4rem 0.6rem;
   }
 
   .intake-rules {

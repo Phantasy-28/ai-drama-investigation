@@ -2,13 +2,14 @@ import { computed, ref } from 'vue'
 import { themes as themeDefinitions } from '@/data/site.js'
 
 /**
- * useTheme —— 全站双主题唯一状态源。
- * 封面切换器与导航切换器共用这里的 theme / setTheme。
+ * useTheme —— 全站双主题唯一状态源（纯内存）。
+ *
+ * 默认恒为「深 · 暗房」；setTheme 只改内存与 <html data-theme>，
+ * 不做任何持久化，刷新后自然回到 dark（浅色系统偏好也不保留）。
+ * 初始化时清掉旧版本写入的 drama-theme / drama-boot-theme。
  */
 
-const STORAGE_KEY = 'drama-theme'
-const LEGACY_STORAGE_KEY = 'drama-boot-theme'
-const LIGHT_QUERY = '(prefers-color-scheme: light)'
+const LEGACY_THEME_KEYS = ['drama-theme', 'drama-boot-theme']
 
 const PALETTES = {
   dark: {
@@ -52,14 +53,14 @@ const PALETTES = {
   },
   light: {
     theme: 'light',
-    bg: '#b9a888',
-    bg2: '#b6a585',
+    bg: '#b19e7e',
+    bg2: '#a79373',
     paper: '#dcccaa',
     paper2: '#d1c09d',
     ink: '#1f1a11',
-    inkDim: '#3b3124',
+    inkDim: '#33291d',
     line: 'rgba(60,45,25,.28)',
-    accent: '#6b271c',
+    accent: '#571810',
     accent2: '#365f57',
     alert: '#8f2318',
     gold: '#6b4d17',
@@ -73,7 +74,7 @@ const PALETTES = {
       tooltipBg: '#dcccaa',
       tooltipBorder: 'rgba(60,45,25,.3)',
       tooltipText: '#1f1a11',
-      series: ['#6b271c', '#2f524a', '#8f2318', '#5c3f10', '#4f3c20', '#365f57'],
+      series: ['#571810', '#2f524a', '#8f2318', '#5c3f10', '#4f3c20', '#365f57'],
       seriesSoft: [
         'rgba(107,39,28,.14)',
         'rgba(47,82,74,.14)',
@@ -97,83 +98,28 @@ export const palette = computed(() => PALETTES[theme.value] || PALETTES.dark)
 export const themeMeta = computed(() => themeDefinitions[theme.value] || themeDefinitions.dark)
 
 let initialized = false
-let userChosen = false
-let systemQuery = null
-let systemListenerBound = false
 
-function readStoredTheme() {
-  if (typeof window === 'undefined') return null
-
-  try {
-    const stored = window.localStorage.getItem(STORAGE_KEY)
-    if (stored === 'dark' || stored === 'light') return stored
-
-    const legacy = window.localStorage.getItem(LEGACY_STORAGE_KEY)
-    if (legacy === 'dark' || legacy === 'light') {
-      // 兼容旧开屏键，迁移一次后删除。
-      window.localStorage.setItem(STORAGE_KEY, legacy)
-      window.localStorage.removeItem(LEGACY_STORAGE_KEY)
-      return legacy
-    }
-  } catch (error) {
-    return null
-  }
-
-  return null
-}
-
-function readSystemTheme() {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 'dark'
-  try {
-    return window.matchMedia(LIGHT_QUERY).matches ? 'light' : 'dark'
-  } catch (error) {
-    return 'dark'
-  }
-}
-
-function writeStoredTheme(value) {
+/** 只清旧键，不读不写当前主题；刷新后由默认 dark 重新开始。 */
+function clearLegacyThemeStorage() {
   if (typeof window === 'undefined') return
   try {
-    window.localStorage.setItem(STORAGE_KEY, value)
-    window.localStorage.removeItem(LEGACY_STORAGE_KEY)
+    for (const key of LEGACY_THEME_KEYS) {
+      window.localStorage.removeItem(key)
+    }
   } catch (error) {
     /* 存储不可用时只保留本次会话状态。 */
   }
 }
 
-function updateThemeColor(value) {
-  if (typeof document === 'undefined') return
-  const meta = document.querySelector('meta[name="theme-color"]')
-  const color = (themeDefinitions[value] || themeDefinitions.dark).themeColor
-  if (!meta) {
-    const created = document.createElement('meta')
-    created.setAttribute('name', 'theme-color')
-    created.setAttribute('content', color)
-    document.head.appendChild(created)
-    return
-  }
-  meta.setAttribute('content', color)
-}
-
 function applyDom(value) {
   if (typeof document === 'undefined') return
-  const root = document.documentElement
-  root.setAttribute('data-theme', value)
-  root.style.colorScheme = value
-  updateThemeColor(value)
+  document.documentElement.setAttribute('data-theme', value)
 }
 
-export function setTheme(next, options = {}) {
+export function setTheme(next) {
   if (next !== 'dark' && next !== 'light') return theme.value
 
-  const { persist = true } = options
   theme.value = next
-
-  if (persist) {
-    userChosen = true
-    writeStoredTheme(next)
-  }
-
   applyDom(next)
   return next
 }
@@ -184,45 +130,11 @@ export function toggleTheme() {
 
 export const toggle = toggleTheme
 
-function handleSystemChange(event) {
-  if (userChosen) return
-  const next = event.matches ? 'light' : 'dark'
-  theme.value = next
-  applyDom(next)
-}
-
-function bindSystemListener() {
-  if (systemListenerBound || typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return
-  }
-
-  try {
-    systemQuery = window.matchMedia(LIGHT_QUERY)
-    if (typeof systemQuery.addEventListener === 'function') {
-      systemQuery.addEventListener('change', handleSystemChange)
-    } else if (typeof systemQuery.addListener === 'function') {
-      systemQuery.addListener(handleSystemChange)
-    }
-    systemListenerBound = true
-  } catch (error) {
-    /* 忽略不支持的颜色查询。 */
-  }
-}
-
 export function initTheme() {
   if (!initialized) {
     initialized = true
-
-    const stored = readStoredTheme()
-    if (stored) {
-      theme.value = stored
-      userChosen = true
-    } else {
-      // 首访默认「深 · 暗房」；主题切换后写入 drama-theme。
-      theme.value = 'dark'
-    }
-
-    bindSystemListener()
+    clearLegacyThemeStorage()
+    theme.value = 'dark'
   }
 
   applyDom(theme.value)

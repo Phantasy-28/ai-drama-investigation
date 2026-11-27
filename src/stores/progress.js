@@ -1,7 +1,7 @@
 import { computed, reactive } from 'vue'
 
 /**
- * progress.js — 单例进度 store。
+ * progress.js — 单例进度 store（纯内存）。
  *
  * state = {
  *   version: 1,
@@ -10,8 +10,9 @@ import { computed, reactive } from 'vue'
  * }
  *
  * 约束：
- * - localStorage key 固定为 drama-progress-v1；
- * - 坏数据安全回退，任何读写异常都不向业务层抛出；
+ * - 不做任何跨刷新持久化：每次加载 pinned 为空、三卡全部未完成；
+ *   初始化时清理旧版本遗留的 drama-progress-v1，避免脏数据回流；
+ * - 坏数据不再有入口：状态只在内存里由本 store 写入；
  * - 三卡各自独立完成，不强制 face -> voice -> wash 顺序；
  * - 章节门闩由“上一证据组是否已钉”推导，不依赖组件内部状态。
  */
@@ -50,117 +51,19 @@ function createDefaultState() {
   }
 }
 
-function getStorage() {
-  if (typeof window === 'undefined') return null
+/** 只清旧键，不读取；跨刷新记忆从这里开始归零。 */
+function clearStoredProgress() {
+  if (typeof window === 'undefined') return
   try {
-    return window.localStorage
+    window.localStorage.removeItem(PROGRESS_STORAGE_KEY)
   } catch (error) {
-    return null
+    /* 忽略禁用存储 */
   }
 }
 
-function hasResetFlag() {
-  if (typeof window === 'undefined') return false
-  try {
-    return new URLSearchParams(window.location.search).get('reset') === '1'
-  } catch (error) {
-    return false
-  }
-}
+clearStoredProgress()
 
-function normalizeCards(rawCards) {
-  const cards = { face: false, voice: false, wash: false }
-  if (!rawCards || typeof rawCards !== 'object') return cards
-
-  // 三卡各自独立：只认各自的布尔值，不按顺序推断/补齐低阶完成。
-  cards.face = rawCards.face === true
-  cards.voice = rawCards.voice === true
-  cards.wash = rawCards.wash === true
-
-  return cards
-}
-
-function sanitizeProgress(raw) {
-  if (!raw || typeof raw !== 'object') return createDefaultState()
-  if (raw.version !== 1) return createDefaultState()
-
-  const next = createDefaultState()
-  next.cards = normalizeCards(raw.cards)
-
-  if (Array.isArray(raw.pinned)) {
-    const seen = new Set()
-    for (const id of raw.pinned) {
-      if (typeof id !== 'string') continue
-      if (!PIN_GROUP_IDS.includes(id)) continue
-      if (seen.has(id)) continue
-      seen.add(id)
-      next.pinned.push(id)
-    }
-  }
-
-  return next
-}
-
-function readProgress() {
-  if (typeof window === 'undefined') return createDefaultState()
-
-  const storage = getStorage()
-  if (!storage) return createDefaultState()
-
-  if (hasResetFlag()) {
-    try {
-      storage.removeItem(PROGRESS_STORAGE_KEY)
-    } catch (error) {
-      /* 忽略禁用存储 */
-    }
-    return createDefaultState()
-  }
-
-  let raw = null
-  try {
-    raw = storage.getItem(PROGRESS_STORAGE_KEY)
-  } catch (error) {
-    return createDefaultState()
-  }
-
-  if (!raw) return createDefaultState()
-
-  try {
-    return sanitizeProgress(JSON.parse(raw))
-  } catch (error) {
-    // 损坏的 JSON 直接清掉，不阻塞页面。
-    try {
-      storage.removeItem(PROGRESS_STORAGE_KEY)
-    } catch (removeError) {
-      /* 忽略 */
-    }
-    return createDefaultState()
-  }
-}
-
-function persist() {
-  const storage = getStorage()
-  if (!storage) return false
-  try {
-    storage.setItem(
-      PROGRESS_STORAGE_KEY,
-      JSON.stringify({
-        version: 1,
-        cards: {
-          face: state.cards.face === true,
-          voice: state.cards.voice === true,
-          wash: state.cards.wash === true,
-        },
-        pinned: PIN_GROUP_IDS.filter((id) => state.pinned.includes(id)),
-      }),
-    )
-    return true
-  } catch (error) {
-    return false
-  }
-}
-
-export const state = reactive(readProgress())
+export const state = reactive(createDefaultState())
 
 /** 兼容命名：部分组件可能按 progress 读取。 */
 export const progress = state
@@ -189,7 +92,6 @@ export function completeCard(id) {
   if (state.cards[id] === true) return true
 
   state.cards[id] = true
-  persist()
   return true
 }
 
@@ -207,7 +109,6 @@ export function pinGroup(id) {
   if (state.pinned.includes(id)) return true
 
   state.pinned.push(id)
-  persist()
   return true
 }
 
@@ -221,21 +122,14 @@ export function isChapterUnlocked(chapterId) {
   return isPinned(gate)
 }
 
-/** ?reset=1 与演示重置共用；清空内存与持久化进度。 */
+/** ?reset=1 与演示重置共用；清空内存进度，并顺手清掉旧持久化键。 */
 export function resetProgress() {
   state.cards.face = false
   state.cards.voice = false
   state.cards.wash = false
   state.pinned.splice(0, state.pinned.length)
 
-  const storage = getStorage()
-  if (storage) {
-    try {
-      storage.removeItem(PROGRESS_STORAGE_KEY)
-    } catch (error) {
-      /* 忽略禁用存储 */
-    }
-  }
+  clearStoredProgress()
 }
 
 export default state

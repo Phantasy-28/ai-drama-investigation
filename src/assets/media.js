@@ -1,7 +1,9 @@
 // 资源清单（src/assets/** 由 ASSETS 独占）
 // 来源：AI短剧狂飙-3.0优化版.html 内联 base64 素材，经 sharp 转为 AVIF/WebP。
+// 例外：evidence11-* 两张新图来自本次新增素材（1400×1240 / 1600×800），按同规格转码。
 // 图片：等比缩放、未裁剪、未放大、已剥离元数据；音频：原 MP3 字节复制，未转码。
 // alt / caption / cap 均取自原 HTML（alt 属性、SB_CAPS、CLUES.cap），未改写。
+// 例外：evidence11 两张新图的 alt 为本次新增，仅用于读屏，不生成可见图注。
 
 import storyboard01AVIF from './images/storyboard-01.avif?url'
 import storyboard01WEBP from './images/storyboard-01.webp?url'
@@ -9,6 +11,10 @@ import storyboard02AVIF from './images/storyboard-02.avif?url'
 import storyboard02WEBP from './images/storyboard-02.webp?url'
 import storyboard03AVIF from './images/storyboard-03.avif?url'
 import storyboard03WEBP from './images/storyboard-03.webp?url'
+import evidence11StigmaAVIF from './images/evidence11-stigma.avif?url'
+import evidence11StigmaWEBP from './images/evidence11-stigma.webp?url'
+import evidence11CompareAVIF from './images/evidence11-compare.avif?url'
+import evidence11CompareWEBP from './images/evidence11-compare.webp?url'
 import faceStyledAVIF from './images/face-styled.avif?url'
 import faceStyledWEBP from './images/face-styled.webp?url'
 import facePlainAVIF from './images/face-plain.avif?url'
@@ -81,6 +87,26 @@ const storyboard = [
     height: 540,
     alt: '分镜三：舆论反噬',
     caption: '③ 反噬 —— 评论区质问涌来：「本人知情吗？」三个月零商拍，从这一天开始',
+  },
+];
+
+/* 证物 1-1 新证据图：不播放、不加可见图注，alt 仅供读屏。 */
+const evidence11 = [
+  {
+    id: 'evidence11-stigma',
+    avif: evidence11StigmaAVIF,
+    webp: evidence11StigmaWEBP,
+    width: 1400,
+    height: 1240,
+    alt: '短剧截图：一名绿衣女子被指着斥责，以及她面部带伤流血的拼接画面',
+  },
+  {
+    id: 'evidence11-compare',
+    avif: evidence11CompareAVIF,
+    webp: evidence11CompareWEBP,
+    width: 1600,
+    height: 800,
+    alt: '真人与 AI 角色面部对比：左侧为白衬衫生活照，右侧为同脸的古装短剧角色',
   },
 ];
 
@@ -306,6 +332,6 @@ const icons = {
   gavel: iconGavel,
 };
 
-export const media = { storyboard, face, voice, clues, looks, textures, icons };
+export const media = { storyboard, evidence11, face, voice, clues, looks, textures, icons };
 
 export default media;

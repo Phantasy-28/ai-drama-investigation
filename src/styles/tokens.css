@@ -131,6 +131,12 @@
   --scan-color: rgba(232, 182, 76, 0.06);
   --vignette: rgba(0, 0, 0, 0.52);
 
+  /* 45° 软木/毛毡斜纹：暗房只保留极轻的纤维走向，不抢琥珀灯晕 */
+  --cork-stripe-dark: rgba(0, 0, 0, 0.3);
+  --cork-stripe-light: rgba(232, 182, 76, 0.08);
+  --cork-stripe-opacity: 0.34;
+  --cork-stripe-blend: soft-light;
+
   /* 深棕毛毡 / 软木 */
   --felt: #2b1b12;
   --felt-2: #1a100b;
@@ -197,25 +203,26 @@
 [data-theme="light"] {
   color-scheme: light;
 
-  --bg: #b9a888;
-  /* DESIGN-V2 原值 #ad9b7a；略提亮一档，保证导航/抽屉内酒红小字 ≥ 4.5:1。 */
-  --bg-2: #b6a585;
+  /* 在旧纸基准上再压一档：比旧值 #b9a888 深，仍高于 DESIGN-V2 原值 #ad9b7a。 */
+  --bg: #b19e7e;
+  /* 导航/抽屉/移动端顶栏的次级底色；深一档后文字 token 已同步重算 AA。 */
+  --bg-2: #a79373;
   --bg-3: #a08e6d;
   --paper: #dcccaa;
   --paper-2: #d1c09d;
   --paper-3: #c6b38c;
   --ink: #1f1a11;
-  /* DESIGN-V2 原值 #4b4030 在旧纸底上仅 4.35:1；同色相压深到 AA。 */
-  --ink-dim: #3b3124;
+  /* 底色压深后重算：旧 #3b3124 在 --bg-2 上仅 4.28:1，同色相再压一档到 AA。 */
+  --ink-dim: #33291d;
   --ink-faint: #5c4e39;
   --line: rgba(60, 45, 25, 0.28);
   --line-strong: rgba(60, 45, 25, 0.44);
-  /* 酒红主色压深一档，保证在软木底上的小字 ≥ 4.5:1。 */
-  --accent: #6b271c;
+  /* 酒红主色随底色同步压深，保证 0.6–0.8rem 小字在 --bg-2 上 ≥ 4.5:1。 */
+  --accent: #571810;
   --accent-2: #365f57;
   --alert: #8f2318;
   /* 仅用于旧纸/软木底上的红色小字；红底、图表底色仍用 --alert。 */
-  --alert-text: #701b12;
+  --alert-text: #58140d;
   --gold: #6b4d17;
   --string: #9e2f27;
 
@@ -228,6 +235,12 @@
   --scan-opacity: 0.12;
   --scan-color: rgba(83, 64, 38, 0.08);
   --vignette: rgba(79, 58, 32, 0.16);
+
+  /* 45° 软木斜纹：暖棕暗纹 + 旧纸高光的双色带，压深底色后更能看见 */
+  --cork-stripe-dark: rgba(74, 50, 24, 0.24);
+  --cork-stripe-light: rgba(255, 246, 222, 0.24);
+  --cork-stripe-opacity: 0.5;
+  --cork-stripe-blend: soft-light;
 
   /* 软木板比页面浅一档，卡片仍用 --paper 提亮 */
   --felt: #8b6a47;

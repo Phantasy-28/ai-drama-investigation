@@ -31,7 +31,7 @@ npm run preview   # 预览：http://localhost:4173/ai-drama-investigation/
 ```
 
 - 主幕 `scene` 清单在 `src/data/scenes.js`，组件映射在 `src/scenes/registry.js`。
-- 场景状态在 `src/stores/scene.js`（`drama-scene-v1`），证据钉在 `src/stores/progress.js`。
+- 场景状态在 `src/stores/scene.js`（纯内存；刷新重置），证据钉在 `src/stores/progress.js`（纯内存）。
 - 舞台壳：`src/components/scene/SceneStage.vue`、`SceneNavRail.vue`、`SceneFooter.vue`、`StaticReader.vue`。
 - 三卡全部自由点击；换脸/声音完成停留总结，点“返回三选一”回 hub；洗稿完成点“前往低俗化”进入 02。
 - 所有推进都由访问者点击页脚/完成按钮触发，不自动跳转。
@@ -42,7 +42,7 @@ npm run preview   # 预览：http://localhost:4173/ai-drama-investigation/
 - `?reset=1`：清空场景/贴证/三卡进度，回到卷宗。
 - `?static=1`：静态阅读（12 幕文档流，无导航锁/无页脚推进）。
 - `?motion=reduced` / `?motion=full`：强制减弱/完整动效。
-- `#scene-<id>`：场景深链（仅已访问幕）；刷新保留当前幕与已访问幕。
+- `#scene-<id>`：本次会话内的场景深链；**刷新/重新打开会回到 hero**，不会恢复上次进度。
 
 ## 目录
 
@@ -67,7 +67,8 @@ src/
 ## 主题与素材
 
 - 默认 `深 · 暗房`；`浅 · 档案纸` 为低饱和旧纸棕黄，保留纸纹/纤维。
-- 主题存储 `drama-theme`；`index.html` 预绘制避免闪白。
+- **每次打开/刷新都从初始未解锁状态开始**：hero、仅“卷宗”、证据/三卡清空、主题回默认暗房；不写 localStorage。
+- 主题切换只在本会话内生效；刷新回 `深 · 暗房`。
 - 图片 23 张语义素材去重为 22 组 AVIF+WebP；音频 2 条 MP3；构建产物不含 base64 图片。
 - 法官手册为 CSS 3D 书；法槌为金属/木质渐变 SVG；图钉/火漆/证据卡有厚度/高光。
 

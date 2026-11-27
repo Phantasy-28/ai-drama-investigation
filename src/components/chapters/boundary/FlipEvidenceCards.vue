@@ -6,11 +6,10 @@ import BoundaryEvidence from './BoundaryEvidence.vue'
 import { EVIDENCE_52 } from '@/data/chapters/boundary.js'
 
 /**
- * 证物 5-2 · 三张翻转卡
+ * 证物 5-2 · 两张翻转卡
  *
- * - 前两张背面来自 boundary.js 的 back 数据，完整渲染；
- * - 第三张 back 为 null，原页面就是空卡：只保留正面「结案前 · 勿拆 /
- *   证物 5-2（叁）」，点击不做任何翻面、不补写内容；
+ * - （壹）（贰）背面来自 boundary.js 的 back 数据，完整渲染；
+ * - 桌面两张卡等宽平铺、填满容器，移动端单列；
  * - 原生 <button> 承载点击 / Enter / Space，:focus-visible 有可见焦点环；
  * - 翻面用 CSS 3D，盖章戳随翻面出现，无 GSAP / timer / listener。
  */
@@ -26,13 +25,10 @@ const openCards = ref({})
 const liveMessage = ref('')
 
 function isOpen(card) {
-  return Boolean(card.back) && openCards.value[card.id] === true
+  return openCards.value[card.id] === true
 }
 
 function toggleCard(card) {
-  // 第三张是空卡：保持封存正面，不生成任何背面内容。
-  if (!card.back) return
-
   const next = !isOpen(card)
   openCards.value = { ...openCards.value, [card.id]: next }
   liveMessage.value = next ? card.back.text : ''
@@ -52,21 +48,17 @@ function toggleCard(card) {
         :key="card.id"
         type="button"
         class="flip-card"
-        :class="{
-          'is-open': isOpen(card),
-          'flip-card--blank': !card.back,
-        }"
+        :class="{ 'is-open': isOpen(card) }"
         :data-card="card.id"
         :aria-label="card.front"
-        :aria-expanded="card.back ? isOpen(card) : undefined"
-        :aria-controls="card.back ? `ev52-${card.id}-back` : undefined"
-        :aria-disabled="card.back ? undefined : 'true'"
+        :aria-expanded="isOpen(card)"
+        :aria-controls="`ev52-${card.id}-back`"
         @click="toggleCard(card)"
       >
         <span class="flip-card__inner">
           <span
             class="flip-card__face flip-card__face--front"
-            :aria-hidden="card.back && isOpen(card) ? 'true' : 'false'"
+            :aria-hidden="isOpen(card) ? 'true' : 'false'"
           >
             <Pin3D class="flip-card__pin" size="sm" tone="brass" />
             <Stamp3D
@@ -80,7 +72,6 @@ function toggleCard(card) {
           </span>
 
           <span
-            v-if="card.back"
             :id="`ev52-${card.id}-back`"
             class="flip-card__face flip-card__face--back"
             :aria-hidden="isOpen(card) ? 'false' : 'true'"
@@ -104,8 +95,9 @@ function toggleCard(card) {
 <style scoped>
 .flip-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(0.75rem, 1.6vw, 1.15rem);
+  width: 100%;
   min-width: 0;
 }
 
@@ -147,13 +139,9 @@ function toggleCard(card) {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .flip-card:not(.flip-card--blank):not(.is-open):hover::after {
+  .flip-card:not(.is-open):hover::after {
     transform: translateY(2px);
   }
-}
-
-.flip-card--blank {
-  cursor: default;
 }
 
 .flip-card:focus-visible {
@@ -175,7 +163,7 @@ function toggleCard(card) {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .flip-card:not(.flip-card--blank):not(.is-open):hover .flip-card__inner {
+  .flip-card:not(.is-open):hover .flip-card__inner {
     transform: translateY(-3px);
   }
 }
@@ -247,22 +235,6 @@ function toggleCard(card) {
   letter-spacing: 0.1em;
   line-height: 1.5;
   text-align: center;
-}
-
-.flip-card--blank .flip-card__face--front {
-  border-style: solid;
-  border-color: color-mix(in srgb, var(--line) 90%, transparent);
-  background:
-    repeating-linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--line) 34%, transparent) 0 1px,
-      transparent 1px 9px
-    ),
-    var(--paper-2);
-}
-
-.flip-card--blank .flip-card__seal {
-  opacity: 0.62;
 }
 
 /* ------------------------------------------------------------------ */

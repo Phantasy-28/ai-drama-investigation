@@ -76,6 +76,77 @@ body::after {
   );
 }
 
+/* 45° 软木斜纹：独立一层，叠在 grain / 扫描线之上但仍在内容之下。
+   浅色主题用暖棕暗纹 + 旧纸高光双色带，深色主题只留极轻纤维。
+   方向对齐参考图的“/”斜纹（45° 几何，等效 135deg 渐变方向）。
+   同一定义也供幕式舞台、hero 与 chapter-alt 面板复用，避免频率/相位漂移。 */
+:root {
+  --cork-45-layer: repeating-linear-gradient(
+    135deg,
+    var(--cork-stripe-dark) 0 2px,
+    transparent 4px 6px,
+    var(--cork-stripe-light) 7px 9px,
+    transparent 11px 12px
+  );
+  /* 直接做背景层时没有 opacity 可调，用半透明版本降低一档强度 */
+  --cork-45-layer-soft: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--cork-stripe-dark) 32%, transparent) 0 2px,
+    transparent 4px 6px,
+    color-mix(in srgb, var(--cork-stripe-light) 32%, transparent) 7px 9px,
+    transparent 11px 12px
+  );
+}
+
+#app::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--cork-stripe-opacity);
+  mix-blend-mode: var(--cork-stripe-blend);
+  background-image: var(--cork-45-layer);
+}
+
+/* 幕式舞台的主面板是不透明渐变，会盖住 #app::before。
+   这里用负 z-index 伪元素：位于舞台背景之上、全部幕内容/页脚之下，
+   既让斜纹真正出现在 hero/chapter 大面板上，又不碰正文与图片。 */
+html[data-theme] .scene-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: calc(var(--cork-stripe-opacity) * 0.42);
+  mix-blend-mode: var(--cork-stripe-blend);
+  background-image: var(--cork-45-layer);
+}
+
+/* hero 卷宗封面面板自身有半透明旧纸底，需要再铺一层才看得清；
+   仍在 ::before 内框与全部文字之下。纹理比舞台底再收一档，避免抢字。 */
+html[data-theme] .hero__inner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: calc(var(--cork-stripe-opacity) * 0.58);
+  mix-blend-mode: var(--cork-stripe-blend);
+  background-image: var(--cork-45-layer);
+}
+
+/* chapter-alt 自带接近不透明的旧纸渐变，会再次盖住舞台斜纹；
+   在它自己的背景层最上方补一道，仍在章节全部内容之下。 */
+html[data-theme] .chapter-alt {
+  background-image:
+    var(--cork-45-layer-soft),
+    linear-gradient(180deg, var(--paper-soft) 0%, transparent 32%),
+    linear-gradient(0deg, var(--paper-soft) 0%, transparent 40%);
+  background-blend-mode: soft-light, normal, normal;
+}
+
 #app {
   position: relative;
   z-index: var(--z-content);
@@ -298,8 +369,16 @@ html[data-theme="light"] .crt-screen .chip:hover {
   background: color-mix(in srgb, var(--crt-accent) 26%, var(--crt-bg));
 }
 
+/* 选中态必须压过上面的 .chip / .chip:hover 底色：
+   组件内 .chip.is-on 被 base 的 .chip 规则盖掉，会变成深棕底 + 深字。
+   这里用同等特异性并放在 hover 之后，保证琥珀底 + 深字在暗/亮都清晰。 */
 html[data-theme="dark"] .crt-screen .chip.is-on,
-html[data-theme="light"] .crt-screen .chip.is-on,
+html[data-theme="light"] .crt-screen .chip.is-on {
+  background: var(--crt-accent);
+  border-color: var(--crt-accent);
+  color: var(--crt-on-accent);
+}
+
 html[data-theme="dark"] .crt-screen .gen-btn,
 html[data-theme="light"] .crt-screen .gen-btn {
   color: var(--crt-on-accent);

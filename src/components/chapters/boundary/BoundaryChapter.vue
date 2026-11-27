@@ -13,16 +13,16 @@ import { EVIDENCE_51, EVIDENCE_52, INTRO, META, PINBAR } from '@/data/chapters/b
  * 06 边界与归途 · 在狂奔中锚定方向 —— 幕式舞台的主内容。
  *
  * 结构：H2 / lead → 纸页 intro → 证物 5-1 规则追赶图（CHASE）
- *       → 证物 5-2 三张翻转卡。
+ *       → 证物 5-2 两张翻转卡。
  *
  * 幕式约束：
  * - 不创建 ScrollTrigger、pin、scrub 或长滚动依赖；滚动由 A 的 .scene-scroll 负责；
  * - boundary → board 由 A 的 SceneFooter「把边界证据贴上线索板」推进并 pinGroup；
  * - 旧 PinBar 只在静态阅读中保留（scene 下 A 也会 CSS 隐藏），不参与幕式推进；
- * - 正文、数据、引文、结论一字未改；只用 E 的 PaperCard / Pin3D 补纸卡层次。
+ * - 正文、引文、结论未改写；5-2（叁）空卡删除，导语数量词同步；纸卡层次只用 E 的 PaperCard / Pin3D 补。
  *
- * 062 边界证据仍全部保留：CHASE 的 9 个事件 / 两条轨道 / 旁白控制，
- * 以及 5-2 三张卡（第三张在原页面就是空卡，不补写）。
+ * 062 边界证据保留：CHASE 的 9 个事件 / 两条轨道 / 旁白控制，
+ * 以及 5-2 两张翻转卡（原页面（叁）为空卡，已删除）。
  */
 
 const sceneMode =

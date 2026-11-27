@@ -425,18 +425,19 @@ onBeforeUnmount(() => {
   border-bottom-right-radius: 2px;
 }
 
-/* 竖排标题 */
+/* 竖排标题：单字一列，从上到下正序“法 官 手 册”。
+   lines 数据本身就是 ['法','官','手','册']，这里只改排版方向，不反转数据。 */
 .book3d__lines {
   position: absolute;
   top: 15.5%;
-  right: 15%;
+  right: 10%;
   bottom: 27%;
-  left: 26%;
+  left: 10%;
   display: flex;
-  flex-direction: row-reverse;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: clamp(0.4rem, 1.1vw, 0.8rem);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.12rem, 0.5vw, 0.3rem);
   direction: ltr;
   pointer-events: none;
 }

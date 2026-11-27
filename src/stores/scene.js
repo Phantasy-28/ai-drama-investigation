@@ -9,48 +9,30 @@ import {
   SCENE_HASH_PREFIX,
   SCENE_MAP,
   isSceneId,
-  normalizeVisited,
 } from '@/data/scenes.js'
 
 /**
- * scene.js —— 幕式舞台的唯一状态源。
+ * scene.js —— 幕式舞台的唯一状态源（纯内存）。
  *
  * state = {
  *   version: 1,
  *   current: 'hero',
  *   visited: ['hero'],
- *   cards: { face, voice, wash },   // 只读展示，不再参与解锁
  * }
  *
  * 约束：
- * - localStorage key 固定 drama-scene-v1；坏数据安全回退；
+ * - 不做任何跨刷新持久化：每次加载都从 hero 开始，只有 hero 已访问；
+ *   初始化时清理旧版本遗留的 drama-scene-v1，避免脏数据回流；
  * - goTo 只允许 visited；completeAndGo 负责“标记 visited + 推进”；
  * - 证据 pinned 仍由 src/stores/progress.js 负责，pinAndGo 只是先钉后进；
  * - hash 形如 #scene-intake；只接管 #scene-*，不碰内容里的普通锚点；
- * - ?reset=1 同时清空 scene + progress。
+ *   初次挂载不读取旧 hash，只把 URL 归一化为当前幕（开场即 #scene-hero）；
+ * - ?reset=1 重置 scene + progress 的内存状态。
  */
 
 export const SCENE_STORAGE_KEY = 'drama-scene-v1'
 export const SCENE_VERSION = 1
 export const SCENE_TRANSITION_MS = 900
-
-const LEGACY_PIN_SCENES = Object.freeze({
-  intake: ['intake', 'homogeneous'],
-  infringement: ['homogeneous', 'vulgar', 'pleasure'],
-  pleasure: ['pleasure', 'creator'],
-  creator: ['creator', 'capacity'],
-  capacity: ['capacity', 'quality'],
-  boundary: ['boundary', 'board'],
-})
-
-function getStorage() {
-  if (typeof window === 'undefined') return null
-  try {
-    return window.localStorage
-  } catch (error) {
-    return null
-  }
-}
 
 function getParams() {
   if (typeof window === 'undefined') return null
@@ -73,116 +55,24 @@ function readHashSceneId() {
   return isSceneId(id) ? id : ''
 }
 
-function removeSceneHash() {
+/** 只清旧键，不读写当前状态；跨刷新记忆从这里开始归零。 */
+function clearSceneStorage() {
   if (typeof window === 'undefined') return
   try {
-    const { pathname, search } = window.location
-    if (window.location.hash) {
-      window.history.replaceState(window.history.state, '', `${pathname}${search}`)
-    }
-  } catch (error) {
-    /* 忽略不可写 history 的环境 */
-  }
-}
-
-function clearSceneStorage() {
-  const storage = getStorage()
-  if (!storage) return
-  try {
-    storage.removeItem(SCENE_STORAGE_KEY)
+    window.localStorage.removeItem(SCENE_STORAGE_KEY)
   } catch (error) {
     /* 忽略禁用存储 */
   }
 }
 
-function sanitizeStored(raw) {
-  if (!raw || typeof raw !== 'object') return null
-  if (raw.version !== SCENE_VERSION) return null
-
-  const visited = normalizeVisited(raw.visited)
-  const current =
-    isSceneId(raw.current) && visited.includes(raw.current) ? raw.current : DEFAULT_SCENE_ID
-
-  return { current, visited }
-}
-
-function migrateFromProgress() {
-  const visited = new Set([DEFAULT_SCENE_ID])
-
-  const pinned = Array.isArray(progressState.pinned) ? progressState.pinned : []
-  for (const group of pinned) {
-    const scenes = LEGACY_PIN_SCENES[group]
-    if (!scenes) continue
-    for (const id of scenes) {
-      if (isSceneId(id)) visited.add(id)
-    }
-  }
-
-  // 旧进度里只看得到 cards，没有 visited；有三卡进度意味着已经进入过同质化幕。
-  if (progressState.cards?.face || progressState.cards?.voice || progressState.cards?.wash) {
-    visited.add('homogeneous')
-  }
-
-  return {
-    current: DEFAULT_SCENE_ID,
-    visited: normalizeVisited([...visited]),
-  }
-}
-
-function readInitialState() {
-  const reset = hasResetFlag()
-
-  if (reset) {
-    clearSceneStorage()
-    resetProgress()
-    removeSceneHash()
-    return {
-      current: DEFAULT_SCENE_ID,
-      visited: [DEFAULT_SCENE_ID],
-      fromStorage: false,
-      reset: true,
-    }
-  }
-
-  const storage = getStorage()
-  let parsed = null
-  if (storage) {
-    try {
-      const raw = storage.getItem(SCENE_STORAGE_KEY)
-      if (raw) parsed = sanitizeStored(JSON.parse(raw))
-    } catch (error) {
-      // 损坏的 JSON 直接清掉，不阻塞页面。
-      try {
-        storage.removeItem(SCENE_STORAGE_KEY)
-      } catch (removeError) {
-        /* 忽略 */
-      }
-      parsed = null
-    }
-  }
-
-  const base = parsed || migrateFromProgress()
-  const hashScene = readHashSceneId()
-
-  return {
-    current: hashScene && base.visited.includes(hashScene) ? hashScene : base.current,
-    visited: base.visited,
-    fromStorage: Boolean(parsed),
-    reset: false,
-  }
-}
-
-const initial = readInitialState()
+/* 模块初始化：清掉旧持久化；?reset=1 同时重置内存进度。 */
+clearSceneStorage()
+if (hasResetFlag()) resetProgress()
 
 export const sceneState = reactive({
   version: SCENE_VERSION,
-  current: initial.current,
-  visited: [...initial.visited],
-  cards: {
-    face: progressState.cards.face === true,
-    voice: progressState.cards.voice === true,
-    wash: progressState.cards.wash === true,
-  },
+  current: DEFAULT_SCENE_ID,
+  visited: [DEFAULT_SCENE_ID],
 })
 
 /** 兼容命名：部分内容组件可能按 scene 读取。 */
@@ -212,35 +102,6 @@ export function isLocked(id) {
 
 export function isCurrent(id) {
   return sceneState.current === id
-}
-
-function persist() {
-  const storage = getStorage()
-  if (!storage) return false
-
-  // cards 只作快照展示，权威仍是 progress store。
-  sceneState.cards.face = progressState.cards.face === true
-  sceneState.cards.voice = progressState.cards.voice === true
-  sceneState.cards.wash = progressState.cards.wash === true
-
-  try {
-    storage.setItem(
-      SCENE_STORAGE_KEY,
-      JSON.stringify({
-        version: SCENE_VERSION,
-        current: sceneState.current,
-        visited: [...sceneState.visited],
-        cards: {
-          face: sceneState.cards.face,
-          voice: sceneState.cards.voice,
-          wash: sceneState.cards.wash,
-        },
-      }),
-    )
-    return true
-  } catch (error) {
-    return false
-  }
 }
 
 let transitionTimer = 0
@@ -275,8 +136,12 @@ export function finishTransition() {
 
 let hashListening = false
 
+/**
+ * 把 URL 归一化成当前幕的 #scene-*；初次挂载也走这里，
+ * 因此旧 hash 永远不会覆盖内存里的 hero。
+ */
 export function syncHash() {
-  if (!hashListening || typeof window === 'undefined') return
+  if (typeof window === 'undefined') return
   try {
     const nextHash = `#${SCENE_HASH_PREFIX}${sceneState.current}`
     if (window.location.hash === nextHash) return
@@ -304,17 +169,19 @@ function handleHashChange() {
   if (id === sceneState.current) return
 
   sceneState.current = id
-  persist()
   beginTransition()
 }
 
+/**
+ * 挂载时只绑定 hashchange 事件，不读取旧 hash 恢复场景。
+ * 随后 syncHash() 把地址栏写回当前幕（新会话固定为 #scene-hero）。
+ */
 export function initSceneHashSync() {
-  if (hashListening || typeof window === 'undefined') {
-    syncHash()
-    return
+  if (typeof window === 'undefined') return
+  if (!hashListening) {
+    hashListening = true
+    window.addEventListener('hashchange', handleHashChange)
   }
-  hashListening = true
-  window.addEventListener('hashchange', handleHashChange)
   syncHash()
 }
 
@@ -339,7 +206,6 @@ export function goTo(id) {
   if (sceneState.current === id) return false
 
   sceneState.current = id
-  persist()
   syncHash()
   beginTransition()
   return true
@@ -356,7 +222,6 @@ export function completeAndGo(id) {
   if (sceneState.current === id) {
     if (!isVisited(id)) {
       sceneState.visited.push(id)
-      persist()
       syncHash()
     }
     return false
@@ -364,7 +229,6 @@ export function completeAndGo(id) {
 
   if (!isVisited(id)) sceneState.visited.push(id)
   sceneState.current = id
-  persist()
   syncHash()
   beginTransition()
   return true
@@ -393,7 +257,6 @@ export function visit(id) {
   if (!isSceneId(id)) return false
   if (isVisited(id)) return false
   sceneState.visited.push(id)
-  persist()
   return true
 }
 
@@ -403,22 +266,20 @@ export function resetScene() {
   isTransitioning.value = false
   sceneState.current = DEFAULT_SCENE_ID
   sceneState.visited.splice(0, sceneState.visited.length, DEFAULT_SCENE_ID)
-  sceneState.cards.face = false
-  sceneState.cards.voice = false
-  sceneState.cards.wash = false
   clearSceneStorage()
   resetProgress()
-  removeSceneHash()
+  syncHash()
 }
 
-/* 初始化：把规范化后的结果写回一次；reset 时保持清空状态。 */
-function bootstrap() {
-  if (initial.reset) return
-  if (initial.fromStorage || initial.visited.length > 1 || initial.current !== DEFAULT_SCENE_ID) {
-    persist()
-  }
+/*
+ * 全幕模式下，模块一加载就把地址栏归一化成 #scene-hero（开屏期间也成立），
+ * 这样刷新后书签不会停留在旧 #scene-*。静态 / 减弱阅读的普通锚点不接管。
+ */
+if (
+  typeof document !== 'undefined' &&
+  document.documentElement.getAttribute('data-motion') === 'full'
+) {
+  syncHash()
 }
-
-bootstrap()
 
 export default sceneState

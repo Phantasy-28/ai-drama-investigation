@@ -323,6 +323,13 @@ onBeforeUnmount(() => {
   right: max(var(--space-5), env(safe-area-inset-right));
 }
 
+/* 小屏洪水层把警告栏贴顶后，主题开关下移，避免挤占警告文字。 */
+@media (max-width: 720px) {
+  .boot:not(.boot--inline).boot--flooded .boot__theme {
+    top: calc(env(safe-area-inset-top, 0px) + 3.2rem);
+  }
+}
+
 .boot__meta {
   position: fixed;
   bottom: max(var(--space-3), env(safe-area-inset-bottom));

@@ -7,34 +7,23 @@
       name="description"
       content="AI 短剧狂飙：是内容的春天，还是侵权的温床？数据新闻 · 调查报道"
     />
-    <meta name="theme-color" content="#0d0b08" />
+    <meta name="theme-color" content="#b19e7e" />
     <meta name="color-scheme" content="dark light" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>AI 短剧狂飙：是内容的春天，还是侵权的温床？</title>
     <script>
-      /* 预绘制：主题、动效模式与 GSAP 状态必须在首屏 CSS 之前落到 <html> 上。 */
+      /* 预绘制：主题固定「深 · 暗房」，并清理旧主题键；动效模式与 GSAP 状态必须在首屏 CSS 之前落到 <html> 上。 */
       (function () {
         var root = document.documentElement
-        // 首访默认「深 · 暗房」；只有用户明确选择过主题才覆盖。
-        var theme = 'dark'
 
         try {
-          var stored = window.localStorage.getItem('drama-theme')
-          var legacy = window.localStorage.getItem('drama-boot-theme')
-
-          if (stored === 'dark' || stored === 'light') {
-            theme = stored
-          } else if (legacy === 'dark' || legacy === 'light') {
-            theme = legacy
-            window.localStorage.setItem('drama-theme', legacy)
-            window.localStorage.removeItem('drama-boot-theme')
-          }
+          window.localStorage.removeItem('drama-theme')
+          window.localStorage.removeItem('drama-boot-theme')
         } catch (error) {
-          /* 隐私模式 / 禁用存储：保持默认深色。 */
+          /* 隐私模式 / 禁用存储：忽略清理，保持默认深色。 */
         }
 
-        root.setAttribute('data-theme', theme)
-        root.style.colorScheme = theme
+        root.setAttribute('data-theme', 'dark')
 
         var motion = 'full'
         try {
@@ -57,11 +46,6 @@
 
         root.setAttribute('data-motion', motion)
         root.setAttribute('data-gsap', 'on')
-
-        var themeMeta = document.querySelector('meta[name="theme-color"]')
-        if (themeMeta) {
-          themeMeta.setAttribute('content', theme === 'light' ? '#b9a888' : '#0d0b08')
-        }
       })()
     </script>
   </head>

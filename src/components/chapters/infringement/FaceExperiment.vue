@@ -37,10 +37,10 @@ function resolveImage(key) {
   return media.looks.find((item) => item.id === key) || media.face.plain
 }
 
+// 缩略图始终展示各剧独立妆造图；「卸妆」只在左侧主舞台发生。
 const looks = OF.map((item) => ({
   ...item,
   image: resolveImage(item.imageKey),
-  plain: resolveImage(item.plainImageKey),
 }))
 
 const faceCard = CARDS.find((card) => card.id === 'face') || null
@@ -235,6 +235,7 @@ onBeforeUnmount(clearTimers)
               :alt="mainStyledAlt"
               :width="mainStyled.width"
               :height="mainStyled.height"
+              loading="eager"
               decoding="async"
             />
           </picture>
@@ -251,6 +252,7 @@ onBeforeUnmount(clearTimers)
               :alt="FACE_COPY.altPlain"
               :width="media.face.plain.width"
               :height="media.face.plain.height"
+              loading="eager"
               decoding="async"
             />
           </picture>
@@ -279,6 +281,7 @@ onBeforeUnmount(clearTimers)
               'is-active': activeLookIndex === index,
             }"
             :aria-pressed="Boolean(clicked[index])"
+            :aria-current="activeLookIndex === index ? 'true' : undefined"
             @click="selectLook(index)"
           >
             <span class="face-card__thumb">
@@ -290,22 +293,7 @@ onBeforeUnmount(clearTimers)
                   alt=""
                   :width="look.image.width"
                   :height="look.image.height"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </picture>
-              <picture
-                class="face-card__layer face-card__plain"
-                :class="{ 'is-visible': clicked[index] }"
-              >
-                <source type="image/avif" :srcset="look.plain.avif" />
-                <source type="image/webp" :srcset="look.plain.webp" />
-                <img
-                  :src="look.plain.webp"
-                  :alt="look.plain.alt"
-                  :width="look.plain.width"
-                  :height="look.plain.height"
-                  loading="lazy"
+                  loading="eager"
                   decoding="async"
                 />
               </picture>
@@ -536,15 +524,6 @@ onBeforeUnmount(clearTimers)
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.face-card__plain {
-  opacity: 0;
-  transition: opacity 0.7s ease 0.1s;
-}
-
-.face-card__plain.is-visible {
-  opacity: 1;
 }
 
 .face-card__info {

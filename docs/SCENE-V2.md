@@ -51,13 +51,13 @@ state = {
   cards: { face: false, voice: false, wash: false }, // 只作展示，不再解锁
 }
 ```
-- localStorage key `drama-scene-v1`；兼容旧 `drama-progress-v1` 的 pinned/cards（可迁移 pinned；visited 从 hero 开始）。
+- **不落 localStorage**：场景/贴证/三卡/主题均为内存状态；每次打开/刷新回 `hero` + 默认暗房。
+- 初始化清理旧键 `drama-scene-v1` / `drama-progress-v1` / `drama-theme` / `drama-boot-theme`，不再读取。
 - `goTo(id)`：仅允许 visited；用于导航回看。
 - `completeAndGo(nextId)`：标记 next 为 visited，current=next；用于页脚/法庭/洗稿推进。
 - `visit(id)`：给 overlay/子幕使用，不改变主 current（或按需）。
 - `isVisited(id)` / `isLocked(id)`。
-- `?reset=1` 清空 scene + progress，回到 hero。
-- 刷新：保留 visited/current；boot 进入后回到 current（若 current 不存在则 hero）。
+- `?reset=1` 仍清空内存进度；`?static=1` / `?motion` 保留。
 - 初始只有 hero visited；intake 未访问，导航显示 `???`。hero 页脚进入 intake 后 intake 才显示真名。
 - 证据 `pinned` 仍用 `src/stores/progress.js`；页脚 `pinGroup` 后再 `completeAndGo`。
 - `cards` 完成状态保留，只用于三卡“已查阅”章；不锁。
@@ -71,7 +71,7 @@ state = {
 <SceneStage v-if="!booting" />
 <CursorLayer />
 ```
-- boot 期间隐藏 nav/stage；boot 完成后进入 hero 或保存的 current。
+- boot 期间隐藏 nav/stage；boot 完成后进入 hero（不再恢复保存的 current）。
 - 不再挂载 AppNav / ReadingProgress / BackToTop / 旧长滚动章节列表。
 - html/body `overflow:hidden`；`#app` 100dvh；`SceneStage` 负责内部滚动。
 
@@ -119,7 +119,7 @@ state = {
 - `EndingSection`：结案/归档；footer → sources。
 - `SourcesSection`：来源；footer → hero。
 - `HeroSection`：保留封面文案；去掉 pin/scroll hint；footer “进入案件导览”。
-- `BootCover`：进入后按保存 current 或 hero；主题切换不变。
+- `BootCover`：进入后固定 hero；主题切换只在本会话生效。
 
 ## 6. 静态/减弱模式
 
@@ -133,7 +133,7 @@ state = {
 - 初始导航除“卷宗”外 `???`；推进后逐幕显示真名；未访问不可点。
 - 三卡全部可点，无锁/灰；face/voice 完成停留总结，按钮回三选一；wash 完成停留总结，按钮去低俗化；无自动 close。
 - 所有页脚按钮先钉证据再切幕；证据板最终 6/6；导航拼板/结案/来源按 visited 显示。
-- 刷新保留 current/visited；`?reset=1` 回 hero；计时从刷新起算。
+- **刷新重置**：打开/刷新回 hero、暗房、只解锁卷宗；`?reset=1` 同样清空；计时从刷新起算。
 - 暗房琥珀+毛毡；档案纸旧纸+纹理；圆角覆盖；生成按钮 hover 横线；手册/法槌/图钉/印章/卡片立体。
 - 390×844 无横向溢出；导航抽屉/页脚/内部滚动可用；reduced/static 完整。
 - 文案/数据/引文/结论/URL 未改；只允许 BRIEF §6 的 diff。QA 出 diff 报告，主会话不再手工 diff。

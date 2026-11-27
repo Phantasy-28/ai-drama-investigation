@@ -268,7 +268,9 @@ onBeforeUnmount(() => {
 
 .flood__warning {
   position: absolute;
-  inset: 0 0 auto 0;
+  top: env(safe-area-inset-top, 0px);
+  right: 0;
+  left: 0;
   z-index: 3;
   padding: 0.55rem 0.5rem;
   border-bottom: 1px solid rgba(224, 54, 43, 0.42);
@@ -283,31 +285,25 @@ onBeforeUnmount(() => {
   animation: flood-marquee 0.7s steps(2) infinite;
 }
 
-/* full 开屏里主题开关固定在最右上角，警示条让开它，避免压字。 */
+/* 主题开关固定在右上、不占布局；桌面/平板只在模态开屏里为它让出右侧文字宽度。 */
 .flood--modal .flood__warning {
-  top: calc(env(safe-area-inset-top) + 4.8rem);
+  padding-right: clamp(8rem, 16vw, 14rem);
+  padding-left: clamp(8rem, 16vw, 14rem);
 }
 
-.flood--modal .flood__tags {
-  top: calc(env(safe-area-inset-top) + 7.4rem);
-  right: 0;
-  bottom: 6.1rem;
-  left: 0;
-}
-
-@media (min-width: 900px) {
-  .flood:not(.flood--modal) .flood__warning {
-    top: 4.8rem;
-  }
-
-  .flood:not(.flood--modal) .flood__tags {
-    inset: 7.4rem 0 6.1rem;
+/* 721–899 宽度不足以同时容纳居中文案与右侧开关，压缩到开关左侧并收小字号。 */
+@media (min-width: 721px) and (max-width: 899px) {
+  .flood--modal .flood__warning {
+    padding: 0.3rem 18.5rem 0.3rem 0.5rem;
+    font-size: 0.58rem;
+    letter-spacing: 0.02em;
+    line-height: 1.3;
   }
 }
 
 .flood__tags {
   position: absolute;
-  inset: 2.9rem 0 6.1rem;
+  inset: calc(env(safe-area-inset-top, 0px) + 3rem) 0 6.1rem;
   overflow: hidden;
 }
 
@@ -560,14 +556,19 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 720px) {
+  /* 小屏让警告文案占满整行；主题开关下移规则在 BootCover 的 scoped 样式里。 */
   .flood__warning {
+    padding: 0.55rem 0.5rem 0.5rem;
     font-size: 0.6rem;
     letter-spacing: 0.04em;
-    padding: 0.5rem 0.4rem;
+  }
+
+  .flood--modal .flood__warning {
+    padding: 0.55rem 0.5rem 0.5rem;
   }
 
   .flood__tags {
-    inset: 3rem 0 5.6rem;
+    inset: calc(env(safe-area-inset-top, 0px) + 7.2rem) 0 5.6rem;
   }
 
   .flood__stat {
