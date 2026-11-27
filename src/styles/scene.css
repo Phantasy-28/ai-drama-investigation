@@ -1,0 +1,48 @@
+/* ============================================================
+   scene.css — 幕式舞台的全局约束
+   - 只在 html[data-scene-mode="1"] 下锁 body / #app 高度；
+   - scene mode 下 useActReveal 不跑，.reveal 必须默认可见；
+   - static / reduced 不设 scene-mode，保持文档流。
+   ============================================================ */
+
+html[data-scene-mode="1"] {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+html[data-scene-mode="1"] body {
+  height: 100%;
+  min-height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+html[data-scene-mode="1"] #app {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 舞台里所有内容默认可见：入场由 SceneStage 统一控制。 */
+html[data-scene-mode="1"] .reveal,
+html[data-scene-mode="1"] .reveal.is-in,
+html[data-scene-mode="1"] .reveal.is-revealed {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+/* 滚动容器之外的旧固定元素在 scene mode 下不应出现（未挂载时的兜底）。 */
+html[data-scene-mode="1"] .reading-progress,
+html[data-scene-mode="1"] .back-to-top,
+html[data-scene-mode="1"] .site-main {
+  display: none !important;
+}
+
+@media print {
+  html[data-scene-mode="1"],
+  html[data-scene-mode="1"] body {
+    overflow: visible;
+  }
+}

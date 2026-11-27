@@ -129,15 +129,9 @@ function submit() {
   nextTick(() => {
     if (disposed) return
 
+    // 结论 / 得分就地展开；只把焦点交给结果供读屏播报，
+    // 不再自动滚动，完成按钮由子幕底部托盘提供，不遮挡结论。
     if (resultRef.value) {
-      try {
-        resultRef.value.scrollIntoView({
-          behavior: isReducedMotion.value ? 'auto' : 'smooth',
-          block: 'center',
-        })
-      } catch (error) {
-        /* 不支持 scrollIntoView options 时忽略 */
-      }
       try {
         resultRef.value.focus({ preventScroll: true })
       } catch (error) {
@@ -436,6 +430,7 @@ onBeforeUnmount(() => {
   margin-top: 1.75rem;
   padding: clamp(0.9rem, 0.6rem + 1.4vw, 1.6rem);
   border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
   background:
     linear-gradient(
       180deg,
@@ -451,6 +446,7 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0.4rem;
   border: 1px solid color-mix(in srgb, var(--gold) 20%, transparent);
+  border-radius: calc(var(--radius-panel) - 8px);
   pointer-events: none;
 }
 
@@ -465,7 +461,9 @@ onBeforeUnmount(() => {
 
 .wt-card {
   position: relative;
+  overflow: hidden;
   border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   background:
     linear-gradient(
       180deg,
@@ -521,6 +519,7 @@ onBeforeUnmount(() => {
   flex: 0 0 auto;
   padding: 0.12rem 0.45rem;
   border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  border-radius: var(--radius-tag);
   color: color-mix(in srgb, var(--gold) 62%, var(--ink));
   font-family: var(--font-mono);
   font-size: 0.68rem;
@@ -562,6 +561,7 @@ onBeforeUnmount(() => {
   width: 1.45rem;
   height: 1.45rem;
   border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
 }
 
 .wt-toggle i {
@@ -587,6 +587,7 @@ onBeforeUnmount(() => {
   display: inline-block;
   padding: 0.05rem 0.42rem;
   border: 1px solid color-mix(in srgb, var(--alert) 55%, transparent);
+  border-radius: var(--radius-stamp);
   color: var(--wt-wine);
   font-family: var(--font-kai);
   font-size: 0.74rem;
@@ -601,6 +602,7 @@ onBeforeUnmount(() => {
   display: inline-block;
   padding: 0.05rem 0.45rem;
   border: 1.5px solid color-mix(in srgb, var(--alert) 62%, transparent);
+  border-radius: var(--radius-stamp);
   color: var(--wt-wine);
   font-family: var(--font-kai);
   font-size: 0.72rem;
@@ -653,6 +655,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   padding: 0.8rem 0.9rem;
   border: 1px solid color-mix(in srgb, var(--line) 88%, transparent);
+  border-radius: var(--radius-sm);
   background: var(--paper);
 }
 
@@ -717,6 +720,7 @@ onBeforeUnmount(() => {
   min-height: 2.25rem;
   padding: 0.35rem 0.9rem;
   border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--line));
+  border-radius: var(--radius-button);
   color: var(--ink);
   font-size: 0.84rem;
   letter-spacing: 0.02em;
@@ -759,6 +763,7 @@ onBeforeUnmount(() => {
   min-height: 2.85rem;
   padding: 0.7rem 1.5rem;
   border: 1px solid color-mix(in srgb, var(--gold) 48%, transparent);
+  border-radius: var(--radius-button);
   background: var(--wt-wine-deep);
   color: var(--wt-cream);
   font-size: clamp(0.82rem, 0.8rem + 0.2vw, 0.98rem);
@@ -802,6 +807,7 @@ onBeforeUnmount(() => {
   max-width: 100%;
   padding: 0.5rem 1.35rem;
   border: 2px solid var(--wt-wine);
+  border-radius: var(--radius-stamp);
   box-shadow:
     inset 0 0 0 2px var(--paper),
     inset 0 0 0 3px var(--wt-wine);
@@ -833,6 +839,7 @@ onBeforeUnmount(() => {
   margin: 1.4rem auto 0;
   padding: 1.1rem 1.2rem;
   border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--paper) 92%, var(--bg) 8%);
   color: var(--ink);
   font-size: 0.92rem;

@@ -1,0 +1,493 @@
+/* ============================================================
+   interactions.css — 全局交互层：横线纹理、链接生长、悬停抬升、
+   导航滑入、图钉/印章、自定义光标与 focus-visible。
+   只做加法，不改章节组件布局；reduced/static 下全部收敛。
+   ============================================================ */
+
+/* ============================================================
+   1. 生成按钮：横线纹理 + 轻微抬升 + 琥珀描边
+   ============================================================ */
+
+html[data-theme="dark"] .crt-screen .gen-btn,
+html[data-theme="light"] .crt-screen .gen-btn {
+  border-radius: var(--radius-button);
+  border-color: color-mix(in srgb, var(--crt-accent) 58%, var(--crt-ink));
+  box-shadow:
+    0 0 1.1rem color-mix(in srgb, var(--crt-accent) 22%, transparent),
+    0 1px 0 rgba(255, 246, 218, 0.24) inset;
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    filter var(--duration-fast) var(--ease-out);
+}
+
+html[data-theme="dark"] .crt-screen .gen-btn:not(:disabled):hover,
+html[data-theme="light"] .crt-screen .gen-btn:not(:disabled):hover {
+  border-color: color-mix(in srgb, var(--crt-accent) 78%, var(--crt-ink));
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.18) 0 1px,
+    transparent 1px 4px
+  );
+  box-shadow:
+    0 0 1.5rem color-mix(in srgb, var(--crt-accent) 38%, transparent),
+    0 1px 0 rgba(255, 246, 218, 0.34) inset,
+    0 8px 18px -10px rgba(0, 0, 0, 0.8);
+  transform: translateY(-1px);
+}
+
+html[data-theme="dark"] .crt-screen .gen-btn:not(:disabled):active,
+html[data-theme="light"] .crt-screen .gen-btn:not(:disabled):active {
+  box-shadow:
+    0 0 1rem color-mix(in srgb, var(--crt-accent) 30%, transparent),
+    inset 0 3px 6px rgba(0, 0, 0, 0.28);
+  transform: translateY(1px);
+}
+
+html[data-theme="dark"] .crt-screen .gen-btn:disabled,
+html[data-theme="light"] .crt-screen .gen-btn:disabled {
+  background-image: none;
+  box-shadow: none;
+  transform: none;
+}
+
+/* 通用横线按钮：内容组件加 class 或 button class 即可 */
+.btn-lined {
+  --btn-line-ink: rgba(0, 0, 0, 0.18);
+  border-radius: var(--radius-button);
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+.btn-lined:not(:disabled):hover,
+.btn-lined:not(:disabled):focus-visible {
+  background-image: repeating-linear-gradient(
+    0deg,
+    var(--btn-line-ink) 0 1px,
+    transparent 1px 4px
+  );
+  box-shadow: 0 10px 20px -14px rgba(0, 0, 0, 0.7);
+  transform: translateY(-1px);
+}
+
+.btn-lined:disabled {
+  background-image: none;
+  box-shadow: none;
+  transform: none;
+}
+
+/* 通用轻抬升：只作用于明确标记的按钮，不劫持全部 button */
+[data-lift] {
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-motion="full"] [data-lift]:not(:disabled):hover,
+  html[data-motion="full"] [data-lift]:not(:disabled):focus-visible {
+    border-color: color-mix(in srgb, var(--accent) 64%, var(--line));
+    box-shadow: 0 14px 26px -18px rgba(0, 0, 0, 0.72);
+    transform: translateY(-2px);
+  }
+
+  html[data-motion="full"] [data-lift]:not(:disabled):active {
+    transform: translateY(1px);
+  }
+}
+
+/* 现有贴证据 / 归档 / 开屏按钮：圆角与纸纹兼容 */
+html[data-theme] .pinbar__btn,
+html[data-theme] .theme-toggle__segment,
+html[data-theme] .theme-toggle--nav,
+html[data-theme] .overlay-close,
+html[data-theme] .icon-button,
+html[data-theme] .nav-drawer__close {
+  border-radius: var(--radius-button);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-motion="full"][data-theme] .pinbar__btn:not(.is-pinned):hover,
+  html[data-motion="full"][data-theme] .theme-toggle--nav:hover,
+  html[data-motion="full"][data-theme] .overlay-close:hover,
+  html[data-motion="full"][data-theme] .icon-button:hover,
+  html[data-motion="full"][data-theme] .nav-drawer__close:hover {
+    box-shadow: var(--shadow-1);
+    transform: translateY(-1px);
+  }
+}
+
+/* ============================================================
+   2. 链接下划线生长
+   ============================================================ */
+
+main p a,
+main li a,
+main blockquote a,
+main dd a,
+main figcaption a,
+.link-underline {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 calc(100% - 0.08em);
+  background-size: 0% 1px;
+  text-decoration: none;
+  transition: background-size var(--duration-base) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-motion="full"] main p a:hover,
+  html[data-motion="full"] main li a:hover,
+  html[data-motion="full"] main blockquote a:hover,
+  html[data-motion="full"] main dd a:hover,
+  html[data-motion="full"] main figcaption a:hover,
+  html[data-motion="full"] .link-underline:hover,
+  html[data-motion="full"] .link-underline:focus-visible {
+    background-size: 100% 1px;
+  }
+}
+
+/* 键盘聚焦也生长，不依赖 hover */
+main p a:focus-visible,
+main li a:focus-visible,
+main blockquote a:focus-visible,
+main dd a:focus-visible,
+main figcaption a:focus-visible,
+.link-underline:focus-visible {
+  background-size: 100% 1px;
+}
+
+/* 导航项：左缘展开 + label 滑入 */
+.nav-link {
+  overflow: hidden;
+}
+
+.nav-link::before {
+  content: "";
+  position: absolute;
+  top: 22%;
+  bottom: 22%;
+  left: 0;
+  width: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  opacity: 0;
+  transform: scaleY(0.4);
+  transform-origin: center;
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
+}
+
+.nav-link__label {
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-motion="full"] .nav-link:hover {
+    background: var(--ink-soft);
+  }
+
+  html[data-motion="full"] .nav-link:hover::before,
+  html[data-motion="full"] .nav-link:focus-visible::before {
+    opacity: 0.9;
+    transform: scaleY(1);
+  }
+
+  html[data-motion="full"] .nav-link:hover .nav-link__label,
+  html[data-motion="full"] .nav-link:focus-visible .nav-link__label {
+    transform: translateX(4px);
+  }
+}
+
+/* ============================================================
+   3. 纸卡 / 证据卡 / 图钉 / 印章 hover
+   ============================================================ */
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-motion="full"] .paper-card-3d.is-interactive:hover,
+  html[data-motion="full"] .paper-card-3d.is-interactive:focus-visible {
+    z-index: 4;
+    border-color: color-mix(in srgb, var(--accent) 58%, var(--line));
+    box-shadow:
+      0 2px 0 rgba(255, 246, 218, 0.06),
+      0 28px 56px -24px rgba(0, 0, 0, 0.75),
+      0 8px 18px -8px rgba(0, 0, 0, 0.5);
+    transform: rotate(0deg) translateY(-6px);
+  }
+
+  html[data-motion="full"] .paper-card-3d.is-interactive:hover::after,
+  html[data-motion="full"] .paper-card-3d.is-interactive:focus-visible::after {
+    transform: translateY(3px);
+  }
+
+  html[data-motion="full"] .evidence-thick.is-interactive:hover,
+  html[data-motion="full"] .evidence-thick.is-interactive:focus-visible {
+    box-shadow:
+      0 2px 0 color-mix(in srgb, var(--paper-3) 86%, transparent),
+      0 4px 0 color-mix(in srgb, var(--paper-2) 64%, transparent),
+      0 30px 58px -24px rgba(0, 0, 0, 0.82),
+      0 8px 18px -8px rgba(0, 0, 0, 0.5);
+    transform: rotate(0deg) translateY(-7px);
+  }
+}
+
+html[data-theme] .hub-card__pin {
+  background:
+    radial-gradient(circle at 33% 26%, #fff8dc 0 7%, transparent 10%),
+    radial-gradient(circle at 40% 34%, var(--gold) 0 44%, #835a1d 72%, #382108 100%);
+  box-shadow:
+    0 3px 6px rgba(0, 0, 0, 0.52),
+    inset -1px -2px 3px rgba(0, 0, 0, 0.45),
+    inset 1px 1px 1px rgba(255, 246, 218, 0.42),
+    0 0 0 1px rgba(0, 0, 0, 0.2);
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+html[data-theme] .hub-card__stamp {
+  transition:
+    transform var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-motion="full"][data-theme] .hub-card:hover .hub-card__pin,
+  html[data-motion="full"][data-theme] .hub-card:focus-visible .hub-card__pin {
+    box-shadow:
+      0 5px 9px rgba(0, 0, 0, 0.58),
+      inset -1px -2px 3px rgba(0, 0, 0, 0.45),
+      inset 1px 1px 1px rgba(255, 246, 218, 0.5),
+      0 0 0 1px rgba(0, 0, 0, 0.2);
+    transform: translateX(-50%) translateY(-2px) scale(1.12);
+  }
+
+  html[data-motion="full"][data-theme] .hub-card:hover .hub-card__stamp,
+  html[data-motion="full"][data-theme] .hub-card:focus-visible .hub-card__stamp {
+    box-shadow: 0 2px 7px -3px rgba(0, 0, 0, 0.5);
+    transform: rotate(0deg) scale(1.03);
+  }
+
+  html[data-motion="full"][data-theme] .eb-card.is-pinned:hover::before,
+  html[data-motion="full"][data-theme] .eb-card.is-pinned:focus-visible::before {
+    transform: translateX(-50%) scale(1.12);
+  }
+}
+
+/* 印章 / 图钉被“按下”时的轻微回弹；组件不传 interactive 时也可 safe 使用 */
+.stamp-3d:active,
+.wax-seal:active {
+  transform: rotate(var(--seal-angle, var(--stamp-angle, -6deg))) scale(0.95);
+}
+
+/* ============================================================
+   4. 自定义光标
+   ============================================================ */
+
+html.has-custom-cursor,
+html.has-custom-cursor body,
+html.has-custom-cursor * {
+  cursor: none;
+}
+
+html.has-custom-cursor :is(input, textarea, [contenteditable="true"]) {
+  cursor: text;
+}
+
+html.has-custom-cursor :is(input[type="checkbox"], input[type="radio"], input[type="range"]) {
+  cursor: pointer;
+}
+
+.cursor-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-cursor);
+  overflow: hidden;
+  pointer-events: none;
+  contain: layout style size;
+}
+
+.cursor-layer__ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 68%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.18),
+    inset 0 0 8px color-mix(in srgb, var(--accent) 12%, transparent);
+  opacity: 0;
+  transform: translate3d(-10rem, -10rem, 0) translate(-50%, -50%);
+  transition:
+    width var(--duration-fast) var(--ease-out),
+    height var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
+  will-change: transform;
+}
+
+.cursor-layer__dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: var(--string);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.22),
+    0 0 8px color-mix(in srgb, var(--string) 52%, transparent);
+  opacity: 0;
+  transform: translate3d(-10rem, -10rem, 0) translate(-50%, -50%);
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    width var(--duration-fast) var(--ease-out),
+    height var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+  will-change: transform;
+}
+
+.cursor-layer.is-visible .cursor-layer__ring,
+.cursor-layer.is-visible .cursor-layer__dot {
+  opacity: 1;
+}
+
+.cursor-layer.is-hover .cursor-layer__ring {
+  width: 2.85rem;
+  height: 2.85rem;
+  border-color: color-mix(in srgb, var(--accent) 94%, transparent);
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent),
+    inset 0 0 12px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.cursor-layer.is-hover .cursor-layer__dot {
+  background: var(--accent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 42%, transparent),
+    0 0 10px color-mix(in srgb, var(--accent) 62%, transparent);
+}
+
+.cursor-layer.is-pressed .cursor-layer__ring {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-color: var(--alert);
+}
+
+.cursor-layer.is-pressed .cursor-layer__dot {
+  background: var(--alert);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .cursor-layer {
+    display: none !important;
+  }
+}
+
+/* ============================================================
+   5. 红色小字：--alert-text（≥4.5:1）
+   --alert 继续只用于红底/印章底/图表色块，不在这里覆盖。
+   ============================================================ */
+
+html[data-theme] body .hero__stamp,
+html[data-theme] body .hero__title em,
+html[data-theme] body .boot__title em,
+html[data-theme] body .pinbar__btn.is-pinned,
+html[data-theme] body .scene-footer__btn.is-pinned,
+html[data-theme] body .scene-footer.is-pinned .scene-footer__state,
+html[data-theme] body .scene-footer__stamp,
+html[data-theme] body .record__tag--alert,
+html[data-theme] body .intake-rule__no,
+html[data-theme] body .card-lead__case-tag,
+html[data-theme] body .infringement-overlay__tag,
+html[data-theme] body .act-head__eyebrow,
+html[data-theme] body .live-tag,
+html[data-theme] body .scene-nav__tip,
+html[data-theme] body .scene-nav__badge,
+html[data-theme] body .dossier-tag--alert,
+html[data-theme] body .ui-stamp--alert,
+html[data-theme] body .live-count,
+html[data-theme] body .speed__step.is-hot .speed__value,
+html[data-theme] body .metrics__ratio,
+html[data-theme] body .sal-col--down .sal-val,
+html[data-theme] body .sal-delta,
+html[data-theme] body .pleasure-sd__big,
+html[data-theme] body .pleasure-plat__tag,
+html[data-theme] body .pleasure-next__kicker,
+html[data-theme] body .pleasure-plat__txt b,
+html[data-theme] body .pleasure-next__txt b,
+html[data-theme] body .conclusion b,
+html[data-theme] body .next-lead__body b,
+html[data-theme] body .viz-lead b,
+html[data-theme] body .viz-lead strong,
+html[data-theme] body .chase__note b,
+html[data-theme] body .chase__note strong,
+html[data-theme] body .vulgar-fold__head:hover .vulgar-fold__toggle,
+html[data-theme] body .vulgar-fold__head:focus-visible .vulgar-fold__toggle,
+html[data-theme] body .vulgar-calligraphy p,
+html[data-theme] body .vulgar-calligraphy__inner::before,
+html[data-theme] body .vulgar-calligraphy__inner::after,
+html[data-theme] body .vulgar-next__kicker,
+html[data-theme] body .vulgar-next__txt b,
+html[data-theme] body .hub-calligraphy p,
+html[data-theme] body .face-experiment__stamp,
+html[data-theme] body .face-experiment__verdict.is-complete {
+  color: var(--alert-text);
+}
+
+/* SVG 文本标签：只改 fill，红色轨道/圆点保持 --alert */
+html[data-theme] body .chase__event-label--t,
+html[data-theme] body .chase__track-label--tech {
+  fill: var(--alert-text);
+}
+
+/* vulgar-grid 标题保持正文墨色，避免被红字/底纹拉低对比 */
+html[data-theme] body .vulgar-grid__title {
+  color: var(--ink);
+}
+
+/* ============================================================
+   6. focus-visible：琥珀 / 酒红双层环
+   ============================================================ */
+
+:where(a, button, [role="button"], [tabindex], summary):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px var(--focus-ring-soft);
+}
+
+/* 组件自带 outline 的地方保留其偏移，只补柔和光晕 */
+.eb-card:focus-visible,
+.hub-card:focus-visible,
+.paper-card-3d:focus-visible {
+  box-shadow:
+    0 0 0 5px var(--focus-ring-soft),
+    var(--shadow-2);
+}
+
+/* ============================================================
+   7. 打印 / 静态
+   ============================================================ */
+
+@media print {
+  .cursor-layer {
+    display: none !important;
+  }
+
+  .paper-card-3d,
+  .evidence-thick {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+}

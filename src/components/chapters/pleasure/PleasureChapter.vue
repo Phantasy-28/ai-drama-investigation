@@ -1,8 +1,10 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed } from 'vue'
 import SectionHead from '@/components/ui/SectionHead.vue'
-import LockStamp from '@/components/ui/LockStamp.vue'
 import PinBar from '@/components/layout/PinBar.vue'
+import PaperCard from '@/components/design/PaperCard.vue'
+import Pin3D from '@/components/design/Pin3D.vue'
+import Stamp3D from '@/components/design/Stamp3D.vue'
 import GenreStructChart from '@/components/charts/GenreStructChart.vue'
 import GenreSupplyChart from '@/components/charts/GenreSupplyChart.vue'
 import ScissorsChart from '@/components/charts/ScissorsChart.vue'
@@ -14,26 +16,16 @@ import {
   PINBAR,
   TESTIMONY,
 } from '@/data/chapters/pleasure.js'
-import { isChapterUnlocked } from '@/stores/progress.js'
-import { isReducedMotion } from '@/composables/useReducedMotion.js'
-import { useActReveal } from '@/composables/useActReveal.js'
 
 /**
  * 03 复制的爽感：困在模板里的观众
  * ------------------------------------------------------------
  * 张阿姨口供 → 证物 2-1（题材结构 / 供给集中 / 供需对照）→
- * 证物 2-2（剪刀图 / 平台自认 / 艾媒调查）→ pleasure 组 pinbar → 第 3 站。
- * 图表 option 与组件由 CHARTS 交付，这里只负责图题、注释、统计块与版式。
- * 无 pin；reduced / static 下图表 animation:false，内容静态可见。
+ * 证物 2-2（剪刀图 / 平台自认 / 艾媒调查）。
+ * 幕式舞台下正文直接渲染，只有图题、注释与统计块；旧 pinbar / next-lead
+ * 只在静态阅读中保留，幕式舞台由 SceneFooter（pleasure → creator）接管，
+ * 本组件不再创建 ScrollTrigger。
  */
-
-const rootRef = ref(null)
-
-/* ------------------------------------------------------------------ */
-/* 闸门：上一证据组（infringement）钉上后解锁；静态模式直接展开        */
-/* ------------------------------------------------------------------ */
-
-const unlocked = computed(() => isReducedMotion.value || isChapterUnlocked('pleasure'))
 
 /* ------------------------------------------------------------------ */
 /* 富文本白名单（b / strong / br / em / i / span / a）                 */
@@ -70,6 +62,11 @@ const safeConcl22 = computed(() => sanitizeRich(EVIDENCE_22.conclusionHtml))
 const safePlatform = computed(() => sanitizeRich(EVIDENCE_22.platform.html))
 const safeNextLead = computed(() => sanitizeRich(NEXT_LEAD.html))
 
+/* 旧线索指向：仅静态阅读可见；子幕锚点已存在时优先落到 #creator。 */
+const nextHref = computed(() =>
+  NEXT_LEAD.anchor ? `#${NEXT_LEAD.anchor}` : NEXT_LEAD.href,
+)
+
 /* ------------------------------------------------------------------ */
 /* 图表组件映射（option 由 CHARTS 维护，不在这里生成）                 */
 /* ------------------------------------------------------------------ */
@@ -83,75 +80,12 @@ const CHART_COMPONENTS = {
 function chartComponent(chartId) {
   return CHART_COMPONENTS[chartId] || null
 }
-
-/* ------------------------------------------------------------------ */
-/* 线索指向：优先落到子幕锚点（#creator），子幕未挂载时回退到章节锚点   */
-/* ------------------------------------------------------------------ */
-
-const nextHref = computed(() =>
-  NEXT_LEAD.anchor ? `#${NEXT_LEAD.anchor}` : NEXT_LEAD.href,
-)
-
-function handleNextLead(event) {
-  if (!NEXT_LEAD.anchor) return
-  if (document.getElementById(NEXT_LEAD.anchor)) return
-
-  const fallback = document.getElementById(NEXT_LEAD.target)
-  if (!fallback) return
-
-  event.preventDefault()
-  fallback.scrollIntoView({
-    behavior: isReducedMotion.value ? 'auto' : 'smooth',
-    block: 'start',
-  })
-}
-
-/* ------------------------------------------------------------------ */
-/* 入场：每幕一次；无 pin                                              */
-/* ------------------------------------------------------------------ */
-
-function buildScene({ gsap }) {
-  const scope = rootRef.value
-  if (!scope) return undefined
-
-  const items = Array.from(scope.querySelectorAll('.pleasure__body .reveal'))
-  if (!items.length) return undefined
-
-  gsap.set(items, { opacity: 0, y: 26 })
-  gsap
-    .timeline({
-      defaults: { duration: 0.85, ease: 'power3.out' },
-      scrollTrigger: { trigger: scope, start: 'top 78%', once: true },
-    })
-    .to(items, { opacity: 1, y: 0, stagger: 0.075 })
-
-  return undefined
-}
-
-const { start, stop } = useActReveal(rootRef, buildScene)
-
-// 门闩打开后才挂载正文，重新启动本幕场景。
-watch(
-  unlocked,
-  async (value) => {
-    if (!value) {
-      stop()
-      return
-    }
-    await nextTick()
-    stop()
-    start()
-  },
-  { flush: 'post' },
-)
 </script>
 
 <template>
   <section
     id="pleasure"
-    ref="rootRef"
-    class="chapter"
-    :class="{ 'is-locked': !unlocked }"
+    class="chapter pleasure"
     aria-labelledby="pleasure-title"
     data-chapter="pleasure"
   >
@@ -162,18 +96,21 @@ watch(
       :title="META.title"
     />
 
-    <div v-if="!unlocked" class="chapter-seal">
-      <LockStamp />
-    </div>
-
-    <div v-else class="chapter-body pleasure__body">
-      <div class="pleasure-intro reveal">
+    <div class="chapter-body pleasure__body">
+      <div class="pleasure-intro">
         <!-- eslint-disable-next-line vue/no-v-html -->
         <p class="pleasure-lead" v-html="safeLead"></p>
       </div>
 
       <!-- 人证 No.01 -->
-      <figure :id="TESTIMONY.id" class="pleasure-testimony reveal">
+      <PaperCard
+        as="figure"
+        :id="TESTIMONY.id"
+        class="pleasure-testimony"
+        tone="paper"
+      >
+        <Stamp3D class="wax-seal--corner" tone="wax" size="sm" />
+
         <div class="pleasure-testimony__head">
           <span class="pleasure-testimony__name">
             {{ TESTIMONY.name }}
@@ -182,14 +119,18 @@ watch(
         </div>
         <blockquote class="pleasure-testimony__quote">{{ TESTIMONY.quote }}</blockquote>
         <figcaption class="pleasure-testimony__note">{{ TESTIMONY.note }}</figcaption>
-      </figure>
+      </PaperCard>
 
       <!-- 证物 2-1 -->
-      <section
+      <PaperCard
+        as="section"
         :id="EVIDENCE_21.id"
-        class="pleasure-viz reveal"
+        class="pleasure-viz"
+        tone="paper"
         :aria-labelledby="`${EVIDENCE_21.id}-title`"
       >
+        <Pin3D class="pleasure-viz__pin pin-3d--pin-top" size="lg" />
+
         <h3 :id="`${EVIDENCE_21.id}-title`" class="pleasure-viz__title">
           {{ EVIDENCE_21.title }}
         </h3>
@@ -249,14 +190,18 @@ watch(
 
         <!-- eslint-disable-next-line vue/no-v-html -->
         <p class="pleasure-viz__concl" v-html="safeConcl21"></p>
-      </section>
+      </PaperCard>
 
       <!-- 证物 2-2 -->
-      <section
+      <PaperCard
+        as="section"
         :id="EVIDENCE_22.id"
-        class="pleasure-viz reveal"
+        class="pleasure-viz"
+        tone="paper"
         :aria-labelledby="`${EVIDENCE_22.id}-title`"
       >
+        <Pin3D class="pleasure-viz__pin pin-3d--pin-top" size="lg" />
+
         <h3 :id="`${EVIDENCE_22.id}-title`" class="pleasure-viz__title">
           {{ EVIDENCE_22.title }}
         </h3>
@@ -277,11 +222,12 @@ watch(
 
         <!-- eslint-disable-next-line vue/no-v-html -->
         <p class="pleasure-viz__concl pleasure-viz__concl--scis" v-html="safeConcl22"></p>
-      </section>
+      </PaperCard>
 
-      <PinBar group="pleasure" :evidence-label="PINBAR.value" class="reveal" />
+      <!-- 静态阅读保留原推进件；幕式舞台由 SceneFooter 统一推进并隐藏 -->
+      <PinBar group="pleasure" :evidence-label="PINBAR.value" />
 
-      <a class="pleasure-next reveal" :href="nextHref" @click="handleNextLead">
+      <a class="pleasure-next" :href="nextHref">
         <span class="pleasure-next__kicker">{{ NEXT_LEAD.kicker }}</span>
         <!-- eslint-disable-next-line vue/no-v-html -->
         <p class="pleasure-next__txt" v-html="safeNextLead"></p>
@@ -292,16 +238,17 @@ watch(
 </template>
 
 <style scoped>
+html[data-scene-mode="1"] .pleasure {
+  padding-top: clamp(2.75rem, 7vh, 4.5rem);
+  padding-bottom: clamp(2.5rem, 7vh, 4rem);
+}
+
 .pleasure__body {
   min-width: 0;
 }
 
 .pleasure__body > * + * {
   margin-top: clamp(2.25rem, 4vw, 3.25rem);
-}
-
-.pleasure__body > .pinbar {
-  margin-top: clamp(2.6rem, 4.4vw, 3.4rem);
 }
 
 /* ============================================================
@@ -346,35 +293,8 @@ watch(
   max-width: 58rem;
   margin-inline: auto;
   padding: clamp(1.4rem, 3.2vw, 2.2rem) clamp(1.2rem, 3.4vw, 2.4rem);
-  border: 1px solid var(--line);
   border-left: 3px solid var(--alert);
-  background:
-    linear-gradient(160deg, color-mix(in srgb, var(--paper-2) 84%, transparent), var(--paper));
-  box-shadow: var(--shadow-1);
-  overflow: hidden;
   scroll-margin-top: clamp(4.5rem, 12vh, 7rem);
-}
-
-.pleasure-testimony::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 92% -8%, var(--alert-soft), transparent 52%);
-  pointer-events: none;
-}
-
-.pleasure-testimony::after {
-  content: "证";
-  position: absolute;
-  right: -0.6rem;
-  bottom: -2.6rem;
-  color: var(--alert);
-  font-family: var(--font-kai);
-  font-size: clamp(6rem, 12vw, 9.5rem);
-  line-height: 1;
-  opacity: 0.07;
-  pointer-events: none;
-  user-select: none;
 }
 
 .pleasure-testimony__head {
@@ -383,6 +303,7 @@ watch(
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.4rem 0.9rem;
+  padding-right: clamp(2.6rem, 6vw, 3.6rem);
 }
 
 .pleasure-testimony__name {
@@ -447,28 +368,11 @@ watch(
   margin-inline: auto;
   padding: clamp(1.35rem, 3vw, 2.1rem) clamp(1rem, 3.2vw, 2.2rem)
     clamp(1.2rem, 2.8vw, 1.8rem);
-  border: 1px solid var(--line);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--paper-2) 74%, transparent), transparent 34%),
-    var(--paper);
-  box-shadow: var(--shadow-2);
   scroll-margin-top: clamp(4.5rem, 12vh, 7rem);
 }
 
-.pleasure-viz::before {
-  content: "";
-  position: absolute;
-  top: -0.42rem;
-  left: 50%;
-  width: 0.82rem;
-  height: 0.82rem;
-  border: 1px solid color-mix(in srgb, var(--gold) 62%, var(--ink-dim));
-  border-radius: 50%;
-  background: var(--gold);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--paper) 34%, transparent),
-    0 0.3rem 0.55rem -0.2rem var(--shadow-color);
-  transform: translateX(-50%);
+.pleasure-viz__pin {
+  z-index: 4;
 }
 
 .pleasure-viz__title {
@@ -538,7 +442,9 @@ watch(
 .pleasure-g3__chart {
   margin-top: var(--space-3);
   padding: 0.35rem 0.25rem;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--bg-2) 34%, transparent);
+  overflow: hidden;
 }
 
 .pleasure-g3__chart--solo {
@@ -568,6 +474,7 @@ watch(
   min-width: 0;
   padding: clamp(0.9rem, 2.2vw, 1.25rem);
   border: 1px solid color-mix(in srgb, var(--gold) 24%, var(--line));
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--paper-2) 66%, transparent);
 }
 
@@ -575,6 +482,7 @@ watch(
   display: inline-block;
   padding: 0.16rem 0.5rem;
   border: 1px solid color-mix(in srgb, var(--gold) 38%, transparent);
+  border-radius: var(--radius-tag);
   color: color-mix(in srgb, var(--gold) 76%, var(--ink));
   font-family: var(--font-mono);
   font-size: 0.625rem;
@@ -645,6 +553,7 @@ watch(
   min-width: 2.5rem;
   height: 0.6rem;
   border: 1px solid color-mix(in srgb, var(--gold) 18%, var(--line));
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--ink) 8%, transparent);
   overflow: hidden;
 }
@@ -652,6 +561,7 @@ watch(
 .pleasure-sd__bar {
   display: block;
   height: 100%;
+  border-radius: inherit;
   transition: width var(--duration-slow) var(--ease-out);
 }
 
@@ -687,6 +597,7 @@ watch(
   margin-top: clamp(1.2rem, 2.4vw, 1.6rem);
   padding: 0.9rem 1.05rem;
   border-left: 3px solid var(--alert);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--alert-soft) 52%, transparent);
   color: var(--ink);
   font-size: var(--text-md);
@@ -712,6 +623,7 @@ watch(
   padding: 0.9rem 1.05rem;
   border: 1px solid color-mix(in srgb, var(--alert) 28%, var(--line));
   border-left: 3px solid var(--alert);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--alert-soft) 40%, transparent);
 }
 
@@ -720,6 +632,7 @@ watch(
   margin-top: 0.18rem;
   padding: 0.16rem 0.5rem;
   border: 1px solid var(--alert);
+  border-radius: var(--radius-tag);
   color: var(--alert);
   font-family: var(--font-mono);
   font-size: 0.625rem;
@@ -750,8 +663,12 @@ watch(
 }
 
 /* ============================================================
-   线索指向
+   静态阅读的旧推进件（scene mode 由 SceneStage 隐藏）
    ============================================================ */
+
+.pleasure__body > .pinbar {
+  margin-top: clamp(2.6rem, 4.4vw, 3.4rem);
+}
 
 .pleasure-next {
   display: block;
@@ -760,6 +677,7 @@ watch(
   padding: clamp(1.1rem, 2.8vw, 1.6rem) clamp(1.2rem, 3vw, 1.9rem);
   border: 1px solid var(--line);
   border-left: 3px solid var(--alert);
+  border-radius: var(--radius-card);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--paper-2) 74%, transparent), var(--paper));
   color: var(--ink);
@@ -838,6 +756,11 @@ watch(
    ============================================================ */
 
 @media (max-width: 899px) {
+  html[data-scene-mode="1"] .pleasure {
+    padding-top: clamp(2.25rem, 6vh, 3.5rem);
+    padding-bottom: clamp(2rem, 6vh, 3rem);
+  }
+
   .pleasure__body > * + * {
     margin-top: clamp(1.9rem, 4.5vw, 2.6rem);
   }
@@ -863,6 +786,10 @@ watch(
 @media (max-width: 640px) {
   .pleasure-testimony {
     padding: 1.1rem 1rem 1.15rem;
+  }
+
+  .pleasure-testimony__head {
+    padding-right: 2.4rem;
   }
 
   .pleasure-testimony__quote {
@@ -895,10 +822,6 @@ watch(
 
   .pleasure-sd__row-label {
     width: 6.1rem;
-  }
-
-  .pleasure-next {
-    padding: 1rem 1rem 1.05rem;
   }
 }
 

@@ -1,74 +1,81 @@
-# AI 短剧狂飙 · 调查卷宗
+# AI 短剧狂飙 · 调查卷宗（幕式 V2）
 
-Vue 3 + Vite + GSAP 的单页数据新闻交互工程。页面以长滚动为主，包含全屏子幕、章节门闩、线索板、双主题与静态降级路径。
+Vue 3 + Vite + GSAP 的数据新闻交互 demo。V2 从长滚动改为**幕式舞台**：一次只呈现一幕，幕内可滚动，通过证据/线索按钮推进；左侧细轨导航悬停展开，未解锁幕显示 `???`。
 
 ## 技术栈
 
 - Vue 3（`<script setup>`）+ Vite 7
-- GSAP 3 + ScrollTrigger（CSS 变量与 scoped CSS，无 UI 框架）
+- GSAP 3（场景转场、入场时间线；V2 不再使用长滚动 pin）
 - ECharts 5.5.1（`echarts/core` 按需注册，CanvasRenderer）
-- 无 Vue Router / Pinia；锚点导航，进度使用 `reactive` 单例 + `localStorage`
-
-## 环境
-
-- Node.js 24（与 GitHub Actions 一致）
-- npm 11+
+- 无 Vue Router / Pinia；`reactive` 单例 + `localStorage`
+- CSS 变量双主题、CSS 3D 手册/图钉/火印、自定义光标、静态阅读降级
 
 ## 命令
 
 ```bash
-npm install     # 安装依赖
-npm run dev     # 本地开发，默认 http://localhost:5173
-npm run build   # 生产构建，输出 dist/
-npm run preview # 预览生产构建
+npm install
+npm run dev       # 本地开发：http://localhost:5173/
+npm run build     # 生产构建
+npm run preview   # 预览：http://localhost:4173/ai-drama-investigation/
 ```
 
-构建使用 `/ai-drama-investigation/` 作为 base，开发服务器使用 `/`。
+构建 base 为 `/ai-drama-investigation/`，开发服务器为 `/`。
+
+## 幕式结构
+
+```
+开屏 → 卷宗(hero) → 接案(intake) → 法庭(全屏子幕)
+→ 01 侵权(三卡) → 换脸 / 声音 / 洗稿(全屏子幕)
+→ 02 低俗 → 03 爽感 → 04 创作者 → 04 产能
+→ 05 高质量(仅标题) → 06 边界 → 拼板 → 结案 → 证据清单
+```
+
+- 主幕 `scene` 清单在 `src/data/scenes.js`，组件映射在 `src/scenes/registry.js`。
+- 场景状态在 `src/stores/scene.js`（`drama-scene-v1`），证据钉在 `src/stores/progress.js`。
+- 舞台壳：`src/components/scene/SceneStage.vue`、`SceneNavRail.vue`、`SceneFooter.vue`、`StaticReader.vue`。
+- 三卡全部自由点击；换脸/声音完成停留总结，点“返回三选一”回 hub；洗稿完成点“前往低俗化”进入 02。
+- 所有推进都由访问者点击页脚/完成按钮触发，不自动跳转。
+- 计时器从进入/刷新页面开始（`useSessionClock`），产能幕显示整数计数。
+
+## 演示参数
+
+- `?reset=1`：清空场景/贴证/三卡进度，回到卷宗。
+- `?static=1`：静态阅读（12 幕文档流，无导航锁/无页脚推进）。
+- `?motion=reduced` / `?motion=full`：强制减弱/完整动效。
+- `#scene-<id>`：场景深链（仅已访问幕）；刷新保留当前幕与已访问幕。
 
 ## 目录
 
 ```text
-.
-├─ index.html                 # 预绘制主题/动效脚本、站点 meta
-├─ vite.config.js             # base、@ alias、echarts/gsap 分包
-├─ public/favicon.svg
-├─ .github/workflows/deploy.yml
-├─ docs/                      # 简报、架构、任务矩阵与来源图
-└─ src/
-   ├─ main.js                 # 样式与主题初始化、Vue 挂载
-   ├─ App.vue                 # 固定挂载顺序
-   ├─ styles/
-   │  ├─ tokens.css           # 双主题色板 + spacing/type/motion/shadow/z-index
-   │  ├─ base.css             # reset、纸张噪点、可访问性基础
-   │  ├─ layout.css           # 容器、章节、侧栏、移动端抽屉、overlay 基础
-   │  └─ motion.css           # reveal 初始态 / 静态与减弱动效
-   ├─ data/site.js            # 站点、导航、章节 meta、主题、证据组、站序
-   ├─ stores/progress.js      # 卡片顺序、证据钉、章节门闩、localStorage
-   ├─ composables/            # 主题、动效、GSAP 场景、滚动锁、焦点陷阱
-   ├─ components/
-   │  ├─ layout/              # 导航、主题切换、进度、章节壳、门闩按钮等
-   │  ├─ ui/                  # 章节标题、印章、卷宗标签、封存章
-   │  ├─ charts/EChart.vue    # 按需 ECharts 包装（懒初始化 + resize + dispose）
-   │  ├─ cover/               # 开屏与封面（功能会话实现）
-   │  ├─ chapters/            # 章节与子幕（功能会话实现）
-   │  ├─ board/               # 线索板（功能会话实现）
-   │  └─ ending/              # 结案与证据清单（功能会话实现）
-   └─ icons/
+src/
+├─ App.vue                    # Boot + SceneNavRail + SceneStage + CursorLayer
+├─ scenes/registry.js         # 场景 -> 章节组件映射
+├─ data/scenes.js             # 12 幕配置（pinGroup / next / footer）
+├─ stores/scene.js            # 场景/visited/hash/persist
+├─ stores/progress.js         # 证据钉 + 三卡完成（自由顺序）
+├─ components/scene/          # 舞台、导航、页脚、静态阅读
+├─ components/design/         # Book3D / Pin3D / Stamp3D / PaperCard / CursorLayer
+├─ components/chapters/       # 各幕内容
+├─ components/cover/          # 开屏/封面
+├─ components/board/          # 拼板
+├─ components/ending/         # 结案/来源
+├─ styles/                    # tokens/base/layout/motion/3d/interactions/scene
+├─ assets/                    # AVIF/WebP、MP3、SVG 纹理/图标
+└─ docs/                      # BRIEF/SCENE-V2/DESIGN-V2/QA-V2 等
 ```
 
-## 运行约定
+## 主题与素材
 
-- 主题存储在 `localStorage` 的 `drama-theme`（兼容旧键 `drama-boot-theme`），由 `<html data-theme="dark|light">` 驱动全站。
-- 动效模式写在 `<html data-motion="full|reduced|static">`；`?static=1` 强制静态，`?motion=full` 显式切回完整动效。
-- 进度存储在 `drama-progress-v1`；`?reset=1` 清空进度，供演示重置。
-- 地图式导航的锁定章仅显示封存状态，不会自动补钉或自动解锁。
-- GSAP 场景必须通过 `useActReveal` 创建，卸载时由其统一 revert context 与 matchMedia；不要在全局清理所有 ScrollTrigger。
+- 默认 `深 · 暗房`；`浅 · 档案纸` 为低饱和旧纸棕黄，保留纸纹/纤维。
+- 主题存储 `drama-theme`；`index.html` 预绘制避免闪白。
+- 图片 23 张语义素材去重为 22 组 AVIF+WebP；音频 2 条 MP3；构建产物不含 base64 图片。
+- 法官手册为 CSS 3D 书；法槌为金属/木质渐变 SVG；图钉/火漆/证据卡有厚度/高光。
 
 ## 部署
 
-推送到 `main` 后，GitHub Actions 会安装依赖、构建并发布到 GitHub Pages：
+推送到 `main` 后，GitHub Actions 构建并发布 GitHub Pages：
 
 - 仓库：<https://github.com/Phantasy-28/ai-drama-investigation>
 - 站点：<https://phantasy-28.github.io/ai-drama-investigation/>
 
-首次部署需在仓库 Settings → Pages 中将 Source 设为 GitHub Actions。
+Pages Source 已设为 GitHub Actions。

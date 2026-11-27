@@ -24,7 +24,15 @@ gsap.registerPlugin(ScrollTrigger)
  * - refresh()：防抖刷新 ScrollTrigger。
  *
  * reduced / static 模式不执行 setup；模式恢复 full 时会重新执行。
+ *
+ * 幕式舞台（html[data-scene-mode="1"]）下同理：不创建任何 ScrollTrigger / pin，
+ * 内容默认可见，入场交给 SceneStage 的舞台时间线。
  */
+
+function isSceneMode() {
+  if (typeof document === 'undefined') return false
+  return document.documentElement.getAttribute('data-scene-mode') === '1'
+}
 
 export function useActReveal(rootRef, setup) {
   const { motion } = useReducedMotion()
@@ -128,6 +136,7 @@ export function useActReveal(rootRef, setup) {
   function start() {
     if (active || disposed || !mounted || motion.value !== 'full') return
     if (typeof document === 'undefined') return
+    if (isSceneMode()) return
     if (document.documentElement.getAttribute('data-gsap') === 'off') return
 
     const root = unref(rootRef)

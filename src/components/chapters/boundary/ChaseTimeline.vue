@@ -21,7 +21,7 @@ import { useReducedMotion } from '@/composables/useReducedMotion.js'
  * 墨线进度 = (p - .28) / .72，规则事件按 ev.p 落在同一 x 比例上。
  * 文案、年份、事件、旁白全部来自 CHASE，不在组件里改写。
  *
- * 动效：只做入场 stagger（父级 useActReveal 负责），本章无 pin、无 scrub。
+ * 动效：只做入场 stagger（幕式舞台由 SceneStage 负责），本章无 pin、无 scrub。
  * 自动推演 timer / 标签测量 rAF 均在卸载时清理；reduced / static 初始化 100%。
  */
 
@@ -562,6 +562,7 @@ onBeforeUnmount(() => {
   margin-top: 0.25rem;
   padding: clamp(0.8rem, 2vw, 1.15rem);
   border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   background-color: color-mix(in srgb, var(--paper-2) 54%, transparent);
   background-image:
     repeating-linear-gradient(
@@ -574,6 +575,8 @@ onBeforeUnmount(() => {
       color-mix(in srgb, var(--line) 18%, transparent) 0 1px,
       transparent 1px 38px
     );
+  /* 圆角裁切只作用在面板四角：控制条、滑块与事件标签都在内边距以内 */
+  overflow: hidden;
 }
 
 .chase__head {

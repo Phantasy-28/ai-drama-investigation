@@ -1,28 +1,40 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import Book3D from '@/components/design/Book3D.vue'
 import { media } from '@/assets/media.js'
 import { JUDGE, JUDGE_ENTRY } from '@/data/chapters/intake.js'
 import { sanitizeHtml } from '@/components/chapters/intake/sanitizeHtml.js'
 import { useReducedMotion } from '@/composables/useReducedMotion.js'
 import { useScrollLock } from '@/composables/useScrollLock.js'
 import { useFocusTrap } from '@/composables/useFocusTrap.js'
+import { useSceneNav } from '@/composables/useSceneNav.js'
 
 /**
  * 法官判案 · 全屏庭审。
  *
  * 文案、判决与按钮全部来自 src/data/chapters/intake.js 的 JUDGE / JUDGE_ENTRY；
  * 交互顺序复刻原脚本 script-2.js 1668–1832 行：
- * 阅卷（翻三条）→ 呈证（三份）→ 裁决一 → 裁决二 → 敲槌宣判 → 退庭。
+ * 阅卷（翻三条）→ 呈证（三份）→ 裁决一 → 裁决二 → 敲槌宣判 → 收槌。
  * 不做案外创作，也不新增判词。
+ *
+ * 完成路径（只此一条）：
+ *   收槌 → 判决书打字 → 收槌段与“回到卷宗 →”出现 → 访问者点击
+ *   → pinAndGo('intake', 'homogeneous')。
+ * 提前 Esc / ✕ 只关 overlay，不钉证据、不推进；没有自动 close，
+ * 也没有自动替访问者切幕。
  */
 
 const { isReducedMotion } = useReducedMotion()
 const { lock, unlock } = useScrollLock()
+const { pinAndGo, transitioning } = useSceneNav()
 
 const stageEl = ref(null)
 const overlayEl = ref(null)
+const endRef = ref(null)
 const isOpen = ref(false)
 const closing = ref(false)
+const finishing = ref(false)
+const verdictDone = ref(false)
 const scene = ref('read')
 
 const lawsRead = ref(0)
@@ -50,8 +62,14 @@ const rule2ReportHtml = sanitizeHtml(rule2.report.html)
 const rule2MergeHtml = sanitizeHtml(rule2.mergeHtml)
 const endRulesHtml = sanitizeHtml(end.rulesHtml)
 
-const coverLines = read.cover.titleHtml.split('<br>')
-const coverLabel = coverLines.join('')
+/** Book3D 的封面竖排文字直接取 read.cover.titleHtml（法/官/手/册），不另写文案。 */
+const coverLines = computed(() => {
+  const lines = String(read.cover.titleHtml || '')
+    .split('<br>')
+    .map((line) => line.trim())
+    .filter(Boolean)
+  return lines.length ? lines : [String(read.cover.titleHtml || '')]
+})
 
 const timers = new Set()
 
@@ -75,6 +93,9 @@ const tapText = computed(() => {
   return read.cover.tapMore.replace('{n}', String(lawsRead.value))
 })
 
+/** 只给 Book3D 的读屏按钮名用；可见文案仍是 read.cover 里的原句。 */
+const coverLabel = computed(() => `${coverLines.value.join('')}，${tapText.value}`)
+
 const courtReady = computed(() => lawsRead.value >= read.laws.length)
 const placedChips = computed(() =>
   placed.value.map((index) => evidence.deck[index]?.no).filter(Boolean),
@@ -86,8 +107,8 @@ const verdictPaperLines = computed(() => [...verdict.paper, verdict.date, verdic
 
 const { activate } = useFocusTrap(overlayEl, {
   active: isOpen,
-  initialFocus: '.judge-book__cover',
-  onEscape: () => closeCourt(false),
+  initialFocus: '.book3d__button',
+  onEscape: () => closeCourt(),
 })
 
 function focusScene() {
@@ -119,18 +140,9 @@ function resetCourt() {
   paperVisible.value = false
   stampSlam.value = false
   verdictLines.value = 0
+  verdictDone.value = false
+  finishing.value = false
   closing.value = false
-}
-
-function scrollToHook() {
-  const hook = document.getElementById('intakeHook')
-  if (!hook) return
-  window.requestAnimationFrame(() => {
-    hook.scrollIntoView({
-      behavior: isReducedMotion.value ? 'auto' : 'smooth',
-      block: 'center',
-    })
-  })
 }
 
 function openCourt() {
@@ -143,15 +155,18 @@ function openCourt() {
   })
 }
 
-function closeCourt(backToHook = false) {
-  if (!isOpen.value || closing.value) return
+/**
+ * 提前退出：Esc / ✕ / overlay 关闭都走这里。
+ * 不 pinGroup、不 completeAndGo，回到 intake 时停留在原滚动位置。
+ */
+function closeCourt() {
+  if (!isOpen.value || closing.value || finishing.value) return
   clearTimers()
 
   const finish = () => {
     isOpen.value = false
     closing.value = false
     unlock()
-    if (backToHook) scrollToHook()
   }
 
   if (isReducedMotion.value) {
@@ -161,6 +176,24 @@ function closeCourt(backToHook = false) {
 
   closing.value = true
   schedule(finish, 420)
+}
+
+/**
+ * 收槌完成：由访问者点击“回到卷宗 →”触发。
+ * finishing / transitioning 双保险，转场中连点不会重复 pin 或重复切幕。
+ */
+function finishCourt() {
+  if (finishing.value || transitioning.value) return
+  if (!isOpen.value) return
+
+  finishing.value = true
+  clearTimers()
+  // 先关层、解锁，再切幕；避免 overlay 的 fixed 层盖住 SceneStage 的纸页转场。
+  isOpen.value = false
+  closing.value = false
+  unlock()
+
+  pinAndGo('intake', 'homogeneous')
 }
 
 function flipLaw() {
@@ -184,8 +217,34 @@ function pickRule(which, option) {
   rule2Pick.value = option.pick
 }
 
+function scrollEndIntoView() {
+  const target = endRef.value
+  if (!target) return
+  try {
+    target.scrollIntoView({
+      behavior: isReducedMotion.value ? 'auto' : 'smooth',
+      block: 'nearest',
+    })
+  } catch (error) {
+    /* 老浏览器不支持 options 时保持当前滚动位置 */
+  }
+}
+
+/**
+ * 判决书打完后再露出收槌段，不自动切幕、不自动完成；
+ * 最后一步必须由访问者点“回到卷宗 →”。
+ */
+function revealEnd() {
+  if (finishing.value || !isOpen.value) return
+  verdictDone.value = true
+  nextTick(() => {
+    focusScene()
+    scrollEndIntoView()
+  })
+}
+
 function strikeGavel() {
-  if (gavelStruck.value) return
+  if (gavelStruck.value || finishing.value) return
 
   gavelStruck.value = true
   paperVisible.value = true
@@ -197,7 +256,7 @@ function strikeGavel() {
   if (isReducedMotion.value) {
     stampSlam.value = true
     verdictLines.value = verdictPaperLines.value.length
-    schedule(() => goScene('end'), 6600)
+    schedule(revealEnd, 320)
     return
   }
 
@@ -211,10 +270,7 @@ function strikeGavel() {
     }, 900 + index * 620)
   })
 
-  schedule(
-    () => goScene('end'),
-    900 + verdictPaperLines.value.length * 620 + 2600,
-  )
+  schedule(revealEnd, 900 + verdictPaperLines.value.length * 620 + 2600)
 }
 
 watch(evidenceReady, (ready) => {
@@ -224,6 +280,10 @@ watch(evidenceReady, (ready) => {
 watch([rule1Pick, rule2Pick], ([first, second]) => {
   if (!first && !second) return
   nextTick(focusScene)
+})
+
+watch(courtReady, (ready) => {
+  if (ready) nextTick(focusScene)
 })
 
 onBeforeUnmount(() => {
@@ -256,7 +316,7 @@ onBeforeUnmount(() => {
         aria-modal="true"
         :aria-label="JUDGE_ENTRY.title"
       >
-        <button type="button" class="judge-close" @click="closeCourt(false)">
+        <button type="button" class="judge-close" @click="closeCourt()">
           {{ JUDGE.close }}
         </button>
 
@@ -268,18 +328,15 @@ onBeforeUnmount(() => {
               <p class="judge-lead">{{ read.lead }}</p>
 
               <div class="judge-book">
-                <button
-                  type="button"
-                  class="judge-book__cover"
-                  :class="{ 'is-done': courtReady }"
-                  :aria-label="coverLabel"
-                  @click="flipLaw"
-                >
-                  <span class="judge-book__title" aria-hidden="true">
-                    <span v-for="(line, index) in coverLines" :key="index">{{ line }}</span>
-                  </span>
-                  <span class="judge-book__tap">{{ tapText }}</span>
-                </button>
+                <!-- 立体法官手册：竖排文字 / 动作提示 / 已读完 全部取 read.cover -->
+                <Book3D
+                  class="judge-book__manual"
+                  :lines="coverLines"
+                  :tap="tapText"
+                  :done="courtReady"
+                  :label="coverLabel"
+                  @open="flipLaw"
+                />
 
                 <div
                   v-for="(law, index) in read.laws"
@@ -471,22 +528,28 @@ onBeforeUnmount(() => {
                   {{ line }}
                 </p>
               </div>
-            </section>
 
-            <!-- 收槌 -->
-            <section v-else class="judge-scene judge-end">
-              <p class="judge-end__rules" v-html="endRulesHtml"></p>
-              <p
-                v-for="(line, index) in end.lines"
-                :key="line"
-                class="judge-end__line"
-                :class="{ 'is-hook': index === end.lines.length - 1 }"
-              >
-                {{ line }}
-              </p>
-              <button type="button" class="judge-btn" data-autofocus @click="closeCourt(true)">
-                {{ end.button }}
-              </button>
+              <!-- 收槌：判决书打完后原地展开，不自动切幕；完成必须由访问者点击 -->
+              <section v-if="verdictDone" ref="endRef" class="judge-end">
+                <p class="judge-end__rules" v-html="endRulesHtml"></p>
+                <p
+                  v-for="(line, index) in end.lines"
+                  :key="line"
+                  class="judge-end__line"
+                  :class="{ 'is-hook': index === end.lines.length - 1 }"
+                >
+                  {{ line }}
+                </p>
+                <button
+                  type="button"
+                  class="judge-btn judge-end__btn"
+                  data-autofocus
+                  :disabled="finishing || transitioning"
+                  @click="finishCourt"
+                >
+                  {{ end.button }}
+                </button>
+              </section>
             </section>
           </div>
         </div>
@@ -512,6 +575,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   padding: clamp(2rem, 5.5vw, 3.4rem) clamp(1.2rem, 5vw, 2rem);
   border: 1px solid color-mix(in srgb, var(--alert) 38%, var(--line));
+  border-radius: var(--radius-panel);
   background:
     radial-gradient(
       ellipse 80% 62% at 50% -18%,
@@ -596,6 +660,7 @@ onBeforeUnmount(() => {
   margin-top: clamp(1.4rem, 3.4vw, 2rem);
   padding: 0.8rem 1.9rem;
   border: 1px solid color-mix(in srgb, var(--gold) 52%, transparent);
+  border-radius: var(--radius-button);
   background: var(--string);
   color: var(--selection-ink);
   font-family: var(--font-serif);
@@ -634,12 +699,14 @@ onBeforeUnmount(() => {
   z-index: var(--z-overlay);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   background:
     radial-gradient(
       ellipse 92% 56% at 50% -8%,
       color-mix(in srgb, var(--paper-2) 88%, transparent),
       transparent 72%
     ),
+    radial-gradient(ellipse 58% 38% at 50% 108%, var(--lamp-c), transparent 76%),
     var(--bg);
   color: var(--ink);
   opacity: 1;
@@ -659,6 +726,16 @@ onBeforeUnmount(() => {
   opacity: 0.5;
 }
 
+/* 暗房四角压暗：让庭审纸/手册落在灯下，而不是悬浮在平涂背景上 */
+.judge-overlay::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 78% 66% at 50% 44%, transparent 46%, var(--vignette) 100%);
+  opacity: 0.72;
+}
+
 .judge-overlay.is-closing {
   opacity: 0;
   pointer-events: none;
@@ -671,6 +748,7 @@ onBeforeUnmount(() => {
   z-index: 5;
   padding: 0.45rem 0.85rem;
   border: 1px solid var(--line);
+  border-radius: var(--radius-button);
   background: color-mix(in srgb, var(--bg) 78%, transparent);
   color: var(--ink-dim);
   font-family: var(--font-mono);
@@ -746,67 +824,9 @@ onBeforeUnmount(() => {
   width: 100%;
 }
 
-.judge-book__cover {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-4);
-  width: min(13rem, 64vw);
-  min-height: 17rem;
-  padding: var(--space-6) var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--gold) 48%, transparent);
-  background: linear-gradient(155deg, #5e1f16, #2a170e);
-  color: #f5d9a0;
-  box-shadow:
-    var(--shadow-2),
-    inset 0 0 0 4px color-mix(in srgb, var(--gold) 12%, transparent);
-  transition:
-    transform 0.3s var(--ease-out),
-    opacity 0.3s var(--ease-out);
-}
-
-.judge-book__cover::after {
-  content: "";
-  position: absolute;
-  top: 0.6rem;
-  bottom: 0.6rem;
-  left: 0.55rem;
-  width: 1px;
-  background: linear-gradient(
-    transparent,
-    color-mix(in srgb, var(--gold) 48%, transparent),
-    transparent
-  );
-}
-
-.judge-book__cover:hover:not(.is-done) {
-  transform: translateY(-3px);
-}
-
-.judge-book__cover.is-done {
-  cursor: default;
-  opacity: 0.72;
-}
-
-.judge-book__title {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  font-family: var(--font-kai);
-  font-size: clamp(1.35rem, 4vw, 1.7rem);
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  line-height: 1.3;
-}
-
-.judge-book__tap {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.14em;
-  line-height: 1.5;
-  color: color-mix(in srgb, #f5d9a0 72%, transparent);
+/* E 的 Book3D 自带书脊/页块/烫金/投影；这里只留与法条卡的间距。 */
+.judge-book__manual {
+  margin-bottom: var(--space-2);
 }
 
 .judge-law {
@@ -815,7 +835,10 @@ onBeforeUnmount(() => {
   padding: var(--space-4) var(--space-5);
   border: 1px solid color-mix(in srgb, var(--gold) 30%, var(--line));
   border-left: 3px solid var(--alert);
-  background: color-mix(in srgb, var(--paper) 86%, transparent);
+  border-radius: var(--radius-card);
+  background:
+    radial-gradient(ellipse at 18% 0%, var(--lamp-a), transparent 52%),
+    color-mix(in srgb, var(--paper) 86%, transparent);
   text-align: left;
   animation: judge-flip 0.55s var(--ease-out) both;
 }
@@ -841,6 +864,7 @@ onBeforeUnmount(() => {
   margin-top: clamp(1.5rem, 4vw, 2rem);
   padding: 0.75rem 1.7rem;
   border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent);
+  border-radius: var(--radius-button);
   background: var(--string);
   color: var(--selection-ink);
   font-family: var(--font-serif);
@@ -875,6 +899,7 @@ onBeforeUnmount(() => {
   min-height: 5.5rem;
   padding: var(--space-4);
   border: 1.5px dashed color-mix(in srgb, var(--gold) 40%, transparent);
+  border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--paper) 55%, transparent);
 }
 
@@ -889,6 +914,7 @@ onBeforeUnmount(() => {
   max-width: 100%;
   padding: 0.4rem 0.7rem;
   border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent);
+  border-radius: var(--radius-tag);
   background: var(--gold-soft);
   color: var(--ink);
   font-size: var(--text-xs);
@@ -909,7 +935,10 @@ onBeforeUnmount(() => {
   min-width: 0;
   padding: var(--space-4);
   border: 1px solid color-mix(in srgb, var(--gold) 36%, var(--line));
-  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  border-radius: var(--radius-card);
+  background:
+    radial-gradient(ellipse at 18% 0%, var(--lamp-a), transparent 56%),
+    color-mix(in srgb, var(--paper) 78%, transparent);
   color: var(--ink);
   text-align: left;
   transition:
@@ -962,7 +991,10 @@ onBeforeUnmount(() => {
   max-width: 36rem;
   padding: var(--space-4) var(--space-5);
   border: 1px solid color-mix(in srgb, var(--gold) 32%, var(--line));
-  background: color-mix(in srgb, var(--paper) 82%, transparent);
+  border-radius: var(--radius-card);
+  background:
+    radial-gradient(ellipse at 18% 0%, var(--lamp-a), transparent 56%),
+    color-mix(in srgb, var(--paper) 82%, transparent);
   text-align: left;
 }
 
@@ -1014,6 +1046,7 @@ onBeforeUnmount(() => {
   min-width: min(100%, 11rem);
   padding: 0.7rem 1.2rem;
   border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--line));
+  border-radius: var(--radius-button);
   background: transparent;
   color: var(--ink);
   font-size: var(--text-base);
@@ -1076,6 +1109,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3);
+  border-radius: var(--radius-button);
   transition: transform 0.2s var(--ease-out);
 }
 
@@ -1109,6 +1143,7 @@ onBeforeUnmount(() => {
   letter-spacing: 0.3em;
 }
 
+/* 判决书：旧纸页色而不是亮米白；圆角纸边 + 厚投影 */
 .judge-paper {
   position: relative;
   width: 100%;
@@ -1116,10 +1151,17 @@ onBeforeUnmount(() => {
   margin-top: var(--space-6);
   padding: clamp(2rem, 5vw, 2.75rem) clamp(1.25rem, 4vw, 2.5rem)
     clamp(1.75rem, 4vw, 2.25rem);
-  border: 1px solid rgba(140, 107, 47, 0.45);
-  background: linear-gradient(165deg, #f8f0de, #efe2c6);
-  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.7);
-  color: #2a241a;
+  border: 1px solid color-mix(in srgb, var(--gold) 38%, transparent);
+  border-radius: var(--radius-md);
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--book-page) 94%, #fff 6%),
+    var(--book-page-2)
+  );
+  box-shadow:
+    0 1px 0 rgba(255, 249, 231, 0.28),
+    0 30px 60px -30px rgba(0, 0, 0, 0.7);
+  color: #241d12;
   text-align: left;
   animation: judge-paper-in 0.7s var(--ease-out) both;
 }
@@ -1130,6 +1172,7 @@ onBeforeUnmount(() => {
   right: clamp(0.75rem, 2.5vw, 1.4rem);
   padding: 0.35rem 0.8rem;
   border: 3px double rgba(179, 32, 31, 0.9);
+  border-radius: var(--radius-stamp);
   color: #b3201f;
   font-family: var(--font-kai);
   font-size: clamp(1rem, 2.6vw, 1.2rem);
@@ -1183,6 +1226,10 @@ onBeforeUnmount(() => {
 
 .judge-end {
   width: 100%;
+  margin-top: clamp(1.6rem, 4vw, 2.4rem);
+  padding-top: clamp(1.2rem, 3vw, 1.8rem);
+  border-top: 1px dashed color-mix(in srgb, var(--line) 92%, transparent);
+  animation: judge-fade-up 0.6s var(--ease-out) both;
 }
 
 .judge-end__rules {
@@ -1312,9 +1359,8 @@ onBeforeUnmount(() => {
    ============================================================ */
 
 @media (max-width: 640px) {
-  .judge-book__cover {
-    width: min(11.5rem, 64vw);
-    min-height: 15rem;
+  .judge-book__manual {
+    margin-bottom: 0;
   }
 
   .judge-paper {

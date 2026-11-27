@@ -240,11 +240,15 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* 热搜洪水：保持酒红警报，但底子回到暗房琥珀/焦棕，不再是一整块纯红黑。 */
 .flood {
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: #130705;
+  background:
+    radial-gradient(ellipse 74% 46% at 50% -10%, rgba(232, 182, 76, 0.16), transparent 66%),
+    radial-gradient(ellipse 60% 40% at 50% 112%, rgba(179, 59, 50, 0.22), transparent 72%),
+    radial-gradient(ellipse at 50% 48%, #2a0f07 0 26%, #180906 62%, #0e0503 100%);
   color: #f4e7d3;
   overflow: hidden;
 }
@@ -268,6 +272,7 @@ onBeforeUnmount(() => {
   z-index: 3;
   padding: 0.55rem 0.5rem;
   border-bottom: 1px solid rgba(224, 54, 43, 0.42);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
   background: rgba(58, 9, 4, 0.88);
   color: #ff7d63;
   font-family: var(--font-mono);
@@ -338,7 +343,7 @@ onBeforeUnmount(() => {
   display: inline-block;
   margin-right: 0.32em;
   padding: 0 0.36em;
-  border-radius: 2px;
+  border-radius: var(--radius-pill);
   color: #fff8ed;
   font-family: var(--font-mono);
   font-size: 0.64em;
@@ -441,8 +446,10 @@ onBeforeUnmount(() => {
 .fq-stance {
   max-width: 40rem;
   margin-bottom: clamp(1.1rem, 3vh, 1.8rem);
-  padding-top: 0.8rem;
-  border-top: 1px dashed rgba(224, 113, 90, 0.34);
+  padding: 0.9rem 1rem;
+  border: 1px dashed color-mix(in srgb, var(--gold) 30%, rgba(224, 113, 90, 0.24));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--paper) 18%, transparent);
   color: #d8c4a2;
   font-size: clamp(0.78rem, 1.5vw, 0.9rem);
   line-height: 1.9;
@@ -456,7 +463,7 @@ onBeforeUnmount(() => {
 .enter-btn {
   padding: 0.68rem 2rem;
   border: 1px solid #e0543f;
-  border-radius: 2px;
+  border-radius: var(--radius-button);
   background: transparent;
   color: #f0b29e;
   font-family: var(--font-serif);

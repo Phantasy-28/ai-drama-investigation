@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import Pin3D from '@/components/design/Pin3D.vue'
 
 /**
  * 三张卡的导语 / 案例档案。
@@ -64,6 +65,7 @@ const caseParagraphs = computed(() => {
     ></p>
 
     <section v-if="caseFile" class="card-lead__case">
+      <Pin3D class="card-lead__pin pin-3d--pin-top" size="sm" />
       <p class="card-lead__case-tag">{{ caseFile.tag }}</p>
       <p class="card-lead__case-title">{{ caseFile.title }}</p>
       <!-- eslint-disable-next-line vue/no-v-html -->
@@ -100,13 +102,18 @@ const caseParagraphs = computed(() => {
 /* 典型案例档案（洗稿卡） */
 .card-lead__case {
   position: relative;
-  margin-top: var(--space-4);
+  margin-top: calc(var(--space-4) + 0.5rem);
   padding: clamp(1.5rem, 3vw, 2.5rem);
   border: var(--border-width) solid color-mix(in srgb, var(--gold) 32%, var(--line));
+  border-radius: var(--radius-card);
   background:
     linear-gradient(180deg, var(--paper-2), var(--paper)),
     var(--paper);
   box-shadow: var(--shadow-2);
+}
+
+.card-lead__pin {
+  z-index: 4;
 }
 
 .card-lead__case::before {
@@ -116,8 +123,9 @@ const caseParagraphs = computed(() => {
   left: clamp(1.25rem, 4vw, 2.5rem);
   width: 6.5rem;
   height: 1.5rem;
-  background: color-mix(in srgb, var(--gold) 30%, transparent);
   border: var(--border-width) solid color-mix(in srgb, var(--ink) 10%, transparent);
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--gold) 30%, transparent);
   transform: rotate(-1.8deg);
   pointer-events: none;
 }
@@ -126,6 +134,7 @@ const caseParagraphs = computed(() => {
   display: inline-block;
   padding: 0.2rem 0.6rem;
   border: var(--border-width) solid var(--alert);
+  border-radius: var(--radius-tag);
   color: var(--alert);
   font-family: var(--font-mono);
   font-size: var(--text-xs);

@@ -19,7 +19,6 @@ import {
 import { media } from '@/assets/media.js'
 import { VOICE_ANSWER, VOICE_COPY, VOICE_TRACKS } from '@/data/voice.js'
 import { useActReveal } from '@/composables/useActReveal.js'
-import { useReducedMotion } from '@/composables/useReducedMotion.js'
 
 const props = defineProps({
   active: {
@@ -36,10 +35,7 @@ const answer = VOICE_ANSWER
 const titleId = `${useId()}-title`
 const guessLabelId = `${useId()}-guess`
 
-const { isReducedMotion } = useReducedMotion()
-
 const root = ref(null)
-const resultRef = ref(null)
 const guess = ref(null)
 const resultVisible = ref(false)
 const playingId = ref(null)
@@ -223,19 +219,9 @@ function selectGuess(id) {
   resultVisible.value = true
   if (completeSent) return
   completeSent = true
+  // 结果与注记就地展开；不再自动滚动，由访问者读完、再用子幕底部按钮离开。
   nextTick(() => {
     if (disposed) return
-    // 子幕由父级在 complete 后自动收束：把结果滚进视野，避免手机上只看到选择区。
-    if (resultRef.value) {
-      try {
-        resultRef.value.scrollIntoView({
-          behavior: isReducedMotion.value ? 'auto' : 'smooth',
-          block: 'nearest',
-        })
-      } catch (error) {
-        /* 不支持 scrollIntoView options 时忽略 */
-      }
-    }
     emit('complete')
   })
 }
@@ -395,7 +381,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div v-if="resultVisible" ref="resultRef" class="vt-result" role="status" aria-live="polite">
+      <div v-if="resultVisible" class="vt-result" role="status" aria-live="polite">
         <p class="vt-result-line" :class="isRight ? 'is-right' : 'is-wrong'">
           <strong>{{ resultPrefix }}</strong>{{ copy.resultShared }}
         </p>
@@ -453,7 +439,7 @@ onBeforeUnmount(() => {
     clamp(1rem, 0.6rem + 2.4vw, 2.6rem)
     clamp(2.6rem, 4vw, 3.2rem);
   border: 2px dashed color-mix(in srgb, var(--alert) 46%, transparent);
-  border-radius: 3px;
+  border-radius: var(--radius-panel);
   background:
     linear-gradient(
       158deg,
@@ -508,6 +494,7 @@ onBeforeUnmount(() => {
   max-width: calc(100% - 1rem);
   padding: 0.38rem 1rem;
   border: 1px solid color-mix(in srgb, var(--gold) 62%, transparent);
+  border-radius: var(--radius-tag);
   background: var(--vt-wine-deep);
   color: var(--vt-cream);
   box-shadow: 0 10px 24px -18px #000;
@@ -573,7 +560,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   padding: 0.95rem 1rem;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background:
     linear-gradient(
       180deg,
@@ -625,6 +612,7 @@ onBeforeUnmount(() => {
   width: 2rem;
   height: 2rem;
   border: 1px solid color-mix(in srgb, var(--gold) 58%, transparent);
+  border-radius: var(--radius-tag);
   color: color-mix(in srgb, var(--gold) 62%, var(--ink));
   font-family: var(--font-mono);
   font-size: 1.02rem;
@@ -697,6 +685,7 @@ onBeforeUnmount(() => {
   min-height: 2.15rem;
   padding: 0.35rem 0.7rem;
   border: 1px solid color-mix(in srgb, var(--gold) 52%, transparent);
+  border-radius: var(--radius-button);
   color: var(--ink);
   background: color-mix(in srgb, var(--gold) 9%, transparent);
   font-family: var(--font-mono);
@@ -747,7 +736,7 @@ onBeforeUnmount(() => {
   top: -0.62rem;
   right: 0.7rem;
   padding: 0.1rem 0.5rem;
-  border-radius: 2px;
+  border-radius: var(--radius-tag);
   background: var(--vt-wine-deep);
   color: var(--vt-cream);
   font-family: var(--font-mono);

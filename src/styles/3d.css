@@ -1,0 +1,590 @@
+/* ============================================================
+   3d.css — 纸张 / 图钉 / 火漆 / 厚证据卡的可复用 3D 原语
+   内容组件只加 class，不复制材质与阴影。
+   静态厚度在 reduced/static 下保留（由 motion.css 兜底）。
+   ============================================================ */
+
+/* ============================================================
+   1. 立体纸卡
+   ============================================================ */
+
+.paper-card-3d {
+  --pc-rotate: 0deg;
+  --pc-radius: var(--radius-card);
+  --pc-tint: var(--paper);
+  position: relative;
+  border: var(--border-width) solid
+    color-mix(in srgb, var(--line-strong) 72%, transparent);
+  border-radius: var(--pc-radius);
+  background-color: var(--pc-tint);
+  background-image:
+    linear-gradient(112deg, transparent 0 46%, rgba(255, 255, 255, 0.035) 46% 47%, transparent 47%),
+    radial-gradient(ellipse at 12% 4%, var(--lamp-a), transparent 42%),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 26px,
+      color-mix(in srgb, var(--line) 22%, transparent) 26px 27px,
+      transparent 27px 52px
+    ),
+    linear-gradient(168deg, color-mix(in srgb, var(--paper) 86%, var(--gold) 14%), var(--paper-2));
+  box-shadow: var(--shadow-paper);
+  color: var(--ink);
+  transform: rotate(var(--pc-rotate));
+  transform-origin: 48% 88%;
+  transition:
+    transform var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out),
+    border-color var(--duration-base) var(--ease-out);
+  isolation: isolate;
+}
+
+.paper-card-3d::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.05),
+    transparent 22%,
+    transparent 78%,
+    rgba(0, 0, 0, 0.1)
+  );
+  pointer-events: none;
+}
+
+/* 纸边：右侧与底部的薄层，制造一叠纸的厚度 */
+.paper-card-3d::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  bottom: -5px;
+  left: 8px;
+  z-index: -2;
+  height: 9px;
+  border-radius: 0 0 calc(var(--pc-radius) + 2px) calc(var(--pc-radius) + 2px);
+  background:
+    repeating-linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--paper-2) 88%, #fff 2%) 0 1px,
+      color-mix(in srgb, var(--paper-3) 82%, #000 6%) 1px 2px
+    );
+  box-shadow: 0 7px 14px -8px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+
+.paper-card-3d--kraft {
+  --pc-tint: color-mix(in srgb, var(--paper) 76%, var(--gold) 24%);
+  background-image:
+    linear-gradient(112deg, transparent 0 46%, rgba(255, 255, 255, 0.03) 46% 47%, transparent 47%),
+    radial-gradient(ellipse at 12% 4%, var(--lamp-a), transparent 42%),
+    repeating-linear-gradient(
+      135deg,
+      transparent 0 9px,
+      color-mix(in srgb, var(--felt-edge) 12%, transparent) 9px 10px
+    ),
+    linear-gradient(168deg, color-mix(in srgb, var(--paper) 82%, var(--gold) 18%), var(--paper-2));
+}
+
+.paper-card-3d--evidence {
+  --pc-radius: var(--radius-md);
+  --pc-rotate: -1.4deg;
+  background-image:
+    radial-gradient(ellipse at 18% 8%, var(--lamp-a), transparent 44%),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 22px,
+      color-mix(in srgb, var(--line) 30%, transparent) 22px 23px
+    ),
+    linear-gradient(170deg, color-mix(in srgb, var(--paper) 92%, #fff 8%), var(--paper-2));
+}
+
+.paper-card-3d--flat {
+  --pc-rotate: 0deg;
+  box-shadow: var(--shadow-1);
+}
+
+.paper-card-3d.is-interactive {
+  cursor: pointer;
+}
+
+.paper-card-3d img,
+.paper-card-3d picture,
+.paper-card-3d video {
+  border-radius: calc(var(--pc-radius) - 5px);
+}
+
+/* 图钉/印章定位工具：双类提高优先级，避免被后面的基础 .pin-3d/.wax-seal/.stamp-3d 覆盖 position */
+.pin-3d.pin-3d--pin-top {
+  position: absolute;
+  top: -0.5rem;
+  left: 50%;
+  z-index: 4;
+  transform: translateX(-50%);
+}
+
+.wax-seal.wax-seal--corner {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  z-index: 4;
+}
+
+.stamp-3d.stamp-3d--corner {
+  position: absolute;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 4;
+}
+
+/* ============================================================
+   2. 厚证据卡（一叠纸 + 纸边 + 轻微旋转）
+   ============================================================ */
+
+.evidence-thick {
+  --ec-rotate: -1.2deg;
+  position: relative;
+  border: var(--border-width) solid
+    color-mix(in srgb, var(--line-strong) 60%, transparent);
+  border-radius: var(--radius-card);
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(ellipse at 16% 0%, var(--lamp-a), transparent 44%),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 26px,
+      color-mix(in srgb, var(--line) 24%, transparent) 26px 27px
+    ),
+    linear-gradient(172deg, var(--paper), var(--paper-2));
+  box-shadow:
+    0 1px 0 rgba(255, 246, 218, 0.08),
+    0 2px 0 color-mix(in srgb, var(--paper-3) 78%, transparent),
+    0 3px 0 color-mix(in srgb, var(--paper-2) 62%, transparent),
+    0 22px 42px -24px rgba(0, 0, 0, 0.8),
+    0 6px 14px -6px rgba(0, 0, 0, 0.45);
+  color: var(--ink);
+  transform: rotate(var(--ec-rotate));
+  transform-origin: 46% 92%;
+  isolation: isolate;
+  transition:
+    transform var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
+}
+
+.evidence-thick::before {
+  content: "";
+  position: absolute;
+  right: 5px;
+  bottom: -7px;
+  left: 11px;
+  z-index: -1;
+  height: 12px;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  background:
+    repeating-linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--paper-2) 92%, #fff 3%) 0 1px,
+      color-mix(in srgb, var(--paper-3) 86%, #000 4%) 1px 2px
+    );
+  box-shadow: 0 9px 16px -9px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+
+.evidence-thick::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px solid color-mix(in srgb, var(--gold) 24%, transparent);
+  border-radius: calc(var(--radius-card) - 8px);
+  pointer-events: none;
+}
+
+.evidence-thick.is-interactive {
+  cursor: pointer;
+}
+
+/* ============================================================
+   3. 图钉
+   ============================================================ */
+
+.pin-3d {
+  --pin-size: 1.15rem;
+  --pin-metal: var(--gold);
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--pin-size);
+  height: var(--pin-size);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 33% 26%, #fff8dc 0 6%, transparent 9%),
+    radial-gradient(circle at 38% 32%, var(--pin-metal) 0 48%, #8a5b1c 70%, #3a2109 100%);
+  box-shadow:
+    inset -2px -3px 4px rgba(0, 0, 0, 0.46),
+    inset 1px 1px 2px rgba(255, 246, 218, 0.55),
+    0 3px 5px rgba(0, 0, 0, 0.52),
+    0 1px 0 rgba(255, 246, 218, 0.28);
+  vertical-align: middle;
+  isolation: isolate;
+}
+
+.pin-3d::before {
+  content: "";
+  position: absolute;
+  inset: 16%;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 246, 218, 0.32);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 246, 218, 0.28),
+    0 -1px 1px rgba(0, 0, 0, 0.24);
+  pointer-events: none;
+}
+
+.pin-3d::after {
+  content: "";
+  position: absolute;
+  top: 70%;
+  left: 54%;
+  z-index: -1;
+  width: 170%;
+  height: 95%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse,
+    rgba(0, 0, 0, 0.52) 0 28%,
+    rgba(0, 0, 0, 0.2) 52%,
+    transparent 72%
+  );
+  filter: blur(1.5px);
+  transform: translate(-50%, 18%) rotate(-8deg);
+  pointer-events: none;
+}
+
+.pin-3d--red {
+  --pin-metal: var(--seal-red-light);
+  background:
+    radial-gradient(circle at 33% 26%, #ffe6d0 0 6%, transparent 9%),
+    radial-gradient(circle at 38% 32%, var(--pin-metal) 0 46%, var(--seal-red) 68%, #4a0b07 100%);
+}
+
+.pin-3d--steel {
+  --pin-metal: #b8b3a6;
+  background:
+    radial-gradient(circle at 33% 26%, #fffdf5 0 6%, transparent 9%),
+    radial-gradient(circle at 38% 32%, var(--pin-metal) 0 46%, #777064 70%, #2c2822 100%);
+}
+
+.pin-3d--sm {
+  --pin-size: 0.85rem;
+}
+
+.pin-3d--lg {
+  --pin-size: 1.45rem;
+}
+
+.pin-3d--dimple {
+  box-shadow:
+    inset -2px -3px 4px rgba(0, 0, 0, 0.46),
+    inset 1px 1px 2px rgba(255, 246, 218, 0.55),
+    0 0 0 2px rgba(0, 0, 0, 0.12),
+    0 5px 7px -2px rgba(0, 0, 0, 0.6);
+}
+
+.pin-3d.is-set {
+  animation: pin-set 0.4s var(--ease-thump) both;
+}
+
+@keyframes pin-set {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px) scale(1.18);
+  }
+
+  64% {
+    opacity: 1;
+    transform: translateY(2px) scale(0.96);
+  }
+
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ============================================================
+   4. 火漆 / 印章
+   ============================================================ */
+
+.wax-seal {
+  --seal-size: 4.4rem;
+  --seal-angle: -8deg;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--seal-size);
+  aspect-ratio: 1;
+  padding: 0.3em;
+  border: 0;
+  border-radius: 46% 54% 51% 49% / 52% 47% 53% 48%;
+  background:
+    radial-gradient(circle at 34% 27%, rgba(255, 224, 198, 0.32) 0 8%, transparent 24%),
+    radial-gradient(circle at 52% 58%, var(--seal-red-light) 0 18%, var(--seal-red) 44%, var(--seal-red-dark) 76%, #3c0906 100%);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 220, 190, 0.16),
+    inset 0 -6px 12px rgba(0, 0, 0, 0.48),
+    inset 5px 5px 10px rgba(255, 226, 198, 0.14),
+    0 14px 24px -10px rgba(0, 0, 0, 0.72),
+    0 4px 7px rgba(0, 0, 0, 0.42);
+  color: var(--seal-ink);
+  font-family: var(--font-kai);
+  font-size: calc(var(--seal-size) * 0.24);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  line-height: 1.25;
+  text-align: center;
+  text-indent: 0.1em;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.42),
+    0 -1px 0 rgba(255, 216, 186, 0.22);
+  transform: rotate(var(--seal-angle));
+  transform-origin: center;
+  transition: transform var(--duration-fast) var(--ease-thump);
+  isolation: isolate;
+}
+
+.wax-seal::before {
+  content: "";
+  position: absolute;
+  inset: 9%;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 222, 194, 0.24);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.34),
+    0 1px 0 rgba(255, 226, 198, 0.16);
+  pointer-events: none;
+}
+
+.wax-seal::after {
+  content: "";
+  position: absolute;
+  inset: 18%;
+  z-index: -1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 42% 36%, rgba(255, 225, 198, 0.16), transparent 46%),
+    radial-gradient(circle, var(--seal-red) 0 58%, var(--seal-red-dark) 100%);
+  box-shadow:
+    inset 0 3px 5px rgba(0, 0, 0, 0.46),
+    inset 0 -2px 3px rgba(255, 208, 178, 0.12);
+  pointer-events: none;
+}
+
+.wax-seal__text {
+  position: relative;
+  z-index: 1;
+  display: block;
+  max-width: 100%;
+}
+
+.wax-seal--ink {
+  background:
+    radial-gradient(circle at 34% 27%, rgba(255, 255, 255, 0.1), transparent 30%),
+    radial-gradient(circle at 52% 58%, var(--seal-red-light) 0 22%, var(--seal-red) 58%, var(--seal-red-dark) 100%);
+}
+
+.wax-seal--sm {
+  --seal-size: 3.1rem;
+}
+
+.wax-seal--lg {
+  --seal-size: 5.8rem;
+}
+
+.wax-seal.is-interactive {
+  cursor: pointer;
+}
+
+.wax-seal.is-interactive:hover {
+  transform: rotate(var(--seal-angle)) scale(1.045);
+}
+
+.wax-seal.is-interactive:active {
+  transform: rotate(var(--seal-angle)) scale(0.94);
+}
+
+.wax-seal.is-stamped {
+  animation: wax-stamp 0.5s var(--ease-thump) both;
+}
+
+@keyframes wax-stamp {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--seal-angle)) scale(1.9);
+  }
+
+  58% {
+    opacity: 1;
+    transform: rotate(var(--seal-angle)) scale(0.94);
+  }
+
+  78% {
+    transform: rotate(var(--seal-angle)) scale(1.03);
+  }
+
+  100% {
+    opacity: 0.94;
+    transform: rotate(var(--seal-angle)) scale(1);
+  }
+}
+
+/* 墨印章 / 编号章：矩形压痕 + 双线外框 */
+.stamp-3d {
+  --stamp-angle: -6deg;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  padding: 0.34em 0.72em;
+  border: 3px double currentColor;
+  border-radius: var(--radius-stamp);
+  color: var(--seal-red);
+  background: color-mix(in srgb, var(--paper) 34%, transparent);
+  box-shadow:
+    inset 0 0 12px var(--wax-soft),
+    inset 0 1px 0 rgba(255, 240, 220, 0.1),
+    0 4px 9px -4px rgba(0, 0, 0, 0.36);
+  font-family: var(--font-kai);
+  font-size: var(--text-sm);
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  line-height: 1.35;
+  text-align: center;
+  text-indent: 0.16em;
+  text-shadow: 0 0 1px currentColor;
+  transform: rotate(var(--stamp-angle));
+  transform-origin: center;
+  transition: transform var(--duration-fast) var(--ease-thump);
+}
+
+.stamp-3d::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid currentColor;
+  border-radius: calc(var(--radius-stamp) - 3px);
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.stamp-3d--brass {
+  color: color-mix(in srgb, var(--gold) 88%, var(--ink));
+  background: color-mix(in srgb, var(--gold) 10%, transparent);
+}
+
+.stamp-3d--sm {
+  padding: 0.24em 0.52em;
+  font-size: var(--text-xs);
+}
+
+.stamp-3d--lg {
+  padding: 0.46em 0.92em;
+  font-size: var(--text-base);
+}
+
+.stamp-3d--ink-soft {
+  border-color: color-mix(in srgb, currentColor 68%, transparent);
+  background: transparent;
+  box-shadow: none;
+}
+
+.stamp-3d.is-interactive {
+  cursor: pointer;
+}
+
+.stamp-3d.is-interactive:hover {
+  transform: rotate(var(--stamp-angle)) scale(1.035);
+}
+
+.stamp-3d.is-interactive:active {
+  transform: rotate(var(--stamp-angle)) scale(0.95);
+}
+
+.stamp-3d.is-stamped {
+  animation: ink-stamp 0.42s var(--ease-thump) both;
+}
+
+@keyframes ink-stamp {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--stamp-angle)) scale(2);
+  }
+
+  58% {
+    opacity: 1;
+    transform: rotate(var(--stamp-angle)) scale(0.95);
+  }
+
+  100% {
+    transform: rotate(var(--stamp-angle)) scale(1);
+  }
+}
+
+/* ============================================================
+   5. 小配件
+   ============================================================ */
+
+/* 卡片上的图钉凹痕（配合 .pin-3d 或原有伪元素） */
+.pin-dimple {
+  position: relative;
+}
+
+.pin-dimple::before {
+  content: "";
+  position: absolute;
+  top: 0.35rem;
+  left: 50%;
+  width: 1.15rem;
+  height: 0.35rem;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, 0.4), transparent 70%);
+  filter: blur(1px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* 纸胶带 / 封条带（内容组件加 class 即可） */
+.tape-strip {
+  position: absolute;
+  z-index: 4;
+  width: clamp(4rem, 18%, 7rem);
+  height: 1.5rem;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.14), transparent 32%),
+    color-mix(in srgb, var(--paper-2) 74%, var(--gold) 26%);
+  box-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.45);
+  opacity: 0.82;
+  transform: rotate(-3deg);
+  pointer-events: none;
+}
+
+.tape-strip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 7px,
+    rgba(255, 255, 255, 0.13) 7px 8px
+  );
+}
+
+/* 红丝线钉点 */
+.string-knot {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--seal-red-light), var(--seal-red) 60%, var(--seal-red-dark));
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.55),
+    0 0 0 3px color-mix(in srgb, var(--string) 16%, transparent);
+}

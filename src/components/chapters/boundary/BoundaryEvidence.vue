@@ -1,10 +1,12 @@
 <script setup>
 import { computed } from 'vue'
+import Pin3D from '@/components/design/Pin3D.vue'
 import { sanitizeRich } from './richText.js'
 
 /**
- * boundary 章节的证物块外壳：卷宗边线、金/青绿角标、标题与富文本 lead。
- * 只负责视觉与结构，内容由各证物子组件以默认插槽传入。
+ * boundary 章节的证物块外壳：厚纸卡、图钉、标题与富文本 lead。
+ * 纸边 / 多层阴影 / 轻微旋转交给全局 .evidence-thick（3d.css），
+ * 图钉高光交给 E 的 Pin3D；这里只保留卷宗排版与角标线。
  */
 
 const props = defineProps({
@@ -27,7 +29,9 @@ const safeLead = computed(() => sanitizeRich(props.leadHtml))
 </script>
 
 <template>
-  <article :id="id || undefined" class="viz-block" :aria-labelledby="headingId">
+  <article :id="id || undefined" class="viz-block evidence-thick" :aria-labelledby="headingId">
+    <Pin3D class="pin-3d--pin-top viz-block__pin" tone="brass" />
+
     <header class="viz-head">
       <h3 :id="headingId" class="viz-title">{{ title }}</h3>
       <!-- eslint-disable-next-line vue/no-v-html -->
@@ -41,45 +45,20 @@ const safeLead = computed(() => sanitizeRich(props.leadHtml))
 </template>
 
 <style scoped>
+/* 旋转角固定为 0：整幅纸卡不倾斜，避免窄屏出现横向溢出；
+   厚度、纸边、内框与阴影由 .evidence-thick 提供。 */
 .viz-block {
+  --ec-rotate: 0deg;
   position: relative;
   min-width: 0;
-  padding: clamp(1.2rem, 2.6vw, 2rem) clamp(0.95rem, 2.6vw, 2rem)
-    clamp(1.3rem, 2.8vw, 2.15rem);
-  border: 1px solid var(--line);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--paper-2) 82%, transparent),
-      var(--paper)
-    );
-  box-shadow: var(--shadow-1);
+  padding: clamp(1.45rem, 2.8vw, 2.1rem) clamp(0.95rem, 2.6vw, 2rem)
+    clamp(1.35rem, 2.8vw, 2.2rem);
   scroll-margin-top: var(--space-6);
 }
 
-/* 卷宗角标：左上金、右下青绿 */
-.viz-block::before,
-.viz-block::after {
-  content: "";
-  position: absolute;
-  width: 1.45rem;
-  height: 1.45rem;
-  pointer-events: none;
-}
-
-.viz-block::before {
-  top: -1px;
-  left: -1px;
-  border-top: 2px solid var(--gold);
-  border-left: 2px solid var(--gold);
-}
-
-.viz-block::after {
-  right: -1px;
-  bottom: -1px;
-  border-right: 2px solid var(--accent);
-  border-bottom: 2px solid var(--accent);
-  opacity: 0.8;
+.viz-block__pin {
+  top: -0.62rem;
+  z-index: 5;
 }
 
 .viz-head {
@@ -122,13 +101,7 @@ const safeLead = computed(() => sanitizeRich(props.leadHtml))
 
 @media (max-width: 640px) {
   .viz-block {
-    padding: 1rem 0.85rem 1.15rem;
-  }
-
-  .viz-block::before,
-  .viz-block::after {
-    width: 1rem;
-    height: 1rem;
+    padding: 1.1rem 0.85rem 1.2rem;
   }
 }
 

@@ -1,8 +1,18 @@
+<script>
+import { reactive } from 'vue'
+
+/**
+ * 会话级“已查阅”补充：progress.cards 是权威来源，刷新后由 store 恢复；
+ * 这里只兜底本会话内的即时显示（例如存储被禁用时的内存态）。
+ */
+const sessionReviewed = reactive({ face: false, voice: false, wash: false })
+</script>
+
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import SectionHead from '@/components/ui/SectionHead.vue'
-import LockStamp from '@/components/ui/LockStamp.vue'
+import Pin3D from '@/components/design/Pin3D.vue'
+import Stamp3D from '@/components/design/Stamp3D.vue'
 import InfringementOverlay from './InfringementOverlay.vue'
 import InfringementCardLead from './InfringementCardLead.vue'
 import FaceExperiment from './FaceExperiment.vue'
@@ -10,23 +20,17 @@ import VoiceBlindTest from './VoiceBlindTest.vue'
 import WashTest from './WashTest.vue'
 import { CALLIGRAPHY, CARDS, FLOW, META } from '@/data/chapters/infringement.js'
 import { media } from '@/assets/media.js'
-import { useActReveal } from '@/composables/useActReveal.js'
 import { isReducedMotion } from '@/composables/useReducedMotion.js'
-import {
-  allCardsComplete,
-  completeCard,
-  isCardUnlocked,
-  isChapterUnlocked,
-  state,
-} from '@/stores/progress.js'
+import { completeCard, state } from '@/stores/progress.js'
 
 /**
  * 01 侵权温床 · 同质化内容
  * ------------------------------------------------------------
  * hub（新 H2 + 原 H2 副标题 + 三张并列封面卡）+ 三张子幕。
- * - 桌面 full-motion：hub 进入后 pin 住整屏舞台，三卡完成前不放行；
- * - 移动端 / reduced / static：不 pin、不 overlay，三卡内容按文档流展开；
- * - 子幕由 InfringementOverlay 承载（Teleport 到 body）。
+ * - 三卡全部自由点击：不锁顺序、不灰封、不抖动，overlay 可随时关闭；
+ * - 子幕完成只标记“已归档”，不自动关闭；face/voice 由按钮回三选一，
+ *   wash 由“前往低俗化”显式推进到 vulgar；
+ * - 移动端横滑 scroll-snap 保留；reduced / static 仍按文档流展开全部内容。
  */
 
 /* ------------------------------------------------------------------ */
@@ -37,25 +41,24 @@ const rootRef = ref(null)
 const stageRef = ref(null)
 const trackRef = ref(null)
 
-const unlocked = computed(
-  () => isReducedMotion.value || isChapterUnlocked('homogeneous'),
-)
 const staticLike = computed(() => isReducedMotion.value)
 
 const activeCard = ref(null)
 const activeIndex = ref(0)
-const shakingCard = ref('')
+
+/**
+ * 完成态以 progress.cards 为准；sessionReviewed 只作本会话补充，
+ * 不参与解锁判断，也不阻塞任意一张卡的自由进入。
+ */
+const doneCards = computed(() => ({
+  face: state.cards.face === true || sessionReviewed.face,
+  voice: state.cards.voice === true || sessionReviewed.voice,
+  wash: state.cards.wash === true || sessionReviewed.wash,
+}))
 
 let lastTrigger = null
-let shakeTimer = 0
-let shakeFrame = 0
-let finishFrame = 0
+let focusFrame = 0
 let focusTimer = 0
-let focusGuardTimer = 0
-let focusGuardTrigger = null
-let focusGuardHandler = null
-let finalPending = false
-let pinTrigger = null
 
 const CARD_ROTATIONS = ['-2.2deg', '1.2deg', '-1.6deg']
 
@@ -127,10 +130,12 @@ const safeCalligraphy = computed(() => sanitizeRich(CALLIGRAPHY.html))
 /* 卡片状态                                                           */
 /* ------------------------------------------------------------------ */
 
+/**
+ * 三卡状态：只有 available / done 两种，done 仅用于“已归档”章展示。
+ * 不使用 progress 的解锁顺序判断，因此任意一张都可直接进入。
+ */
 function cardState(card) {
-  if (state.cards[card.id] === true) return 'done'
-  if (staticLike.value) return 'available'
-  return isCardUnlocked(card.id) ? 'available' : 'locked'
+  return doneCards.value[card.id] ? 'done' : 'available'
 }
 
 function stateLabel(card) {
@@ -141,10 +146,6 @@ function cardMetaLine(card) {
   return `${card.evidenceNo} · ${card.tag}`
 }
 
-function cardIsLocked(card) {
-  return cardState(card) === 'locked'
-}
-
 function visual(card) {
   return CARD_VISUALS[card.id]
 }
@@ -152,13 +153,6 @@ function visual(card) {
 function handleCardClick(card, event) {
   // 静态 / reduced：卡面作为锚点目录，交给原生 <a> 跳转。
   if (staticLike.value) return
-
-  if (cardIsLocked(card)) {
-    event.preventDefault()
-    shakeCard(card.id)
-    return
-  }
-
   openOverlay(card.id, event.currentTarget)
 }
 
@@ -169,34 +163,8 @@ function openOverlay(id, trigger) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 锁定卡轻微抖动 + 移动端进度点                                       */
+/* 移动端进度点                                                        */
 /* ------------------------------------------------------------------ */
-
-function shakeCard(id) {
-  if (shakeTimer) {
-    clearTimeout(shakeTimer)
-    shakeTimer = 0
-  }
-  if (shakeFrame) {
-    cancelAnimationFrame(shakeFrame)
-    shakeFrame = 0
-  }
-
-  shakingCard.value = ''
-  shakeFrame = requestAnimationFrame(() => {
-    shakeFrame = 0
-    shakingCard.value = id
-    shakeTimer = window.setTimeout(() => {
-      shakingCard.value = ''
-      shakeTimer = 0
-    }, 480)
-  })
-}
-
-function shakeFirstPending() {
-  const pending = orderedCards.find((card) => state.cards[card.id] !== true)
-  if (pending) shakeCard(pending.id)
-}
 
 function onTrackScroll(event) {
   const el = event.currentTarget
@@ -213,253 +181,71 @@ function onTrackScroll(event) {
 /* 子幕完成 / 关闭                                                     */
 /* ------------------------------------------------------------------ */
 
-function handleOverlayComplete() {
-  const id = activeCard.value
-  if (!id) return
+function handleOverlayComplete(id) {
+  const cardId = id || activeCard.value
+  if (!cardId) return
 
-  const before = allCardsComplete.value
-  completeCard(id)
-
-  if (!before && allCardsComplete.value) {
-    finalPending = true
-    // 三卡完成即释放 pin；滚动到低俗化章在 overlay 收束关闭后执行。
-    destroyPin()
-  }
+  // progress.cards 是权威来源；sessionReviewed 只保证本会话立即显示，
+  // 三卡各自独立写盘，刷新后由 store 恢复“已归档”。
+  completeCard(cardId)
+  sessionReviewed[cardId] = true
 }
 
 function handleOverlayClose() {
-  const shouldFinish = finalPending
-  finalPending = false
-
   const trigger = lastTrigger
   lastTrigger = null
   activeCard.value = null
 
-  nextTick(() => {
-    if (!trigger || !trigger.isConnected) return
+  if (focusFrame) {
+    cancelAnimationFrame(focusFrame)
+    focusFrame = 0
+  }
+  if (focusTimer) {
+    clearTimeout(focusTimer)
+    focusTimer = 0
+  }
 
-    const focusTrigger = () => {
+  nextTick(() => {
+    focusFrame = requestAnimationFrame(() => {
+      focusFrame = 0
+      if (!trigger || !trigger.isConnected) return
+
       try {
         trigger.focus({ preventScroll: true })
       } catch (error) {
         trigger.focus()
       }
-    }
 
-    focusTrigger()
-
-    // 浏览器移除 Teleport 对话框后可能把焦点退回 body；用一次性 focusout 守卫补回。
-    if (focusGuardTrigger && focusGuardHandler) {
-      focusGuardTrigger.removeEventListener('focusout', focusGuardHandler)
-    }
-    focusGuardTrigger = trigger
-    focusGuardHandler = () => {
-      requestAnimationFrame(() => {
+      // Teleport 卸载后浏览器偶尔把焦点退回 body；只在 body 上补一次，
+      // 用户主动 Tab 走则不再抢回。
+      focusTimer = window.setTimeout(() => {
+        focusTimer = 0
         if (!trigger.isConnected) return
-        if (document.activeElement === document.body) focusTrigger()
-      })
-    }
-    trigger.addEventListener('focusout', focusGuardHandler)
-    if (focusGuardTimer) window.clearTimeout(focusGuardTimer)
-    focusGuardTimer = window.setTimeout(() => {
-      focusGuardTimer = 0
-      if (focusGuardTrigger && focusGuardHandler) {
-        focusGuardTrigger.removeEventListener('focusout', focusGuardHandler)
-      }
-      focusGuardTrigger = null
-      focusGuardHandler = null
-    }, 900)
-
-    // 再兜底一次，覆盖 ScrollTrigger.refresh 之后的焦点修正。
-    if (focusTimer) window.clearTimeout(focusTimer)
-    focusTimer = window.setTimeout(() => {
-      focusTimer = 0
-      if (!trigger.isConnected) return
-      // 只在焦点掉回 body 时补；用户主动 Tab 到别处不抢回。
-      if (document.activeElement === document.body) focusTrigger()
-    }, 450)
-
-    if (shouldFinish) {
-      ScrollTrigger.refresh()
-      finishFrame = requestAnimationFrame(() => {
-        finishFrame = 0
-        const target = document.getElementById('vulgar')
-        if (!target) return
-        target.scrollIntoView({
-          behavior: isReducedMotion.value ? 'auto' : 'smooth',
-          block: 'start',
-        })
-      })
-    } else {
-      refresh()
-    }
+        if (document.activeElement === document.body) {
+          try {
+            trigger.focus({ preventScroll: true })
+          } catch (error) {
+            trigger.focus()
+          }
+        }
+      }, 140)
+    })
   })
 }
 
-/* ------------------------------------------------------------------ */
-/* Pin / 入场                                                          */
-/* ------------------------------------------------------------------ */
-
-function destroyPin() {
-  if (!pinTrigger) return
-  const trigger = pinTrigger
-  pinTrigger = null
-  trigger.kill()
-}
-
-function buildScene({ gsap, mm }) {
-  const stage = stageRef.value
-  const root = rootRef.value
-  if (!stage || !root) return
-
-  // 原 H2 副标题 + intro 的轻入场
-  const introEls = Array.from(root.querySelectorAll('.hub-intro__subtitle, .hub-intro__lead'))
-  if (introEls.length) {
-    gsap.set(introEls, { opacity: 0, y: 18 })
-    gsap.to(introEls, {
-      opacity: 1,
-      y: 0,
-      duration: 0.8,
-      ease: 'power3.out',
-      stagger: 0.12,
-      clearProps: 'opacity,transform',
-      scrollTrigger: {
-        trigger: introEls[0],
-        start: 'top 88%',
-        once: true,
-      },
-    })
-  }
-
-  // 三张封面卡的入场（滚动到舞台前完成）
-  const cards = Array.from(stage.querySelectorAll('.hub-card'))
-  const calligraphy = stage.querySelector('.hub-calligraphy')
-
-  if (cards.length) {
-    const rotations = [-2.2, 1.2, -1.6]
-    gsap.set(cards, {
-      opacity: 0,
-      y: 54,
-      rotate: (index) => rotations[index] ?? 0,
-    })
-
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: stage,
-        start: 'top 84%',
-        once: true,
-      },
-    })
-
-    tl.to(cards, {
-      opacity: 1,
-      y: 0,
-      rotate: (index) => rotations[index] ?? 0,
-      duration: 0.95,
-      ease: 'power3.out',
-      stagger: 0.12,
-      clearProps: 'opacity,transform',
-    })
-
-    if (calligraphy) {
-      gsap.set(calligraphy, { opacity: 0, y: 22 })
-      tl.to(
-        calligraphy,
-        { opacity: 1, y: 0, duration: 0.85, clearProps: 'opacity,transform' },
-        '-=0.4',
-      )
-    }
-  }
-
-  // 三卡已完成（刷新恢复）：不再 pin，也不再拦滚动。
-  if (allCardsComplete.value) return
-
-  mm.add(
-    '(min-width: 900px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) and (pointer: fine)',
-    () => {
-      if (allCardsComplete.value) return undefined
-
-      const el = stageRef.value
-      if (!el) return undefined
-
-      const trigger = ScrollTrigger.create({
-        trigger: el,
-        start: 'top top',
-        end: () => `+=${Math.round(window.innerHeight * 0.95)}`,
-        pin: true,
-        pinSpacing: true,
-        anticipatePin: 1,
-        invalidateOnRefresh: true,
-        onLeave: (self) => {
-          if (allCardsComplete.value) return
-          // 三卡未完成：不放行到低俗化章，停在 pin 末端（舞台仍满屏）。
-          const holdTop = Math.max(0, self.end - 2)
-          try {
-            window.scrollTo({ top: holdTop, left: 0, behavior: 'instant' })
-          } catch (error) {
-            window.scrollTo(0, holdTop)
-          }
-          shakeFirstPending()
-        },
-      })
-
-      pinTrigger = trigger
-
-      return () => {
-        if (pinTrigger === trigger) pinTrigger = null
-        trigger.kill()
-      }
-    },
-  )
-}
-
-const { start, stop, refresh } = useActReveal(rootRef, buildScene)
-
-// 章节门闩在 intake 钉上后才渲染舞台；解锁后重启本幕的 GSAP 场景。
-watch(
-  unlocked,
-  async (value) => {
-    if (!value) {
-      stop()
-      activeCard.value = null
-      finalPending = false
-      return
-    }
-    await nextTick()
-    stop()
-    start()
-  },
-  { flush: 'post' },
-)
-
 // 模式切到 reduced / static 时不再保留 overlay。
 watch(staticLike, (value) => {
-  if (value) {
-    finalPending = false
-    activeCard.value = null
-  }
+  if (!value) return
+  activeCard.value = null
+  lastTrigger = null
 })
 
 onBeforeUnmount(() => {
-  if (shakeTimer) clearTimeout(shakeTimer)
-  if (shakeFrame) cancelAnimationFrame(shakeFrame)
-  if (finishFrame) cancelAnimationFrame(finishFrame)
+  if (focusFrame) cancelAnimationFrame(focusFrame)
   if (focusTimer) clearTimeout(focusTimer)
-  if (focusGuardTimer) clearTimeout(focusGuardTimer)
-  if (focusGuardTrigger && focusGuardHandler) {
-    focusGuardTrigger.removeEventListener('focusout', focusGuardHandler)
-  }
-  shakeTimer = 0
-  shakeFrame = 0
-  finishFrame = 0
+  focusFrame = 0
   focusTimer = 0
-  focusGuardTimer = 0
-  focusGuardTrigger = null
-  focusGuardHandler = null
-  shakingCard.value = ''
   lastTrigger = null
-  finalPending = false
-  destroyPin()
 })
 </script>
 
@@ -468,7 +254,6 @@ onBeforeUnmount(() => {
     id="homogeneous"
     ref="rootRef"
     class="chapter chapter-alt homogeneous"
-    :class="{ 'is-locked': !unlocked }"
     aria-labelledby="homogeneous-title"
     data-chapter="homogeneous"
   >
@@ -479,7 +264,7 @@ onBeforeUnmount(() => {
       :title="META.title"
     />
 
-    <div v-if="unlocked" class="chapter-body homogeneous__body">
+    <div class="chapter-body homogeneous__body">
       <div class="hub-intro">
         <p class="hub-intro__subtitle">{{ META.originalTitle }}</p>
         <!-- eslint-disable-next-line vue/no-v-html -->
@@ -505,18 +290,13 @@ onBeforeUnmount(() => {
             :id="card.anchor"
             :type="staticLike ? undefined : 'button'"
             :href="staticLike ? `#homogeneous-${card.id}` : undefined"
-            class="hub-card"
-            :class="[
-              `is-${cardState(card)}`,
-              { 'is-shaking': shakingCard === card.id },
-            ]"
+            class="hub-card paper-card-3d"
+            :class="`is-${cardState(card)}`"
             :style="{ '--rot': CARD_ROTATIONS[index] }"
-            :aria-disabled="
-              !staticLike && cardIsLocked(card) ? 'true' : undefined
-            "
+            :aria-haspopup="staticLike ? undefined : 'dialog'"
             @click="handleCardClick(card, $event)"
           >
-            <span class="hub-card__pin" aria-hidden="true"></span>
+            <Pin3D class="hub-card__pin pin-3d--pin-top" size="sm" />
 
             <span class="hub-card__media">
               <picture class="hub-card__picture">
@@ -537,7 +317,6 @@ onBeforeUnmount(() => {
                 />
               </picture>
               <span class="hub-card__shade" aria-hidden="true"></span>
-              <span class="hub-card__tape" aria-hidden="true"></span>
             </span>
 
             <span class="hub-card__body">
@@ -549,7 +328,14 @@ onBeforeUnmount(() => {
               <span class="hub-card__meta">{{ card.evidenceNo }}</span>
             </span>
 
-            <span class="hub-card__stamp">{{ stateLabel(card) }}</span>
+            <Stamp3D
+              class="hub-card__stamp"
+              :text="stateLabel(card)"
+              :tone="cardState(card) === 'done' ? 'ink' : 'brass'"
+              size="sm"
+              :angle="3"
+              :label="stateLabel(card)"
+            />
           </component>
         </div>
 
@@ -587,7 +373,7 @@ onBeforeUnmount(() => {
           <FaceExperiment
             v-if="card.id === 'face'"
             :active="true"
-            :done="state.cards.face"
+            :done="doneCards.face"
           />
           <div v-else class="hub-expanded__content">
             <InfringementCardLead :card="card" />
@@ -601,13 +387,10 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div v-else class="chapter-seal">
-      <LockStamp />
-    </div>
-
     <InfringementOverlay
       v-if="activeCard && !staticLike"
       :card="activeCard"
+      :done="Boolean(doneCards[activeCard])"
       @complete="handleOverlayComplete"
       @close="handleOverlayClose"
     />
@@ -615,19 +398,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* GSAP 失败兜底：即使 gsap.set 已经写入初始态，内容也必须可见 */
-html[data-gsap="off"] .hub-card {
-  opacity: 1 !important;
-  transform: rotate(var(--rot, 0deg)) !important;
-}
-
-html[data-gsap="off"] .hub-calligraphy,
-html[data-gsap="off"] .hub-intro__subtitle,
-html[data-gsap="off"] .hub-intro__lead {
-  opacity: 1 !important;
-  transform: none !important;
-}
-
 /* ============================================================
    副标题 / intro
    ============================================================ */
@@ -706,7 +476,9 @@ html[data-gsap="off"] .hub-intro__lead {
   position: absolute;
   inset: clamp(1rem, 4vh, 2.75rem) 0;
   z-index: 0;
+  overflow: hidden;
   border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-panel);
   background:
     linear-gradient(180deg, var(--paper-soft), transparent 30%),
     repeating-linear-gradient(
@@ -768,13 +540,14 @@ html[data-gsap="off"] .hub-intro__lead {
 }
 
 .hub-card {
+  --pc-radius: var(--radius-lg);
   position: relative;
   display: flex;
   min-width: 0;
   flex-direction: column;
   padding: 0;
   border: var(--border-width) solid var(--line);
-  background: var(--paper);
+  border-radius: var(--radius-lg);
   color: var(--ink);
   font: inherit;
   text-align: left;
@@ -791,6 +564,7 @@ html[data-gsap="off"] .hub-intro__lead {
 
 .hub-card:hover,
 .hub-card:focus-visible {
+  z-index: 4;
   border-color: var(--accent);
   box-shadow: 0 2rem 4rem -1.8rem var(--shadow-color);
   transform: translateY(-0.6rem) rotate(0deg);
@@ -802,17 +576,7 @@ html[data-gsap="off"] .hub-intro__lead {
 }
 
 .hub-card__pin {
-  position: absolute;
-  top: -0.5rem;
-  left: 50%;
-  z-index: 4;
-  width: 0.9rem;
-  height: 0.9rem;
-  border: 1px solid color-mix(in srgb, var(--gold) 60%, var(--ink));
-  border-radius: 50%;
-  background: var(--gold);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-  transform: translateX(-50%);
+  z-index: 5;
 }
 
 .hub-card__media {
@@ -821,6 +585,7 @@ html[data-gsap="off"] .hub-intro__lead {
   height: clamp(13.5rem, 35vh, 21rem);
   overflow: hidden;
   border-bottom: var(--border-width) solid var(--line);
+  border-radius: calc(var(--radius-lg) - 2px) calc(var(--radius-lg) - 2px) 0 0;
   background: var(--bg-2);
 }
 
@@ -833,6 +598,7 @@ html[data-gsap="off"] .hub-intro__lead {
 .hub-card__picture img {
   width: 100%;
   height: 100%;
+  border-radius: inherit;
   object-fit: cover;
   filter: grayscale(0.68) sepia(0.06) saturate(0.72) contrast(1.04);
   transform: scale(var(--zoom, 1));
@@ -852,21 +618,6 @@ html[data-gsap="off"] .hub-intro__lead {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--bg) 30%, transparent), transparent 38%),
     linear-gradient(0deg, color-mix(in srgb, var(--bg) 78%, transparent), transparent 58%);
-  pointer-events: none;
-}
-
-.hub-card__tape {
-  display: none;
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background: repeating-linear-gradient(
-    135deg,
-    transparent 0,
-    transparent 17px,
-    color-mix(in srgb, var(--ink) 8%, transparent) 17px,
-    color-mix(in srgb, var(--ink) 8%, transparent) 19px
-  );
   pointer-events: none;
 }
 
@@ -896,8 +647,9 @@ html[data-gsap="off"] .hub-intro__lead {
 }
 
 .hub-card__tag {
-  padding: 0.1rem 0.45rem;
+  padding: 0.1rem 0.5rem;
   border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-tag);
   color: var(--accent);
   letter-spacing: 0.14em;
 }
@@ -922,95 +674,18 @@ html[data-gsap="off"] .hub-intro__lead {
   position: absolute;
   top: var(--space-4);
   right: var(--space-4);
-  z-index: 3;
-  padding: 0.5rem 0.32rem;
-  border: 2px solid currentColor;
-  background: color-mix(in srgb, var(--bg) 74%, transparent);
-  box-shadow: inset 0 0 0 1px currentColor;
-  color: var(--accent);
-  font-family: var(--font-serif);
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.3em;
-  line-height: 1;
-  text-align: center;
-  transform: rotate(3deg);
-  writing-mode: vertical-rl;
+  z-index: 4;
+  background: color-mix(in srgb, var(--paper) 84%, transparent);
+  pointer-events: none;
 }
 
-/* 状态 */
-.hub-card.is-locked {
-  cursor: not-allowed;
-  border-color: color-mix(in srgb, var(--gold) 40%, var(--line));
-  background: color-mix(in srgb, var(--paper) 72%, var(--bg));
-}
-
-.hub-card.is-locked .hub-card__media img {
-  filter: grayscale(1) brightness(0.66) contrast(0.95);
-}
-
-.hub-card.is-locked .hub-card__tape {
-  display: block;
-}
-
-.hub-card.is-locked .hub-card__title,
-.hub-card.is-locked .hub-card__meta {
-  color: var(--ink-dim);
-}
-
-.hub-card.is-locked .hub-card__stamp {
-  color: var(--gold);
-  opacity: 0.9;
-}
-
-.hub-card.is-locked:hover {
-  border-color: color-mix(in srgb, var(--gold) 48%, var(--line));
-  box-shadow: 0 1.5rem 3.2rem -1.9rem var(--shadow-color);
-  transform: rotate(var(--rot, 0deg));
-}
-
-.hub-card.is-locked:hover .hub-card__picture img {
-  transform: scale(var(--zoom, 1));
-}
-
-.hub-card.is-available .hub-card__stamp {
-  color: var(--accent);
-}
-
+/* 状态：只有 available / done；三张卡都可直接进入 */
 .hub-card.is-done {
-  border-color: color-mix(in srgb, var(--alert) 34%, var(--line));
-}
-
-.hub-card.is-done .hub-card__stamp {
-  color: var(--alert);
-  opacity: 0.94;
+  border-color: color-mix(in srgb, var(--alert) 40%, var(--line));
 }
 
 .hub-card.is-done .hub-card__title {
   color: var(--ink);
-}
-
-@keyframes hub-card-shake {
-  0%,
-  100% {
-    transform: rotate(var(--rot, 0deg));
-  }
-  18% {
-    transform: rotate(calc(var(--rot, 0deg) - 1.5deg)) translateX(-4px);
-  }
-  38% {
-    transform: rotate(calc(var(--rot, 0deg) + 1.4deg)) translateX(4px);
-  }
-  58% {
-    transform: rotate(calc(var(--rot, 0deg) - 1deg)) translateX(-3px);
-  }
-  78% {
-    transform: rotate(calc(var(--rot, 0deg) + 0.7deg)) translateX(2px);
-  }
-}
-
-.hub-card.is-shaking {
-  animation: hub-card-shake 0.46s var(--ease-out);
 }
 
 /* 移动端横向 scroll-snap 指示点 */
@@ -1139,6 +814,33 @@ html[data-gsap="off"] .hub-intro__lead {
   display: flex;
   flex-direction: column;
   gap: clamp(1.75rem, 3.5vw, 2.75rem);
+}
+
+/* ============================================================
+   Scene mode：hub 是主幕，收紧外框让三卡尽量落在首屏
+   ============================================================ */
+
+html[data-scene-mode="1"] .homogeneous.chapter {
+  padding-top: clamp(2.25rem, 5vh, 3.5rem);
+  padding-bottom: clamp(2.5rem, 7vh, 4.5rem);
+}
+
+html[data-scene-mode="1"] .homogeneous :deep(.section-head) {
+  margin-bottom: clamp(1.5rem, 3.5vw, 2.5rem);
+}
+
+html[data-scene-mode="1"] .hub-intro {
+  margin-bottom: clamp(1.25rem, 3vh, 2rem);
+}
+
+html[data-scene-mode="1"] .hub-stage {
+  min-height: 0;
+  margin-top: 0;
+  padding-block: clamp(0.5rem, 2vh, 1.5rem) clamp(1rem, 3vh, 2rem);
+}
+
+html[data-scene-mode="1"] .hub-stage::before {
+  font-size: clamp(9rem, 22vw, 20rem);
 }
 
 /* ============================================================

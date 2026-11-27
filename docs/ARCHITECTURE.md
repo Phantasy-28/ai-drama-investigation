@@ -1,5 +1,7 @@
 # 架构与协作契约
 
+> **V2 说明（2026-11-27）**：长滚动/`useActReveal` pin 方案已被幕式舞台取代；场景状态、导航、页脚、静态阅读见 `docs/SCENE-V2.md`，视觉/3D 见 `docs/DESIGN-V2.md`。本文件保留数据、资源、清理与协作底线。
+
 ## 1. 技术栈
 
 - Vue 3（`<script setup>`）+ Vite 7

@@ -12,7 +12,7 @@ import { computed, reactive } from 'vue'
  * 约束：
  * - localStorage key 固定为 drama-progress-v1；
  * - 坏数据安全回退，任何读写异常都不向业务层抛出；
- * - 卡片强制顺序：face -> voice -> wash；
+ * - 三卡各自独立完成，不强制 face -> voice -> wash 顺序；
  * - 章节门闩由“上一证据组是否已钉”推导，不依赖组件内部状态。
  */
 
@@ -72,17 +72,10 @@ function normalizeCards(rawCards) {
   const cards = { face: false, voice: false, wash: false }
   if (!rawCards || typeof rawCards !== 'object') return cards
 
-  // 强制顺序：高阶段完成则低阶段自动视为完成，避免坏数据造成“已解锁但前置未完成”。
-  if (rawCards.wash === true) {
-    cards.face = true
-    cards.voice = true
-    cards.wash = true
-  } else if (rawCards.voice === true) {
-    cards.face = true
-    cards.voice = true
-  } else if (rawCards.face === true) {
-    cards.face = true
-  }
+  // 三卡各自独立：只认各自的布尔值，不按顺序推断/补齐低阶完成。
+  cards.face = rawCards.face === true
+  cards.voice = rawCards.voice === true
+  cards.wash = rawCards.wash === true
 
   return cards
 }
@@ -180,21 +173,20 @@ export const pinnedCount = computed(() => state.pinned.length)
 
 export const pinnedGroups = computed(() => PIN_GROUP_IDS.filter((id) => state.pinned.includes(id)))
 
+/**
+ * 三卡全部自由进入。保留 API 兼容旧调用，但不再作为顺序门闩。
+ */
 export function isCardUnlocked(id) {
-  if (id === 'face') return true
-  if (id === 'voice') return state.cards.face === true
-  if (id === 'wash') return state.cards.face === true && state.cards.voice === true
-  return false
+  return CARD_IDS.includes(id)
 }
 
 /**
- * 标记卡片完成。未解锁或非法 id 不写入；重复完成幂等。
+ * 标记卡片完成。合法 id 直接写入，不检查前置顺序；重复完成幂等。
  * @returns {boolean} 是否处于已完成状态
  */
 export function completeCard(id) {
   if (!CARD_IDS.includes(id)) return false
   if (state.cards[id] === true) return true
-  if (!isCardUnlocked(id)) return false
 
   state.cards[id] = true
   persist()

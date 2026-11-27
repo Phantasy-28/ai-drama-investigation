@@ -1,84 +1,85 @@
 <script setup>
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { gsap } from 'gsap'
 import { hero, site } from '@/data/site.js'
-import { useActReveal } from '@/composables/useActReveal.js'
+import { useReducedMotion } from '@/composables/useReducedMotion.js'
 
 /**
- * HeroSection —— 卷宗封面。
- * 原文标题 / 案由 / 副题 / 立场 / 数据日期 / 滚动提示；
- * 桌面端 pin 约 1 屏（4 个关键 pin 之一），移动端 / reduced / static 不 pin。
+ * HeroSection —— 幕式舞台内的“卷宗封面”。
+ *
+ * - 场景模式由 SceneStage 提供 100dvh 滚动容器，这里不再创建 pin / ScrollTrigger，
+ *   也不再监听 cover:entered —— 幕一挂载就自己播放入场；
+ * - 入场时间线只作用于 .hero__inner 外框，与 SceneStage 对子元素的 stagger 叠加，
+ *   不抢舞台壳的目标节点；
+ * - reduced / static：不做预隐藏，封面静态完整可见；
+ * - 底部预留 SceneStage 的 --scene-footer-space，页脚由 A 的 SceneFooter 统一提供，
+ *   这里不再放“进入案件导览”等重复按钮。
  */
+
 const rootRef = ref(null)
+const { isReducedMotion } = useReducedMotion()
 
-useActReveal(rootRef, ({ gsap, mm, registerCleanup }) => {
-  const alreadyEntered =
-    typeof document !== 'undefined' &&
-    document.documentElement.dataset.coverEntered === '1'
+let introTween = null
+let introFallback = 0
 
-  let introPlayed = false
-  let introContext = null
-  let onCoverEntered = null
+function isSceneMode() {
+  if (typeof document === 'undefined') return false
+  return document.documentElement.getAttribute('data-scene-mode') === '1'
+}
 
-  function playIntro() {
-    if (introPlayed) return
-    introPlayed = true
+function clearIntro() {
+  if (introFallback) {
+    window.clearTimeout(introFallback)
+    introFallback = 0
+  }
+  if (introTween) {
+    introTween.kill()
+    introTween = null
+  }
+}
 
-    introContext = gsap.context(() => {
-      const intro = gsap.timeline({ defaults: { ease: 'power3.out', duration: 0.85 } })
-      intro.to('[data-hero-el]', {
-        y: 0,
+function playIntro() {
+  if (!isSceneMode() || isReducedMotion.value) return
+  if (typeof document === 'undefined') return
+  if (document.documentElement.getAttribute('data-gsap') === 'off') return
+
+  const inner = rootRef.value?.querySelector('.hero__inner')
+  if (!inner) return
+
+  clearIntro()
+
+  try {
+    introTween = gsap.fromTo(
+      inner,
+      { autoAlpha: 0, y: 16 },
+      {
         autoAlpha: 1,
-        duration: 0.85,
-        stagger: 0.08,
-        clearProps: 'all',
-      })
-    }, rootRef.value)
-  }
-
-  if (alreadyEntered) {
-    introPlayed = true
-  } else {
-    // 开屏还在时先把封面藏好，退场瞬间再揭示，避免先闪一帧最终态。
-    gsap.set('[data-hero-el]', { y: 24, autoAlpha: 0 })
-
-    if (typeof window !== 'undefined') {
-      onCoverEntered = () => playIntro()
-      window.addEventListener('cover:entered', onCoverEntered, { once: true })
-
-      registerCleanup(() => {
-        if (onCoverEntered) window.removeEventListener('cover:entered', onCoverEntered)
-        if (introContext) introContext.revert()
-      })
-    } else {
-      playIntro()
-    }
-  }
-
-  mm.add(
-    '(min-width: 900px) and (prefers-reduced-motion: no-preference) and (pointer: fine)',
-    () => {
-      const pinTimeline = gsap.timeline({
-        scrollTrigger: {
-          trigger: rootRef.value,
-          start: 'top top',
-          end: '+=100%',
-          pin: true,
-          pinSpacing: true,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-          scrub: 0.5,
+        y: 0,
+        duration: 0.7,
+        ease: 'power3.out',
+        delay: 0.04,
+        clearProps: 'opacity,visibility,transform',
+        onComplete: () => {
+          introTween = null
         },
-      })
+      },
+    )
 
-      pinTimeline.to('.hero__inner', { y: -22, ease: 'none', duration: 1 }, 0)
+    // GSAP 被中断或抛错时，封面必须回到可见终态。
+    introFallback = window.setTimeout(() => {
+      introFallback = 0
+      if (!introTween) return
+      introTween.kill()
+      introTween = null
+      gsap.set(inner, { clearProps: 'opacity,visibility,transform' })
+    }, 1500)
+  } catch (error) {
+    gsap.set(inner, { clearProps: 'opacity,visibility,transform' })
+  }
+}
 
-      return () => {
-        if (pinTimeline.scrollTrigger) pinTimeline.scrollTrigger.kill()
-        pinTimeline.kill()
-      }
-    },
-  )
-})
+onMounted(playIntro)
+onBeforeUnmount(clearIntro)
 </script>
 
 <template>
@@ -104,8 +105,6 @@ useActReveal(rootRef, ({ gsap, mm, registerCleanup }) => {
 
       <p class="hero__meta" data-hero-el>{{ site.dataDate }}</p>
     </div>
-
-    <p class="hero__hint" aria-hidden="true">▼</p>
   </header>
 </template>
 
@@ -156,6 +155,7 @@ useActReveal(rootRef, ({ gsap, mm, registerCleanup }) => {
   border-bottom: 1px solid var(--gold);
 }
 
+/* 卷宗封面面板：大圆角、旧纸、内嵌烫金细框 */
 .hero__inner {
   position: relative;
   z-index: 1;
@@ -163,6 +163,29 @@ useActReveal(rootRef, ({ gsap, mm, registerCleanup }) => {
   width: min(100%, 72rem);
   flex-direction: column;
   align-items: center;
+  padding: clamp(1.5rem, 4vw, 3.1rem) clamp(1.1rem, 4vw, 3.2rem);
+  border: 1px solid color-mix(in srgb, var(--line) 92%, transparent);
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(ellipse 66% 42% at 50% -12%, var(--lamp-a), transparent 68%),
+    linear-gradient(
+      168deg,
+      color-mix(in srgb, var(--paper-2) 78%, transparent),
+      color-mix(in srgb, var(--paper) 46%, transparent)
+    );
+  box-shadow:
+    var(--shadow-2),
+    inset 0 1px 0 color-mix(in srgb, var(--ink) 7%, transparent);
+  isolation: isolate;
+}
+
+.hero__inner::before {
+  content: "";
+  position: absolute;
+  inset: 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--gold) 18%, transparent);
+  border-radius: calc(var(--radius-xl) - 8px);
+  pointer-events: none;
 }
 
 .hero__stamp {
@@ -237,7 +260,7 @@ useActReveal(rootRef, ({ gsap, mm, registerCleanup }) => {
   padding: 0.95rem 1.25rem;
   border: 1px solid color-mix(in srgb, var(--alert) 38%, var(--line));
   border-left: 3px solid var(--alert);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--alert-soft);
   color: var(--ink-dim);
   font-size: clamp(0.88rem, 1.4vw, 1rem);
@@ -250,9 +273,9 @@ useActReveal(rootRef, ({ gsap, mm, registerCleanup }) => {
   width: fit-content;
   margin-bottom: 0.45rem;
   padding: 0.08rem 0.55rem;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-tag);
   background: var(--alert);
-  color: #f7f1e3;
+  color: var(--selection-ink);
   font-family: var(--font-mono);
   font-size: 0.6rem;
   font-weight: 600;
@@ -273,23 +296,12 @@ useActReveal(rootRef, ({ gsap, mm, registerCleanup }) => {
   line-height: 1.6;
 }
 
-.hero__hint {
-  position: absolute;
-  bottom: clamp(1.1rem, 3vh, 2rem);
-  left: 50%;
-  color: var(--accent);
-  font-family: var(--font-mono);
-  font-size: 1rem;
-  line-height: 1;
-  transform: translateX(-50%);
-  animation: hero-hint 1.8s infinite;
-}
-
-@keyframes hero-hint {
-  50% {
-    opacity: 0.38;
-    transform: translate(-50%, 0.5rem);
-  }
+/* 幕式舞台：hero 与底部证据托盘共处一屏，不让封面压到页脚按钮下面。
+   舞台本身已有琥珀灯晕/纸纹，封面不再叠第二层背景，避免在页脚上方出现接缝。 */
+html[data-scene-mode="1"] .hero {
+  min-height: calc(100svh - var(--scene-footer-space, 8rem));
+  padding-bottom: clamp(2rem, 5vh, 3.2rem);
+  background: none;
 }
 
 @media (max-width: 899px) {
@@ -304,6 +316,16 @@ useActReveal(rootRef, ({ gsap, mm, registerCleanup }) => {
 @media (max-width: 720px) {
   .hero__br {
     display: none;
+  }
+
+  .hero__inner {
+    padding: 1.25rem 1rem 1.4rem;
+    border-radius: var(--radius-lg);
+  }
+
+  .hero__inner::before {
+    inset: 0.4rem;
+    border-radius: calc(var(--radius-lg) - 6px);
   }
 
   .hero__title {
@@ -327,10 +349,6 @@ useActReveal(rootRef, ({ gsap, mm, registerCleanup }) => {
 
   .hero__stance {
     padding: 0.8rem 0.9rem;
-  }
-
-  .hero__hint {
-    bottom: 1.2rem;
   }
 }
 
@@ -361,13 +379,7 @@ useActReveal(rootRef, ({ gsap, mm, registerCleanup }) => {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hero__hint {
-    animation: none;
-  }
-}
-
-/* GSAP 或 setup 失败时，封面必须完整可见（与 motion.css 的 .reveal 兜底同义）。 */
+/* GSAP / setup 失败时，封面必须完整可见。 */
 html[data-gsap="off"] [data-hero-el],
 html[data-motion="reduced"] [data-hero-el],
 html[data-motion="static"] [data-hero-el] {

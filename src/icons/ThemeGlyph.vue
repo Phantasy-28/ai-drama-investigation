@@ -38,5 +38,10 @@ defineProps({
   flex: 0 0 auto;
   width: 0.95rem;
   height: 0.95rem;
+  stroke-width: 1.65;
+  /* 15px 下轻微浮雕：底影压出厚度，主色微光保留线性识别度 */
+  filter:
+    drop-shadow(0 1px 0 color-mix(in srgb, var(--bg) 72%, transparent))
+    drop-shadow(0 0 1px color-mix(in srgb, var(--accent) 12%, transparent));
 }
 </style>

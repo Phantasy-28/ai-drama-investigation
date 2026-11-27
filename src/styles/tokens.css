@@ -1,6 +1,8 @@
 /* ============================================================
-   tokens.css — 双主题、排版、间距、动效、阴影与层级
-   颜色值由 ARCHITECTURE.md §7 定稿，功能组件只读变量。
+   tokens.css — 双主题、排版、圆角、材质、动效、阴影与层级
+   方向：暗房琥珀 / 旧纸卷宗（DESIGN-V2 §2）
+   颜色值以 DESIGN-V2 为基准；浅色主题的弱化文字与酒红主色
+   按 WCAG AA（正文 ≥ 4.5:1）做了同色相微调。
    ============================================================ */
 
 :root {
@@ -48,13 +50,25 @@
   --reading-max: 48rem;
   --content-max: 74rem;
   --gutter: clamp(1.25rem, 4vw, 4rem);
-  --progress-height: 2px;
+  --progress-height: 3px;
 
-  /* 圆角与描边 */
-  --radius-sm: 2px;
-  --radius-md: 4px;
-  --radius-lg: 8px;
+  /* 圆角：V2 整体放大；只有状态胶囊用 pill */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 26px;
+  --radius-xl: 34px;
+  --radius-card: 22px;
+  --radius-panel: 30px;
   --radius-pill: 999px;
+
+  /* 组件级圆角别名（内容组件只读变量） */
+  --radius-tag: 10px;
+  --radius-button: 12px;
+  --radius-image: 14px;
+  --radius-book: 10px;
+  --radius-stamp: 7px;
+
   --border-width: 1px;
   --border-strong: 1.5px;
 
@@ -65,11 +79,13 @@
   --duration-reveal: 900ms;
   --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
   --ease-in-out: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --ease-thump: cubic-bezier(0.2, 0.9, 0.3, 1.25);
 
   /* 层级 */
   --z-base: 0;
   --z-content: 1;
   --z-progress: 60;
+  --z-cursor: 600;
   --z-back-top: 70;
   --z-mobile-bar: 80;
   --z-nav: 90;
@@ -80,84 +96,193 @@
 }
 
 /* ============================================================
-   深 · 暗房
+   深 · 暗房 —— 近黑 + 琥珀灯 + 酒红 + 深棕毛毡
    ============================================================ */
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #07110f;
-  --bg-2: #0b1815;
-  --paper: #10201c;
-  --paper-2: #142823;
-  --ink: #e9e2d0;
-  --ink-dim: #a7b8ae;
-  --line: rgba(120, 190, 175, 0.22);
-  --accent: #5cc9b8;
-  --accent-2: #7fa8c9;
-  --alert: #c8563f;
-  --gold: #c9a15a;
+  --bg: #0d0b08;
+  --bg-2: #141109;
+  --bg-3: #1c150c;
+  --paper: #1b1712;
+  --paper-2: #221d15;
+  --paper-3: #2b2318;
+  --ink: #efe6d3;
+  --ink-dim: #b7ab90;
+  --ink-faint: #8d7f63;
+  --line: rgba(232, 182, 76, 0.22);
+  --line-strong: rgba(232, 182, 76, 0.4);
+  --accent: #e8b64c;
+  --accent-2: #c9a15a;
+  --alert: #c0392b;
+  /* 仅用于纸面/暗底上的红色小字；红底、图表底色仍用 --alert。 */
+  --alert-text: #e2735f;
+  --gold: #e8b64c;
   --string: #b33b32;
 
-  --accent-contrast: #04110e;
+  /* 琥珀灯晕 / 纸纹 / 扫描线 */
+  --lamp-a: rgba(232, 182, 76, 0.13);
+  --lamp-b: rgba(179, 59, 50, 0.08);
+  --lamp-c: rgba(232, 182, 76, 0.045);
+  --grain-opacity: 0.34;
+  --grain-blend: soft-light;
+  --scan-opacity: 0.26;
+  --scan-color: rgba(232, 182, 76, 0.06);
+  --vignette: rgba(0, 0, 0, 0.52);
+
+  /* 深棕毛毡 / 软木 */
+  --felt: #2b1b12;
+  --felt-2: #1a100b;
+  --felt-3: #3a2417;
+  --felt-edge: #563521;
+  --cork-line: rgba(232, 182, 76, 0.12);
+
+  /* 实体书 / 纸张 / 火漆 */
+  --book-cloth: #4a1d15;
+  --book-cloth-2: #2c0f0b;
+  --book-cloth-3: #6a2a1f;
+  --book-gold: #d9b15c;
+  --book-gold-soft: rgba(217, 177, 92, 0.42);
+  --book-page: #d8c6a2;
+  --book-page-2: #b79c71;
+  --book-page-3: #8e734c;
+  --book-page-line: rgba(74, 52, 25, 0.4);
+  --seal-red: #a7291e;
+  --seal-red-dark: #5f120c;
+  --seal-red-light: #c44834;
+  --seal-ink: #f0d3b4;
+  --wax-soft: rgba(167, 41, 30, 0.36);
+
+  /* CRT：无论主题都保持暗屏，避免亮底刺眼 */
+  --crt-panel-bg: #090704;
+  --crt-panel-ink: #f4ead4;
+  --crt-panel-dim: #bfb090;
+  --crt-panel-accent: #e8b64c;
+  --crt-panel-alert: #d0523b;
+  --crt-panel-gold: #c9a15a;
+  --crt-on-accent: #1a1206;
+
+  --accent-contrast: #1a1206;
   --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
   --accent-2-soft: color-mix(in srgb, var(--accent-2) 15%, transparent);
   --alert-soft: color-mix(in srgb, var(--alert) 16%, transparent);
   --gold-soft: color-mix(in srgb, var(--gold) 14%, transparent);
   --ink-soft: color-mix(in srgb, var(--ink) 6%, transparent);
   --paper-soft: color-mix(in srgb, var(--paper) 68%, transparent);
-  --scrim: rgba(2, 9, 7, 0.82);
-  --grain-opacity: 0.3;
-  --grain-blend: soft-light;
-  --shadow-color: rgba(0, 0, 0, 0.7);
-  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.035), 0 10px 32px -22px var(--shadow-color);
-  --shadow-2: 0 2px 0 rgba(255, 255, 255, 0.04), 0 22px 60px -32px var(--shadow-color);
-  --shadow-3: 0 32px 90px -42px rgba(0, 0, 0, 0.9);
+  --scrim: rgba(6, 5, 4, 0.78);
+  --shadow-color: rgba(0, 0, 0, 0.74);
+  --shadow-1: 0 1px 0 rgba(255, 236, 196, 0.04), 0 10px 32px -22px var(--shadow-color);
+  --shadow-2: 0 2px 0 rgba(255, 236, 196, 0.045), 0 22px 60px -32px var(--shadow-color);
+  --shadow-3: 0 32px 90px -42px rgba(0, 0, 0, 0.92);
+  --shadow-paper:
+    0 1px 0 rgba(255, 236, 196, 0.05),
+    0 2px 0 rgba(0, 0, 0, 0.2),
+    0 18px 38px -22px rgba(0, 0, 0, 0.85),
+    0 4px 12px -4px rgba(0, 0, 0, 0.45);
   --focus-ring: var(--accent);
-  --selection-bg: var(--string);
-  --selection-ink: #f7f1e3;
+  --focus-ring-soft: color-mix(in srgb, var(--accent) 28%, transparent);
+  --selection-bg: #7b2a21;
+  --selection-ink: #f7ead0;
   --scrollbar-thumb: color-mix(in srgb, var(--ink-dim) 38%, transparent);
   --scrollbar-track: var(--bg);
   --hairline: var(--line);
+  --button-sheen: rgba(255, 236, 196, 0.22);
+  --button-ink: #1a1206;
 }
 
 /* ============================================================
-   浅 · 档案纸
+   浅 · 档案纸 —— 旧纸 / 软木中间调，不回亮米白
    ============================================================ */
 [data-theme="light"] {
   color-scheme: light;
 
-  --bg: #e6e8e3;
-  --bg-2: #dde1dc;
-  --paper: #f4f5f1;
-  --paper-2: #edf0ea;
-  --ink: #1c2a27;
-  --ink-dim: #5b6a62;
-  --line: rgba(28, 42, 39, 0.18);
-  --accent: #0e6e64;
-  --accent-2: #2f5c86;
-  --alert: #a63b2b;
-  --gold: #8a6a34;
+  --bg: #b9a888;
+  /* DESIGN-V2 原值 #ad9b7a；略提亮一档，保证导航/抽屉内酒红小字 ≥ 4.5:1。 */
+  --bg-2: #b6a585;
+  --bg-3: #a08e6d;
+  --paper: #dcccaa;
+  --paper-2: #d1c09d;
+  --paper-3: #c6b38c;
+  --ink: #1f1a11;
+  /* DESIGN-V2 原值 #4b4030 在旧纸底上仅 4.35:1；同色相压深到 AA。 */
+  --ink-dim: #3b3124;
+  --ink-faint: #5c4e39;
+  --line: rgba(60, 45, 25, 0.28);
+  --line-strong: rgba(60, 45, 25, 0.44);
+  /* 酒红主色压深一档，保证在软木底上的小字 ≥ 4.5:1。 */
+  --accent: #6b271c;
+  --accent-2: #365f57;
+  --alert: #8f2318;
+  /* 仅用于旧纸/软木底上的红色小字；红底、图表底色仍用 --alert。 */
+  --alert-text: #701b12;
+  --gold: #6b4d17;
   --string: #9e2f27;
 
-  --accent-contrast: #f4f5f1;
-  --accent-soft: color-mix(in srgb, var(--accent) 11%, transparent);
-  --accent-2-soft: color-mix(in srgb, var(--accent-2) 12%, transparent);
-  --alert-soft: color-mix(in srgb, var(--alert) 12%, transparent);
-  --gold-soft: color-mix(in srgb, var(--gold) 12%, transparent);
-  --ink-soft: color-mix(in srgb, var(--ink) 5%, transparent);
-  --paper-soft: color-mix(in srgb, var(--paper) 72%, transparent);
-  --scrim: rgba(24, 32, 30, 0.52);
-  --grain-opacity: 0.42;
+  /* 旧纸灯晕 / 纤维 / 斜纹 */
+  --lamp-a: rgba(255, 246, 218, 0.34);
+  --lamp-b: rgba(122, 46, 34, 0.08);
+  --lamp-c: rgba(74, 55, 30, 0.05);
+  --grain-opacity: 0.5;
   --grain-blend: multiply;
-  --shadow-color: rgba(30, 40, 36, 0.3);
-  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.7), 0 12px 34px -24px var(--shadow-color);
-  --shadow-2: 0 2px 0 rgba(255, 255, 255, 0.65), 0 24px 56px -34px var(--shadow-color);
-  --shadow-3: 0 34px 90px -44px rgba(28, 38, 34, 0.45);
+  --scan-opacity: 0.12;
+  --scan-color: rgba(83, 64, 38, 0.08);
+  --vignette: rgba(79, 58, 32, 0.16);
+
+  /* 软木板比页面浅一档，卡片仍用 --paper 提亮 */
+  --felt: #8b6a47;
+  --felt-2: #735536;
+  --felt-3: #9d7b55;
+  --felt-edge: #5f462d;
+  --cork-line: rgba(66, 46, 26, 0.18);
+
+  --book-cloth: #6d2a20;
+  --book-cloth-2: #45160f;
+  --book-cloth-3: #8e3a2b;
+  --book-gold: #d6b269;
+  --book-gold-soft: rgba(93, 62, 17, 0.45);
+  --book-page: #e0d0ac;
+  --book-page-2: #bfa678;
+  --book-page-3: #947a50;
+  --book-page-line: rgba(90, 65, 35, 0.34);
+  --seal-red: #8f2318;
+  --seal-red-dark: #560f0a;
+  --seal-red-light: #b43a29;
+  --seal-ink: #f4e0c4;
+  --wax-soft: rgba(143, 35, 24, 0.3);
+
+  --crt-panel-bg: #100d09;
+  --crt-panel-ink: #f1e6cf;
+  --crt-panel-dim: #c4b08c;
+  --crt-panel-accent: #e0b45c;
+  --crt-panel-alert: #c9523c;
+  --crt-panel-gold: #cba25c;
+  --crt-on-accent: #1a1206;
+
+  --accent-contrast: #f7ead1;
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-2-soft: color-mix(in srgb, var(--accent-2) 13%, transparent);
+  --alert-soft: color-mix(in srgb, var(--alert) 13%, transparent);
+  --gold-soft: color-mix(in srgb, var(--gold) 14%, transparent);
+  --ink-soft: color-mix(in srgb, var(--ink) 7%, transparent);
+  --paper-soft: color-mix(in srgb, var(--paper) 72%, transparent);
+  --scrim: rgba(24, 18, 11, 0.58);
+  --shadow-color: rgba(70, 50, 26, 0.36);
+  --shadow-1: 0 1px 0 rgba(255, 249, 231, 0.32), 0 12px 34px -24px var(--shadow-color);
+  --shadow-2: 0 2px 0 rgba(255, 249, 231, 0.3), 0 24px 56px -34px var(--shadow-color);
+  --shadow-3: 0 34px 90px -44px rgba(60, 43, 22, 0.5);
+  --shadow-paper:
+    0 1px 0 rgba(255, 249, 231, 0.36),
+    0 2px 0 rgba(90, 67, 38, 0.14),
+    0 18px 38px -22px rgba(70, 50, 26, 0.5),
+    0 4px 12px -4px rgba(64, 46, 24, 0.22);
   --focus-ring: var(--accent);
-  --selection-bg: var(--string);
-  --selection-ink: #f4f5f1;
+  --focus-ring-soft: color-mix(in srgb, var(--accent) 24%, transparent);
+  --selection-bg: #6b271c;
+  --selection-ink: #f7ead1;
   --scrollbar-thumb: color-mix(in srgb, var(--ink-dim) 42%, transparent);
-  --scrollbar-track: var(--bg);
+  --scrollbar-track: var(--bg-2);
   --hairline: var(--line);
+  --button-sheen: rgba(255, 246, 218, 0.42);
+  --button-ink: #f7ead1;
 }

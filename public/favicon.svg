@@ -1,7 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="卷宗">
-  <rect width="64" height="64" rx="13" fill="#07110f"/>
-  <path d="M13 19.5h15.2l4.1 5.3H51a2 2 0 0 1 2 2v23.7a2 2 0 0 1-2 2H13a2 2 0 0 1-2-2V21.5a2 2 0 0 1 2-2Z" fill="#10201c" stroke="#5cc9b8" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M20 33.5h24M20 40.5h18M20 47.5h11" stroke="#e9e2d0" stroke-width="2.1" stroke-linecap="round" opacity=".9"/>
-  <circle cx="48.5" cy="15.5" r="5.2" fill="#c8563f"/>
-  <path d="M46 15.6l1.8 1.8 3.2-3.5" fill="none" stroke="#f7f1e3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <defs>
+    <linearGradient id="fav-folder" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b2318"/>
+      <stop offset="1" stop-color="#1b1712"/>
+    </linearGradient>
+    <linearGradient id="fav-gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c9a15a"/>
+      <stop offset=".48" stop-color="#e8b64c"/>
+      <stop offset="1" stop-color="#c9a15a"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#0d0b08"/>
+  <path d="M13 19.5h15.2l4.1 5.3H51a2 2 0 0 1 2 2v23.7a2 2 0 0 1-2 2H13a2 2 0 0 1-2-2V21.5a2 2 0 0 1 2-2Z" fill="url(#fav-folder)" stroke="url(#fav-gold)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M20 33.5h24M20 40.5h18M20 47.5h11" stroke="#efe6d3" stroke-width="2.1" stroke-linecap="round" opacity=".9"/>
+  <circle cx="48.5" cy="15.5" r="5.2" fill="#b33b32"/>
+  <circle cx="48.5" cy="15.5" r="3.4" fill="none" stroke="#e07a5f" stroke-width=".8" opacity=".6"/>
+  <path d="M46 15.6l1.8 1.8 3.2-3.5" fill="none" stroke="#f7ead0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

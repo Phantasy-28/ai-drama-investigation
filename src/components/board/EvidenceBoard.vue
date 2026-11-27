@@ -1,14 +1,14 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import SectionHead from '@/components/ui/SectionHead.vue'
-import { useActReveal } from '@/composables/useActReveal.js'
+import Pin3D from '@/components/design/Pin3D.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion.js'
 import { media } from '@/assets/media.js'
 import { BOARD_COPY, BOARD_GROUPS, BOARD_SVG, CLUES, INTAKE_CARD, THREADS } from '@/data/board.js'
 import { state } from '@/stores/progress.js'
 
 /**
- * EvidenceBoard —— 结案拼板。
+ * EvidenceBoard —— 结案拼板（board 主幕）。
  *
  * 数据：8 条 CLUES + 1 张 INTAKE_CARD = 9 张视觉卡；BOARD_GROUPS 6 组；
  * THREADS 10 条红丝线。卡片位置 / 旋转 / 宽度 / 图片 key 全部来自 board.js，
@@ -19,17 +19,58 @@ import { state } from '@/stores/progress.js'
  * 坐标共享同一缩放，红线端点与卡片一一对齐；移动端 < 1000px 改为卡片流
  * 并隐藏 SVG。
  *
- * 进度只读：Board 不调用 pinGroup，不写 store。
+ * 幕式约束：
+ * - 滚动由 SceneStage 的 .scene-scroll 提供，本组件不创建 ScrollTrigger / pin；
+ * - 到达拼板前，intake / infringement / pleasure / creator / capacity /
+ *   boundary 六组已由各幕页脚（或法庭）钉上，scene 内按 6/6 展示，
+ *   静态 / 减弱模式同样直接呈现完整拼板；
+ * - 点击卡片：scene 模式回跳到对应主幕的 #scene-*（交给 scene store 的
+ *   hashchange），静态阅读保留旧证物锚点；坐标 / 红线 / 文案 / 6/6 不变；
+ * - 数据只读：Board 不调用 pinGroup，不写 store。
  */
 
 const { isReducedMotion } = useReducedMotion()
 
-const rootRef = ref(null)
-const stageRef = ref(null)
+/* 幕式舞台没有长滚动 pin，拼板直接作为已完成的结案版面。 */
+const sceneMode =
+  typeof document !== 'undefined' &&
+  document.documentElement.getAttribute('data-scene-mode') === '1'
 
-/* 首屏进入时再放 stagger；reduced / static 直接视为已进入。 */
+/**
+ * scene 模式的回跳表：按证据组落到对应主幕。
+ * 1-1（ev21）的锚点已随证物迁进导览，但仍属 infringement 组，
+ * 因此单独覆盖为 intake；static 模式完全不使用这张表。
+ */
+const SCENE_HASH_BY_GROUP = {
+  intake: 'scene-intake',
+  infringement: 'scene-homogeneous',
+  pleasure: 'scene-pleasure',
+  creator: 'scene-creator',
+  capacity: 'scene-capacity',
+  boundary: 'scene-boundary',
+}
+
+const SCENE_HASH_OVERRIDES = {
+  ev21: 'scene-intake',
+}
+
+function clueHref(card) {
+  if (!sceneMode) return `#${card.anchor}`
+  const hash = SCENE_HASH_OVERRIDES[card.id] || SCENE_HASH_BY_GROUP[card.g]
+  return hash ? `#${hash}` : `#${card.anchor}`
+}
+
+function intakeCardHref() {
+  if (!sceneMode) return INTAKE_CARD.href
+  const hash = SCENE_HASH_BY_GROUP[INTAKE_CARD.g]
+  return hash ? `#${hash}` : INTAKE_CARD.href
+}
+
+const rootRef = ref(null)
+
+/* 首帧后加 class，让 CSS stagger / 红线描边入场一次；reduced 直接显示。 */
 const revealed = ref(false)
-let observer = null
+let revealFrame = 0
 
 const groupIds = BOARD_GROUPS.map((group) => group.id)
 
@@ -59,9 +100,12 @@ function splitBold(html) {
   return parts
 }
 
-/** reduced / static 下整块证据展开，与 ChapterShell 的静态降级一致。 */
+/** 六组证据在到达拼板时已经全部钉上，scene / reduced / static 直接 6/6。 */
+const forceAll = computed(() => sceneMode || isReducedMotion.value)
+
+/** 只有非幕式的长滚动回退才回读 progress；正常舞台一律完整呈现。 */
 const pinnedIds = computed(() => {
-  if (isReducedMotion.value) return groupIds
+  if (forceAll.value) return groupIds
   return groupIds.filter((id) => state.pinned.includes(id))
 })
 
@@ -76,7 +120,7 @@ const note = computed(() => {
 })
 
 function isPinned(group) {
-  return isReducedMotion.value || state.pinned.includes(group)
+  return forceAll.value || state.pinned.includes(group)
 }
 
 const intakeStyle = {
@@ -136,72 +180,26 @@ function handleCardClick(event, pinned) {
 function markRevealed() {
   if (revealed.value) return
   revealed.value = true
-  if (observer) {
-    observer.disconnect()
-    observer = null
-  }
 }
 
 onMounted(() => {
-  if (isReducedMotion.value || typeof IntersectionObserver === 'undefined') {
+  if (isReducedMotion.value) {
     markRevealed()
     return
   }
 
-  observer = new IntersectionObserver(
-    (entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) markRevealed()
-    },
-    { threshold: 0.08, rootMargin: '0px 0px 12% 0px' },
-  )
-
-  if (stageRef.value) observer.observe(stageRef.value)
-  else markRevealed()
+  // 不依赖 IntersectionObserver：拼板作为整幕出现，首帧后再放 stagger。
+  revealFrame = window.requestAnimationFrame(() => {
+    revealFrame = 0
+    markRevealed()
+  })
 })
 
 onBeforeUnmount(() => {
-  if (observer) {
-    observer.disconnect()
-    observer = null
+  if (revealFrame) {
+    window.cancelAnimationFrame(revealFrame)
+    revealFrame = 0
   }
-})
-
-useActReveal(rootRef, ({ gsap, ScrollTrigger, mm }) => {
-  const root = rootRef.value
-  const stage = stageRef.value
-  if (!root || !stage) return undefined
-
-  /* 首次进入：抬头、meter 轻微上浮；卡片用 CSS stagger，不动 transform。 */
-  const intro = gsap.timeline({
-    scrollTrigger: { trigger: root, start: 'top 72%', once: true },
-  })
-  intro.from(root.querySelectorAll('.eb-head, .eb-lead, .eb-meter'), {
-    y: 16,
-    autoAlpha: 0,
-    duration: 0.55,
-    stagger: 0.1,
-    ease: 'power3.out',
-  })
-
-  /* 4 个关键 pin 之一：桌面 full-motion 下把拼板钉住约一屏，
-     让红丝线画完、印章落下；移动端 / reduced / static 不走这里。 */
-  mm.add('(min-width: 1000px) and (pointer: fine)', () => {
-    const pin = ScrollTrigger.create({
-      trigger: stage,
-      start: 'top 40px',
-      end: '+=100%',
-      pin: stage,
-      pinSpacing: true,
-      anticipatePin: 1,
-      invalidateOnRefresh: true,
-    })
-
-    return () => {
-      pin.kill()
-    }
-  })
-
-  return undefined
 })
 </script>
 
@@ -211,6 +209,7 @@ useActReveal(rootRef, ({ gsap, ScrollTrigger, mm }) => {
     ref="rootRef"
     class="chapter board-final"
     aria-labelledby="board-title"
+    data-chapter="board"
   >
     <div class="board-wrap">
       <SectionHead
@@ -242,13 +241,13 @@ useActReveal(rootRef, ({ gsap, ScrollTrigger, mm }) => {
       </div>
 
       <div
-        ref="stageRef"
-        class="eb-frame"
+        class="eb-frame felt-board"
         :class="{ 'is-revealed': stageRevealed, 'is-complete': complete }"
         :data-complete="complete ? 'true' : 'false'"
         :data-clues="cards.length"
         :data-groups="groupIds.length"
         :data-threads="stringLines.length"
+        :data-pinned="pinnedCount"
       >
         <svg
           class="eb-strings"
@@ -277,7 +276,7 @@ useActReveal(rootRef, ({ gsap, ScrollTrigger, mm }) => {
         </svg>
 
         <a
-          :href="INTAKE_CARD.href"
+          :href="intakeCardHref()"
           class="eb-card eb-card--intake"
           :class="{ 'is-pinned': isPinned(INTAKE_CARD.g) }"
           :style="intakeStyle"
@@ -287,6 +286,7 @@ useActReveal(rootRef, ({ gsap, ScrollTrigger, mm }) => {
           :data-clue="INTAKE_CARD.id"
           @click="handleCardClick($event, isPinned(INTAKE_CARD.g))"
         >
+          <Pin3D class="eb-card__pin pin-3d--pin-top" tone="brass" />
           <span class="eb-intake__no">{{ INTAKE_CARD.no }}</span>
           <span class="eb-intake__title">{{ INTAKE_CARD.title }}</span>
         </a>
@@ -294,7 +294,7 @@ useActReveal(rootRef, ({ gsap, ScrollTrigger, mm }) => {
         <a
           v-for="card in cards"
           :key="card.id"
-          :href="`#${card.anchor}`"
+          :href="clueHref(card)"
           class="eb-card"
           :class="[
             { 'is-pinned': isPinned(card.g) },
@@ -307,6 +307,7 @@ useActReveal(rootRef, ({ gsap, ScrollTrigger, mm }) => {
           :data-clue="card.id"
           @click="handleCardClick($event, isPinned(card.g))"
         >
+          <Pin3D class="eb-card__pin pin-3d--pin-top" tone="brass" />
           <template v-if="card.person">
             <span class="eb-person__stamp" aria-hidden="true">人证</span>
             <span class="eb-person__no">HUMAN EVIDENCE · {{ card.no }}</span>
@@ -348,7 +349,11 @@ useActReveal(rootRef, ({ gsap, ScrollTrigger, mm }) => {
           </template>
         </a>
 
-        <div class="eb-stamp" :class="{ 'is-shown': complete && stageRevealed }" aria-hidden="true">
+        <div
+          class="eb-stamp stamp-3d"
+          :class="{ 'is-shown': complete && stageRevealed }"
+          aria-hidden="true"
+        >
           <span>
             <template v-for="(line, index) in stampLines" :key="`stamp-${index}`">
               {{ line }}<br v-if="index < stampLines.length - 1" />
@@ -361,6 +366,11 @@ useActReveal(rootRef, ({ gsap, ScrollTrigger, mm }) => {
 </template>
 
 <style scoped>
+html[data-scene-mode="1"] .board-final {
+  padding-top: clamp(2.25rem, 6vh, 3.5rem);
+  padding-bottom: clamp(2.5rem, 7vh, 4rem);
+}
+
 .board-final {
   padding-bottom: clamp(3.5rem, 8vw, 7rem);
 }
@@ -456,47 +466,15 @@ useActReveal(rootRef, ({ gsap, ScrollTrigger, mm }) => {
 
 /* ---------------- 软木板 ---------------- */
 
+/* 毛毡材质、大圆角、外框与灯晕由全局 .felt-board（layout.css）提供；
+   这里只负责 1200 × 1070 的版心与层次，不再按视口高度收缩（无 pin）。 */
 .eb-frame {
   position: relative;
   width: 100%;
+  max-width: 1180px;
+  margin: clamp(0.9rem, 2vw, 1.4rem) auto 0;
   aspect-ratio: 1200 / 1070;
-  border: 1px solid color-mix(in srgb, var(--gold) 24%, transparent);
-  border-radius: 3px;
-  background-image:
-    radial-gradient(ellipse at 50% 6%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 56%),
-    radial-gradient(ellipse at 50% 68%, rgba(0, 0, 0, 0.3), transparent 76%),
-    url("../../assets/textures/cork.svg"),
-    linear-gradient(165deg, #1a3a33, #10261f 56%, #0a1915);
-  background-repeat: no-repeat, no-repeat, repeat, no-repeat;
-  background-position: center, center, center, center;
-  background-size: auto, auto, 180px 180px, auto;
-  box-shadow:
-    inset 0 0 120px rgba(0, 0, 0, 0.5),
-    0 24px 60px -32px var(--shadow-color),
-    0 0 0 7px color-mix(in srgb, var(--bg) 72%, #000),
-    0 0 0 8px color-mix(in srgb, var(--gold) 24%, transparent);
-}
-
-[data-theme="light"] .eb-frame {
-  background-image:
-    radial-gradient(ellipse at 50% 6%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 58%),
-    radial-gradient(ellipse at 50% 68%, rgba(30, 50, 45, 0.18), transparent 78%),
-    url("../../assets/textures/cork.svg"),
-    linear-gradient(165deg, #6aa392, #5a9b89 58%, #549582);
-  box-shadow:
-    inset 0 0 110px rgba(18, 58, 49, 0.26),
-    0 24px 54px -34px var(--shadow-color),
-    0 0 0 7px #6f8f84,
-    0 0 0 8px color-mix(in srgb, var(--gold) 34%, transparent);
-}
-
-/* 桌面端把板子收进一屏：pin 从 40px 开始，板高 ≤ 视口 − 52px，
-   底部留 12px 给板框的描边与阴影，pin 住时不裁切任何一张卡。 */
-@media (min-width: 1000px) and (pointer: fine) {
-  html[data-motion="full"] .eb-frame {
-    width: min(100%, 1180px, calc((100svh - 52px) * 1200 / 1070));
-    margin-inline: auto;
-  }
+  overflow: visible;
 }
 
 /* ---------------- 红丝线 ---------------- */
@@ -548,15 +526,26 @@ useActReveal(rootRef, ({ gsap, ScrollTrigger, mm }) => {
 /* ---------------- 卡片 ---------------- */
 
 .eb-card {
+  /* 主题化旧报纸纸色：暗房暖灰旧纸，档案纸棕黄旧纸；文字始终用深墨 */
+  --eb-card-1: #d8ccb4;
+  --eb-card-2: #c4b79d;
+  --eb-card-ink: #241d12;
+  --eb-card-dim: #4b3d2a;
+  --eb-card-red: #7c1b12;
+  --eb-card-photo: #cdc0a6;
+  --eb-card-rule: rgba(58, 46, 28, 0.3);
   position: absolute;
   z-index: 2;
   display: block;
   padding: clamp(5px, 0.5vw, 7px) clamp(5px, 0.5vw, 7px) clamp(30px, 2.6vw, 34px);
-  color: #2b322e;
-  background: linear-gradient(168deg, #f4f5f1, #e3e8e2);
+  color: var(--eb-card-ink);
+  background: linear-gradient(168deg, var(--eb-card-1), var(--eb-card-2));
+  border-radius: var(--radius-md);
   box-shadow:
+    0 2px 0 color-mix(in srgb, var(--eb-card-1) 88%, #fff 12%),
+    0 4px 0 color-mix(in srgb, var(--eb-card-2) 86%, #000 14%),
     0 12px 26px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
   text-decoration: none;
   transform: rotate(var(--rot, 0deg));
   transition:
@@ -564,22 +553,42 @@ useActReveal(rootRef, ({ gsap, ScrollTrigger, mm }) => {
     filter 0.5s var(--ease-out),
     transform 0.3s var(--ease-out),
     box-shadow 0.3s var(--ease-out);
+  isolation: isolate;
 }
 
-.eb-card::before {
-  content: "";
-  position: absolute;
-  top: -9px;
-  left: 50%;
-  z-index: 3;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, #ffe6b8, var(--gold) 48%, #6f5120 100%);
-  box-shadow:
-    0 4px 7px rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(0, 0, 0, 0.22);
-  transform: translateX(-50%);
+/* 图钉高光 / 金属圈 / 钉纸凹痕由 E 的 Pin3D 提供，这里只贴到卡顶 */
+.eb-card__pin {
+  top: -0.66rem;
+  z-index: 4;
+}
+
+/* 档案纸主题：旧纸棕黄，比暗房再暖一档；深墨字保持高对比 */
+html[data-theme="light"] .eb-frame .eb-card {
+  --eb-card-1: #e2d3b0;
+  --eb-card-2: #ccb991;
+  --eb-card-ink: #241d12;
+  --eb-card-dim: #4e3f2a;
+  --eb-card-red: #7a1710;
+  --eb-card-photo: #d5c6a9;
+  --eb-card-rule: rgba(74, 58, 34, 0.3);
+}
+
+/* 卡片纸边圆角：压过 layout.css 的兼容层，统一证据卡的旧纸厚度 */
+.eb-frame .eb-card {
+  border-radius: var(--radius-md);
+}
+
+.eb-frame .eb-card__img {
+  border-radius: calc(var(--radius-md) - 6px);
+}
+
+.eb-frame .eb-person__photo {
+  overflow: hidden;
+  border-radius: calc(var(--radius-md) - 6px);
+}
+
+.eb-frame .eb-person__photo img {
+  border-radius: inherit;
 }
 
 /* 未钉：灰化、不可点，信息仍在板上 */
@@ -587,12 +596,6 @@ useActReveal(rootRef, ({ gsap, ScrollTrigger, mm }) => {
   opacity: 0.2;
   filter: grayscale(1) contrast(0.92) brightness(0.92);
   pointer-events: none;
-}
-
-.eb-card:not(.is-pinned)::before {
-  background: transparent;
-  border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent);
-  box-shadow: none;
 }
 
 /* 钉上但尚未进入视口：先隐藏，进入后再 stagger 浮现 */
@@ -618,7 +621,10 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
 .eb-card.is-pinned:hover,
 .eb-card.is-pinned:focus-visible {
   z-index: 6;
-  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    0 2px 0 color-mix(in srgb, var(--eb-card-1) 88%, #fff 12%),
+    0 4px 0 color-mix(in srgb, var(--eb-card-2) 86%, #000 14%),
+    0 24px 46px rgba(0, 0, 0, 0.5);
   transform: rotate(0deg) translateY(-6px) scale(1.03);
 }
 
@@ -627,8 +633,8 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
   width: 100%;
   height: auto;
   aspect-ratio: var(--ar, 3 / 4);
-  border: 1px solid rgba(43, 36, 24, 0.28);
-  background: #d8ded8;
+  border: 1px solid var(--eb-card-rule);
+  background: var(--eb-card-photo);
   object-fit: cover;
   object-position: top;
 }
@@ -638,7 +644,7 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
   right: 0;
   bottom: 5px;
   left: 0;
-  color: #3f4a45;
+  color: var(--eb-card-dim);
   font-family: var(--font-serif);
   font-size: clamp(10px, 0.82vw, 13px);
   font-weight: 700;
@@ -653,7 +659,7 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
   background:
     radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 42%),
     radial-gradient(circle at 90% 95%, color-mix(in srgb, var(--accent-2) 10%, transparent), transparent 45%),
-    linear-gradient(172deg, #f4f5f1, #e4e9e4);
+    linear-gradient(172deg, var(--eb-card-1), var(--eb-card-2));
 }
 
 .eb-person__stamp {
@@ -662,10 +668,10 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
   right: 8px;
   z-index: 3;
   padding: 3px 5px;
-  border: 2px solid rgba(158, 27, 30, 0.82);
+  border: 2px solid color-mix(in srgb, var(--eb-card-red) 82%, transparent);
   border-radius: 4px;
-  color: #9e1b1e;
-  background: rgba(255, 252, 244, 0.4);
+  color: var(--eb-card-red);
+  background: color-mix(in srgb, var(--eb-card-1) 78%, transparent);
   font-family: var(--font-kai);
   font-size: clamp(9px, 0.85vw, 13px);
   font-weight: 900;
@@ -677,7 +683,7 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
 .eb-person__no {
   display: block;
   margin: 0 2px 6px;
-  color: #6f7c74;
+  color: var(--eb-card-dim);
   font-family: var(--font-mono);
   font-size: clamp(8px, 0.6vw, 9.5px);
   letter-spacing: 0.12em;
@@ -686,8 +692,8 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
 
 .eb-person__photo {
   display: block;
-  border: 1px solid #5f6e67;
-  background: #fff;
+  border: 1px solid var(--eb-card-rule);
+  background: var(--eb-card-photo);
 }
 
 .eb-person__photo img {
@@ -701,7 +707,7 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
 .eb-person__quote {
   display: block;
   margin: 6px 2px 5px;
-  color: #3a2f1d;
+  color: var(--eb-card-ink);
   font-family: var(--font-kai);
   font-size: clamp(10px, 0.78vw, 12.5px);
   line-height: 1.65;
@@ -712,8 +718,8 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
   display: block;
   margin: 0 2px;
   padding-top: 5px;
-  border-top: 1px dashed #c9b98f;
-  color: #7a6746;
+  border-top: 1px dashed color-mix(in srgb, var(--eb-card-ink) 26%, transparent);
+  color: var(--eb-card-dim);
   font-size: clamp(9px, 0.6vw, 11.5px);
   letter-spacing: 0.02em;
   line-height: 1.4;
@@ -727,13 +733,13 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
   align-items: center;
   gap: 0.5rem;
   padding: 7px 13px;
-  border: 1px solid rgba(158, 27, 30, 0.45);
-  background: linear-gradient(170deg, #f4f5f1, #e4e9e4);
+  border: 1px solid color-mix(in srgb, var(--eb-card-red) 46%, transparent);
+  background: linear-gradient(170deg, var(--eb-card-1), var(--eb-card-2));
   white-space: nowrap;
 }
 
 .eb-intake__no {
-  color: #6f7c74;
+  color: var(--eb-card-dim);
   font-family: var(--font-mono);
   font-size: clamp(8px, 0.62vw, 9.5px);
   letter-spacing: 0.12em;
@@ -741,7 +747,7 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
 }
 
 .eb-intake__title {
-  color: #8e1712;
+  color: var(--eb-card-red);
   font-family: var(--font-serif);
   font-size: clamp(10px, 0.95vw, 14.5px);
   font-weight: 900;
@@ -752,8 +758,11 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
 /* ---------------- 拼合完毕印章 ---------------- */
 
 .eb-stamp {
+  --stamp-angle: -12deg;
   position: absolute;
-  right: 1%;
+  /* 印章旋转 -12° 后四角向外扩 ~1.8–11.5px；在 1rem 基础上再收 2px，
+     static 下 .eb-frame 的 scrollWidth 不再越界，印章本身完整不裁切。 */
+  right: calc(var(--space-4) + 2px);
   bottom: 2.5%;
   z-index: 6;
   display: grid;
@@ -778,6 +787,13 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
     transform 0.5s cubic-bezier(0.2, 1.5, 0.4, 1);
 }
 
+/* 3d.css 的墨章内圈是矩形；拼板印章是圆形，改成同心圆压痕 */
+.eb-stamp::before {
+  inset: 9%;
+  border-radius: 50%;
+  opacity: 0.34;
+}
+
 .eb-stamp.is-shown {
   opacity: 0.92;
   transform: rotate(-12deg) scale(1);
@@ -795,6 +811,7 @@ html[data-motion="static"] .eb-line,
 html[data-motion="reduced"] .eb-dot,
 html[data-motion="static"] .eb-dot {
   transition-delay: 0s !important;
+  transition-duration: 0s;
 }
 
 /* ---------------- 移动端卡片流（< 1000px） ---------------- */

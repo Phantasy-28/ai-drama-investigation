@@ -1,35 +1,44 @@
 <script setup>
 import { computed, ref } from 'vue'
 import PinBar from '@/components/layout/PinBar.vue'
+import PaperCard from '@/components/design/PaperCard.vue'
+import Pin3D from '@/components/design/Pin3D.vue'
 import MarketChart from '@/components/charts/MarketChart.vue'
 import RichText from '@/components/chapters/spring/RichText.vue'
-import { CAPACITY } from '@/data/chapters/spring.js'
-import { useActReveal } from '@/composables/useActReveal.js'
-import { useReducedMotion } from '@/composables/useReducedMotion.js'
+import { CAPACITY, META } from '@/data/chapters/spring.js'
+import { useSessionClock } from '@/composables/useSessionClock.js'
 
 /**
  * 04 · 子幕二：狂飙的产能（原 ch1）。
  *
- * LIVE 产能实况计数器（进入视口开始，setInterval 在卸载 / 模式切换时清理）；
- * 证物 4-1 speed steps → 4-2 waffle 95/5 → 4-3 指标表 → 4-4 市场图；
- * 结论 → calligraphy → capacity pinbar → 前往结案陈词（#boundary）。
+ * 计时改为 useSessionClock：从页面进入 / 刷新开始，而不是进入产能幕才开始。
+ * elapsedSeconds 同时驱动时钟与整数“约 X 部”计数；不再创建自己的
+ * setInterval / IntersectionObserver，也不再创建 ScrollTrigger pin。
  *
- * 关键 pin 之三：只在桌面 + 完整动效 + fine pointer 下，把 LIVE 舞台
- * pin 约 1 屏；移动端 / reduced / static 不 pin。pin 由 gsap.matchMedia
- * 创建，账目随 useActReveal 的 context / matchMedia 一起 revert。
+ * LIVE 舞台完全位于场景内部滚动流中，控制台首屏完整可见；
+ * 证物 4-1 speed steps → 4-2 waffle 95/5 → 4-3 指标表 → 4-4 市场图；
+ * 结论 → calligraphy。旧 pinbar / next-lead 只在静态阅读中保留，
+ * 幕式舞台由 SceneFooter 接管。
  */
 
-const { isReducedMotion } = useReducedMotion()
-
-const root = ref(null)
-const stageRef = ref(null)
-
-const clockText = ref(CAPACITY.live.clockInitial)
-const liveCount = ref(0)
 const inPast = ref(false)
 
-let intervalId = 0
-let observer = null
+const nextHref = computed(() =>
+  CAPACITY.nextLead.anchor ? `#${CAPACITY.nextLead.anchor}` : CAPACITY.nextLead.href,
+)
+
+const { elapsedSeconds } = useSessionClock()
+
+const clockText = computed(() => {
+  const seconds = elapsedSeconds.value
+  const minutes = Math.floor(seconds / 60)
+  const rest = seconds % 60
+  return `${minutes} 分 ${String(rest).padStart(2, '0')} 秒`
+})
+
+const liveCount = computed(() =>
+  Math.floor(elapsedSeconds.value * CAPACITY.live.perSecond),
+)
 
 const waffleCells = computed(() => {
   const total = CAPACITY.waffle.total
@@ -60,291 +69,193 @@ const waffleButton = computed(() =>
 function toggleWaffle() {
   inPast.value = !inPast.value
 }
-
-/* ------------------------------------------------------------------ */
-/* LIVE 计数器                                                        */
-/* ------------------------------------------------------------------ */
-
-function stopLive() {
-  if (intervalId) {
-    clearInterval(intervalId)
-    intervalId = 0
-  }
-  if (observer) {
-    observer.disconnect()
-    observer = null
-  }
-}
-
-function runCounter() {
-  if (intervalId || isReducedMotion.value) return
-
-  const startedAt = Date.now()
-  intervalId = window.setInterval(() => {
-    const seconds = Math.max(0, Math.floor((Date.now() - startedAt) / 1000))
-    const minutes = Math.floor(seconds / 60)
-    const rest = seconds % 60
-
-    clockText.value = `${minutes} 分 ${String(rest).padStart(2, '0')} 秒`
-    liveCount.value = Math.floor(seconds * CAPACITY.live.perSecond)
-  }, 1000)
-}
-
-function startLive(el) {
-  if (!el || isReducedMotion.value) return
-
-  stopLive()
-
-  if (typeof IntersectionObserver !== 'function') {
-    runCounter()
-    return
-  }
-
-  const current = new IntersectionObserver(
-    (entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return
-      current.disconnect()
-      if (observer === current) observer = null
-      runCounter()
-    },
-    { threshold: 0.35 },
-  )
-
-  observer = current
-  observer.observe(el)
-}
-
-/* ------------------------------------------------------------------ */
-/* 入场 / pin                                                         */
-/* ------------------------------------------------------------------ */
-
-useActReveal(root, ({ gsap, mm, ScrollTrigger, registerCleanup, root: scope }) => {
-  if (!scope) return undefined
-
-  const items = Array.from(scope.querySelectorAll('[data-reveal]'))
-  if (items.length) {
-    gsap.set(items, { opacity: 0, y: 26 })
-
-    gsap
-      .timeline({
-        defaults: { duration: 0.85, ease: 'power3.out' },
-        scrollTrigger: { trigger: scope, start: 'top 80%', once: true },
-      })
-      .to(items, {
-        opacity: 1,
-        y: 0,
-        stagger: 0.06,
-        clearProps: 'opacity,transform',
-      })
-  }
-
-  registerCleanup(stopLive)
-  startLive(stageRef.value)
-
-  mm.add(
-    '(min-width: 900px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) and (pointer: fine)',
-    () => {
-      const stage = stageRef.value
-      if (!stage) return undefined
-
-      const trigger = ScrollTrigger.create({
-        trigger: stage,
-        start: 'top top',
-        end: () => `+=${Math.round(window.innerHeight)}`,
-        pin: true,
-        pinSpacing: true,
-        anticipatePin: 1,
-        invalidateOnRefresh: true,
-      })
-
-      return () => {
-        trigger.kill()
-      }
-    },
-  )
-
-  return undefined
-})
 </script>
 
 <template>
   <section
     id="capacity"
-    ref="root"
-    class="spring-act capacity-act"
-    :class="{ 'is-static': isReducedMotion }"
+    class="chapter spring-act capacity-act"
     aria-labelledby="capacity-title"
+    data-chapter="capacity"
   >
-    <header class="act-head" data-reveal>
-      <p class="act-head__eyebrow">{{ CAPACITY.eyebrow }}</p>
-      <h3 id="capacity-title" class="act-head__title">{{ CAPACITY.title }}</h3>
-      <RichText class="act-head__lead" :html="CAPACITY.leadHtml" />
-    </header>
+    <div class="act-inner">
+      <header class="act-head">
+        <h2 class="act-umbrella">{{ META.title }}</h2>
+        <p class="act-head__eyebrow">{{ CAPACITY.eyebrow }}</p>
+        <h3 id="capacity-title" class="act-head__title">{{ CAPACITY.title }}</h3>
+        <RichText class="act-head__lead" :html="CAPACITY.leadHtml" />
+      </header>
 
-    <!-- 关键 pin 之三：产能实况舞台 -->
-    <section
-      :id="CAPACITY.live.id"
-      ref="stageRef"
-      class="live-stage"
-      aria-labelledby="live-tag"
-    >
-      <span class="live-stage__bg" aria-hidden="true"></span>
+      <!-- 产能实况舞台：在场景内部滚动流中，不再 pin -->
+      <section
+        :id="CAPACITY.live.id"
+        class="live-stage"
+        aria-labelledby="live-tag"
+      >
+        <span class="live-stage__bg" aria-hidden="true"></span>
 
-      <p id="live-tag" class="live-tag" data-reveal>
-        <span class="live-dot" aria-hidden="true"></span>
-        {{ CAPACITY.live.tag }}
-      </p>
-
-      <div class="live-console" data-reveal>
-        <p class="live-line">
-          <span class="live-line__prefix">{{ CAPACITY.live.line1Prefix }}</span>
-          <b class="live-clock">{{ clockText }}</b>
+        <p id="live-tag" class="live-tag">
+          <span class="live-dot" aria-hidden="true"></span>
+          {{ CAPACITY.live.tag }}
         </p>
-        <p class="live-line">
-          <span class="live-line__prefix">{{ CAPACITY.live.line2Prefix }}</span>
-          <b class="live-count">{{ liveCount }}</b>
-          <span class="live-line__suffix">{{ CAPACITY.live.line2Suffix }}</span>
-        </p>
-        <p class="live-note">{{ CAPACITY.live.note }}</p>
-      </div>
 
-      <div class="live-ticks" aria-hidden="true"></div>
-    </section>
-
-    <!-- 证物 4-1：增速 -->
-    <div :id="CAPACITY.speed.anchor" class="viz" data-reveal>
-      <h4 class="viz__title">{{ CAPACITY.speed.title }}</h4>
-      <div class="speed">
-        <template v-for="(step, index) in CAPACITY.speed.steps" :key="step.valueText">
-          <div class="speed__step" :class="{ 'is-hot': step.hot }">
-            <b class="speed__value">{{ step.valueText }}</b>
-            <span class="speed__label">{{ step.label }}</span>
-          </div>
-          <span
-            v-if="index < CAPACITY.speed.steps.length - 1"
-            class="speed__arrow"
-            aria-hidden="true"
-          >→</span>
-        </template>
-      </div>
-    </div>
-
-    <!-- 证物 4-2：waffle 95 / 5 -->
-    <div :id="CAPACITY.waffle.anchor" class="viz" data-reveal>
-      <h4 class="viz__title">{{ CAPACITY.waffle.title }}</h4>
-
-      <div class="waffle-panel">
-        <p class="waffle-year" aria-live="polite">{{ waffleYear }}</p>
-
-        <div class="waffle" role="img" :aria-label="CAPACITY.waffle.title">
-          <i
-            v-for="(isAi, index) in waffleCells"
-            :key="index"
-            :class="isAi ? 'is-ai' : 'is-real'"
-            aria-hidden="true"
-          ></i>
+        <div class="live-console">
+          <Pin3D class="live-console__pin pin-3d--pin-top" size="md" />
+          <p class="live-line">
+            <span class="live-line__prefix">{{ CAPACITY.live.line1Prefix }}</span>
+            <b class="live-clock">{{ clockText }}</b>
+          </p>
+          <p class="live-line">
+            <span class="live-line__prefix">{{ CAPACITY.live.line2Prefix }}</span>
+            <b class="live-count">{{ liveCount }}</b>
+            <span class="live-line__suffix">{{ CAPACITY.live.line2Suffix }}</span>
+          </p>
+          <p class="live-note">{{ CAPACITY.live.note }}</p>
         </div>
 
-        <p class="waffle-legend">
-          <span class="waffle-legend__item">
-            <i class="waffle-legend__dot waffle-legend__dot--ai" aria-hidden="true"></i>
-            {{ waffleLegendAi }}
-          </span>
-          <span class="waffle-legend__item">
-            <i class="waffle-legend__dot waffle-legend__dot--real" aria-hidden="true"></i>
-            {{ waffleLegendReal }}
-          </span>
-        </p>
+        <div class="live-ticks" aria-hidden="true"></div>
+      </section>
 
-        <button
-          type="button"
-          class="waffle-flash"
-          :aria-pressed="inPast"
-          @click="toggleWaffle"
-        >
-          {{ waffleButton }}
-        </button>
-      </div>
-    </div>
-
-    <!-- 证物 4-3：三项生产指标 -->
-    <div :id="CAPACITY.metrics.anchor" class="viz" data-reveal>
-      <h4 class="viz__title">{{ CAPACITY.metrics.title }}</h4>
-
-      <div class="metrics-panel">
-        <table class="metrics" :aria-label="CAPACITY.metrics.title">
-          <thead>
-            <tr>
-              <th class="metrics__corner" scope="col"></th>
-              <th
-                v-for="(header, index) in CAPACITY.metrics.headers.slice(1)"
-                :key="index"
-                scope="col"
-              >
-                {{ header }}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in CAPACITY.metrics.rows" :key="row.label">
-              <th scope="row">{{ row.label }}</th>
-              <td class="metrics__real" :data-label="CAPACITY.metrics.headers[1]">
-                <span class="metrics__real-value">{{ row.real }}</span>
-              </td>
-              <td class="metrics__ai" :data-label="CAPACITY.metrics.headers[2]">
-                {{ row.ai }}
-              </td>
-              <td class="metrics__drop" :data-label="CAPACITY.metrics.headers[3]">
-                <b class="metrics__ratio">≈ 1/{{ row.count }}</b>
-                <small class="metrics__fraction">{{ row.fraction }}</small>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      <!-- 证物 4-1：增速 -->
+      <div :id="CAPACITY.speed.anchor" class="viz">
+        <h4 class="viz__title">{{ CAPACITY.speed.title }}</h4>
+        <div class="speed">
+          <template v-for="(step, index) in CAPACITY.speed.steps" :key="step.valueText">
+            <div class="speed__step" :class="{ 'is-hot': step.hot }">
+              <b class="speed__value">{{ step.valueText }}</b>
+              <span class="speed__label">{{ step.label }}</span>
+            </div>
+            <span
+              v-if="index < CAPACITY.speed.steps.length - 1"
+              class="speed__arrow"
+              aria-hidden="true"
+            >→</span>
+          </template>
+        </div>
       </div>
 
-      <p class="viz__note">{{ CAPACITY.metrics.note }}</p>
-    </div>
+      <!-- 证物 4-2：waffle 95 / 5 -->
+      <div :id="CAPACITY.waffle.anchor" class="viz">
+        <h4 class="viz__title">{{ CAPACITY.waffle.title }}</h4>
 
-    <!-- 证物 4-4：市场规模 -->
-    <div :id="CAPACITY.market.anchor" class="viz" data-reveal>
-      <h4 class="viz__title">{{ CAPACITY.market.title }}</h4>
-      <div class="chart-frame">
-        <MarketChart />
+        <PaperCard as="div" tone="paper" class="waffle-panel">
+          <p class="waffle-year" aria-live="polite">{{ waffleYear }}</p>
+
+          <div class="waffle" role="img" :aria-label="CAPACITY.waffle.title">
+            <i
+              v-for="(isAi, index) in waffleCells"
+              :key="index"
+              :class="isAi ? 'is-ai' : 'is-real'"
+              aria-hidden="true"
+            ></i>
+          </div>
+
+          <p class="waffle-legend">
+            <span class="waffle-legend__item">
+              <i class="waffle-legend__dot waffle-legend__dot--ai" aria-hidden="true"></i>
+              {{ waffleLegendAi }}
+            </span>
+            <span class="waffle-legend__item">
+              <i class="waffle-legend__dot waffle-legend__dot--real" aria-hidden="true"></i>
+              {{ waffleLegendReal }}
+            </span>
+          </p>
+
+          <button
+            type="button"
+            class="waffle-flash"
+            :aria-pressed="inPast"
+            @click="toggleWaffle"
+          >
+            {{ waffleButton }}
+          </button>
+        </PaperCard>
       </div>
+
+      <!-- 证物 4-3：三项生产指标 -->
+      <div :id="CAPACITY.metrics.anchor" class="viz">
+        <h4 class="viz__title">{{ CAPACITY.metrics.title }}</h4>
+
+        <PaperCard as="div" tone="paper" class="metrics-panel">
+          <table class="metrics" :aria-label="CAPACITY.metrics.title">
+            <thead>
+              <tr>
+                <th class="metrics__corner" scope="col"></th>
+                <th
+                  v-for="(header, index) in CAPACITY.metrics.headers.slice(1)"
+                  :key="index"
+                  scope="col"
+                >
+                  {{ header }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in CAPACITY.metrics.rows" :key="row.label">
+                <th scope="row">{{ row.label }}</th>
+                <td class="metrics__real" :data-label="CAPACITY.metrics.headers[1]">
+                  <span class="metrics__real-value">{{ row.real }}</span>
+                </td>
+                <td class="metrics__ai" :data-label="CAPACITY.metrics.headers[2]">
+                  {{ row.ai }}
+                </td>
+                <td class="metrics__drop" :data-label="CAPACITY.metrics.headers[3]">
+                  <b class="metrics__ratio">≈ 1/{{ row.count }}</b>
+                  <small class="metrics__fraction">{{ row.fraction }}</small>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </PaperCard>
+
+        <p class="viz__note">{{ CAPACITY.metrics.note }}</p>
+      </div>
+
+      <!-- 证物 4-4：市场规模 -->
+      <div :id="CAPACITY.market.anchor" class="viz">
+        <h4 class="viz__title">{{ CAPACITY.market.title }}</h4>
+        <div class="chart-frame">
+          <MarketChart />
+        </div>
+      </div>
+
+      <PaperCard as="div" tone="kraft" class="conclusion">
+        <RichText :html="CAPACITY.conclusion.html" />
+      </PaperCard>
+
+      <div class="calligraphy">
+        <RichText class="calligraphy__text" :html="CAPACITY.calligraphy.html" />
+      </div>
+
+      <!-- 静态阅读保留原推进件；幕式舞台由 SceneFooter 统一推进并隐藏 -->
+      <PinBar group="capacity" :evidence-label="CAPACITY.pinbar.value" />
+
+      <a class="next-lead" :href="nextHref">
+        <span class="next-lead__kicker">{{ CAPACITY.nextLead.kicker }}</span>
+        <RichText class="next-lead__body" :html="CAPACITY.nextLead.html" />
+        <span class="next-lead__go">{{ CAPACITY.nextLead.go }}</span>
+      </a>
     </div>
-
-    <div class="conclusion" data-reveal>
-      <RichText :html="CAPACITY.conclusion.html" />
-    </div>
-
-    <div class="calligraphy" data-reveal>
-      <RichText class="calligraphy__text" :html="CAPACITY.calligraphy.html" />
-    </div>
-
-    <PinBar group="capacity" :evidence-label="CAPACITY.pinbar.value" data-reveal />
-
-    <a class="next-lead" :href="CAPACITY.nextLead.href" data-reveal>
-      <span class="next-lead__kicker">{{ CAPACITY.nextLead.kicker }}</span>
-      <RichText class="next-lead__body" :html="CAPACITY.nextLead.html" />
-      <span class="next-lead__go">{{ CAPACITY.nextLead.go }}</span>
-    </a>
   </section>
 </template>
 
 <style scoped>
-/* GSAP 失败兜底：若 gsap.set 已写入初始态，内容也必须可见 */
-html[data-gsap="off"] .capacity-act [data-reveal] {
-  opacity: 1 !important;
-  transform: none !important;
+html[data-scene-mode="1"] .capacity-act {
+  padding-top: clamp(2.5rem, 6.5vh, 4rem);
+  padding-bottom: clamp(2.5rem, 7vh, 4rem);
 }
 
 .capacity-act {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(2.2rem, 4.2vw, 3.6rem);
   min-width: 0;
-  scroll-margin-top: 2.5rem;
+}
+
+.act-inner {
+  display: flex;
+  width: min(100%, var(--content-max));
+  flex-direction: column;
+  gap: clamp(1.7rem, 3.2vw, 2.7rem);
+  min-width: 0;
+  margin-inline: auto;
 }
 
 .live-stage,
@@ -359,6 +270,31 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
 .act-head {
   position: relative;
   padding-left: clamp(0rem, 1.2vw, 0.9rem);
+}
+
+/* 章级伞标题：只做小号次要行，不抢子幕 H3。 */
+.act-umbrella {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: var(--space-3);
+  color: var(--ink-dim);
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  line-height: 1.6;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.act-umbrella::before {
+  content: "";
+  flex: 0 0 auto;
+  width: clamp(1.2rem, 3vw, 2.2rem);
+  height: 1px;
+  background: currentColor;
+  opacity: 0.5;
 }
 
 .act-head__eyebrow {
@@ -408,30 +344,22 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
 }
 
 /* ============================================================
-   LIVE 舞台（桌面 full-motion 下 pin 约 1 屏）
+   LIVE 舞台（场景内滚动流；控制台首屏完整可见）
    ============================================================ */
 
 .live-stage {
   position: relative;
   display: flex;
   width: 100%;
-  min-height: 100svh;
+  min-height: 0;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: clamp(1.4rem, 3.4vh, 2.4rem);
-  padding: clamp(3rem, 8vh, 6rem) var(--gutter);
+  gap: clamp(0.8rem, 1.9vh, 1.3rem);
+  padding: clamp(1.4rem, 3.4vh, 2.35rem) var(--gutter);
   isolation: isolate;
 }
 
-/* 静态 / reduced：不 pin，舞台压成文档流里的紧凑实况块，首屏即可看到完整计数。 */
-.capacity-act.is-static .live-stage {
-  min-height: 0;
-  padding-block: clamp(2rem, 5vh, 3rem);
-}
-
-/* 横向出血的背景层：pin 的是舞台本体，负边距只留在这一层，
-   避免 ScrollTrigger 在测量 / 收放 pin-spacer 时被负 margin 干扰。 */
+/* 横向出血的背景层：不再被 pin 测量，负边距只留在这一层。 */
 .live-stage__bg {
   position: absolute;
   inset: 0 calc(var(--gutter) * -1);
@@ -483,8 +411,9 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  padding: 0.38rem 0.9rem;
+  padding: 0.34rem 0.9rem;
   border: 1px solid color-mix(in srgb, var(--alert) 48%, var(--line));
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--bg) 52%, transparent);
   color: color-mix(in srgb, var(--alert) 72%, var(--ink));
   font-family: var(--font-mono);
@@ -505,9 +434,11 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
   0% {
     box-shadow: 0 0 0 0 color-mix(in srgb, var(--alert) 42%, transparent);
   }
+
   70% {
     box-shadow: 0 0 0 0.45rem transparent;
   }
+
   100% {
     box-shadow: 0 0 0 0 transparent;
   }
@@ -517,8 +448,10 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
   position: relative;
   z-index: 1;
   width: min(100%, 46rem);
-  padding: clamp(1.6rem, 4vw, 3rem) clamp(1.15rem, 4vw, 3rem);
+  padding: clamp(1.3rem, 2.8vw, 2rem) clamp(1.1rem, 3.4vw, 2.5rem)
+    clamp(1.15rem, 2.6vw, 1.8rem);
   border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--line));
+  border-radius: var(--radius-panel);
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--paper) 72%, transparent),
@@ -528,11 +461,16 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
   text-align: center;
 }
 
+.live-console__pin {
+  z-index: 5;
+}
+
 .live-console::before {
   content: "";
   position: absolute;
   inset: 0.45rem;
   border: 1px solid color-mix(in srgb, var(--line) 58%, transparent);
+  border-radius: calc(var(--radius-panel) - 6px);
   pointer-events: none;
 }
 
@@ -541,6 +479,7 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
   position: absolute;
   inset: 0 0 auto;
   height: 2px;
+  border-radius: var(--radius-pill) var(--radius-pill) 0 0;
   background: linear-gradient(90deg, transparent, var(--alert), transparent);
   opacity: 0.7;
 }
@@ -553,20 +492,20 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
   gap: 0.2rem 0.55rem;
   color: var(--ink-dim);
   font-family: var(--font-mono);
-  font-size: clamp(0.78rem, 1.2vw, 0.9rem);
+  font-size: clamp(0.76rem, 1.1vw, 0.86rem);
   letter-spacing: 0.06em;
-  line-height: 1.8;
+  line-height: 1.75;
   overflow-wrap: anywhere;
 }
 
 .live-line + .live-line {
-  margin-top: 0.55rem;
+  margin-top: 0.45rem;
 }
 
 .live-clock,
 .live-count {
   font-family: var(--font-mono);
-  font-size: clamp(1.55rem, 4vw, 2.5rem);
+  font-size: clamp(1.4rem, 3.4vw, 2.2rem);
   font-variant-numeric: tabular-nums;
   font-weight: 900;
   letter-spacing: 0.01em;
@@ -583,19 +522,19 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
 }
 
 .live-note {
-  margin-top: clamp(0.9rem, 2vh, 1.4rem);
+  margin-top: clamp(0.7rem, 1.6vh, 1.1rem);
   color: var(--ink-dim);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   letter-spacing: 0.08em;
-  line-height: 1.8;
+  line-height: 1.75;
 }
 
 .live-ticks {
   position: relative;
   z-index: 1;
   width: min(100%, 46rem);
-  height: 0.95rem;
+  height: 0.8rem;
   border-top: 1px solid color-mix(in srgb, var(--line) 64%, transparent);
   background: repeating-linear-gradient(
     90deg,
@@ -603,10 +542,6 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
     transparent 1px 1.7rem
   );
   opacity: 0.55;
-}
-
-.is-static .live-dot {
-  animation: none;
 }
 
 /* ============================================================
@@ -671,6 +606,7 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
   gap: 0.5rem;
   padding: clamp(0.9rem, 2vw, 1.25rem) 0.6rem;
   border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--paper) 82%, transparent);
   text-align: center;
 }
@@ -707,7 +643,7 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
 }
 
 /* ============================================================
-   证物 4-2：waffle
+   证物 4-2：waffle（立体纸卡）
    ============================================================ */
 
 .waffle-panel {
@@ -715,9 +651,6 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
   flex-direction: column;
   gap: 1rem;
   padding: clamp(1.2rem, 3vw, 2rem);
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--paper) 82%, transparent);
-  box-shadow: var(--shadow-1);
 }
 
 .waffle-year {
@@ -741,7 +674,7 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
 .waffle i {
   display: block;
   aspect-ratio: 1;
-  border-radius: 1px;
+  border-radius: 2px;
   background: color-mix(in srgb, var(--line) 40%, transparent);
   transition:
     background-color 0.28s var(--ease-out),
@@ -764,10 +697,6 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
   filter: brightness(1.14);
 }
 
-.is-static .waffle i {
-  transition: none;
-}
-
 .waffle-legend {
   display: flex;
   flex-wrap: wrap;
@@ -788,7 +717,7 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
   display: inline-block;
   width: 0.62rem;
   height: 0.62rem;
-  border-radius: 1px;
+  border-radius: 2px;
 }
 
 .waffle-legend__dot--ai {
@@ -803,6 +732,7 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
   align-self: center;
   padding: 0.55rem 1.2rem;
   border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--line));
+  border-radius: var(--radius-button);
   background: transparent;
   color: var(--gold);
   font-family: var(--font-mono);
@@ -813,24 +743,23 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
   transition:
     border-color var(--duration-fast) var(--ease-out),
     color var(--duration-fast) var(--ease-out),
-    background-color var(--duration-fast) var(--ease-out);
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
 }
 
 .waffle-flash:hover {
   border-color: var(--alert);
   background: var(--alert-soft);
   color: var(--alert);
+  transform: translateY(-1px);
 }
 
 /* ============================================================
-   证物 4-3：指标表
+   证物 4-3：指标表（立体纸卡）
    ============================================================ */
 
 .metrics-panel {
   padding: clamp(1.1rem, 3vw, 2rem);
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--paper) 86%, transparent);
-  box-shadow: var(--shadow-1);
 }
 
 .metrics {
@@ -913,15 +842,15 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
 .chart-frame {
   position: relative;
   padding: clamp(0.5rem, 1.6vw, 0.9rem);
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--paper) 84%, transparent);
-  box-shadow: var(--shadow-1);
+  border-radius: var(--radius-card);
+  overflow: hidden;
 }
 
 .chart-frame::before,
 .chart-frame::after {
   content: "";
   position: absolute;
+  z-index: 2;
   width: 0.7rem;
   height: 0.7rem;
   border-color: color-mix(in srgb, var(--gold) 72%, transparent);
@@ -931,23 +860,23 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
 }
 
 .chart-frame::before {
-  top: -1px;
-  left: -1px;
+  top: 0;
+  left: 0;
   border-width: 1px 0 0 1px;
+  border-radius: var(--radius-xs) 0 0 0;
 }
 
 .chart-frame::after {
-  right: -1px;
-  bottom: -1px;
+  right: 0;
+  bottom: 0;
   border-width: 0 1px 1px 0;
+  border-radius: 0 0 var(--radius-xs) 0;
 }
 
 .conclusion {
   max-width: 48rem;
   margin-inline: auto;
   padding: clamp(1.4rem, 3vw, 2rem) clamp(1rem, 3vw, 2rem);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
   color: var(--ink);
   font-size: var(--text-md);
   line-height: 2;
@@ -961,8 +890,8 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
 .calligraphy {
   position: relative;
   padding: clamp(1.7rem, 4vw, 2.8rem) clamp(1rem, 3vw, 2rem);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
   background: linear-gradient(
     90deg,
     transparent,
@@ -1003,10 +932,10 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
 }
 
 /* ============================================================
-   贴证据 + 下一站
+   静态阅读的旧推进件（scene mode 由 SceneStage 隐藏）
    ============================================================ */
 
-.capacity-act > .pinbar {
+.act-inner > .pinbar {
   margin-top: 0;
 }
 
@@ -1019,6 +948,7 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
   margin-left: auto;
   padding: clamp(1.35rem, 3vw, 2.2rem) clamp(1.15rem, 3vw, 2.2rem);
   border: 1px solid color-mix(in srgb, var(--gold) 36%, var(--line));
+  border-radius: var(--radius-card);
   background:
     repeating-linear-gradient(
       135deg,
@@ -1092,6 +1022,11 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
    ============================================================ */
 
 @media (max-width: 899px) {
+  html[data-scene-mode="1"] .capacity-act {
+    padding-top: clamp(2.25rem, 6vh, 3.5rem);
+    padding-bottom: clamp(2rem, 6vh, 3rem);
+  }
+
   .capacity-act {
     scroll-margin-top: calc(var(--mobile-bar-height) + 1.5rem);
   }
@@ -1102,8 +1037,7 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
   }
 
   .live-stage {
-    min-height: clamp(30rem, 82svh, 42rem);
-    padding-block: clamp(2.5rem, 6vh, 4rem);
+    padding-block: clamp(1.25rem, 3vh, 2rem);
   }
 }
 
@@ -1132,17 +1066,17 @@ html[data-gsap="off"] .capacity-act [data-reveal] {
     margin-left: 0;
   }
 
-  .live-stage {
-    min-height: clamp(28rem, 76svh, 38rem);
-  }
-
   .live-console {
-    padding: 1.4rem 1rem;
+    padding: 1.25rem 1rem 1.15rem;
   }
 
   .live-clock,
   .live-count {
-    font-size: clamp(1.45rem, 7vw, 2rem);
+    font-size: clamp(1.35rem, 6.5vw, 1.9rem);
+  }
+
+  .live-stage {
+    padding-inline: var(--space-3);
   }
 
   /* 指标表改为两列卡片，避免窄屏横向滚动 */

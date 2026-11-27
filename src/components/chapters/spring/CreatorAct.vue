@@ -1,120 +1,108 @@
 <script setup>
-import { ref } from 'vue'
+import { computed } from 'vue'
 import PinBar from '@/components/layout/PinBar.vue'
+import PaperCard from '@/components/design/PaperCard.vue'
+import Pin3D from '@/components/design/Pin3D.vue'
 import SalaryBars from '@/components/charts/SalaryBars.vue'
 import JobsChart from '@/components/charts/JobsChart.vue'
 import RichText from '@/components/chapters/spring/RichText.vue'
-import { CREATOR } from '@/data/chapters/spring.js'
-import { useActReveal } from '@/composables/useActReveal.js'
+import { CREATOR, META } from '@/data/chapters/spring.js'
 
 /**
  * 04 · 子幕一：被挤压的创作者（原 ch4）。
  *
- * 原 H2 降为 H3；人证李楠 → 证物 3-1 工资条 → 证物 3-2 行业两极 →
- * calligraphy → creator pinbar → 第 4 站 next-lead（#capacity）。
- * 本幕没有 pin，入场时间线只在完整动效模式下运行。
+ * 作为独立主幕渲染：原 H2 降为 H3；人证李楠 → 证物 3-1 工资条 →
+ * 证物 3-2 行业两极 → calligraphy。旧 pinbar / next-lead 只在静态阅读
+ * 中保留，幕式舞台由 SceneFooter 统一接管（creator → capacity），
+ * 本组件不创建 ScrollTrigger / pin。
  */
 
-const root = ref(null)
-
-const nextHref = CREATOR.nextLead.anchor
-  ? `#${CREATOR.nextLead.anchor}`
-  : CREATOR.nextLead.href
-
-useActReveal(root, ({ gsap, root: scope }) => {
-  if (!scope) return undefined
-
-  const items = Array.from(scope.querySelectorAll('[data-reveal]'))
-  if (!items.length) return undefined
-
-  gsap.set(items, { opacity: 0, y: 26 })
-
-  gsap
-    .timeline({
-      defaults: { duration: 0.85, ease: 'power3.out' },
-      scrollTrigger: { trigger: scope, start: 'top 80%', once: true },
-    })
-    .to(items, {
-      opacity: 1,
-      y: 0,
-      stagger: 0.065,
-      clearProps: 'opacity,transform',
-    })
-
-  return undefined
-})
+const nextHref = computed(() =>
+  CREATOR.nextLead.anchor ? `#${CREATOR.nextLead.anchor}` : CREATOR.nextLead.href,
+)
 </script>
 
 <template>
   <section
     id="creator"
-    ref="root"
-    class="spring-act creator-act"
+    class="chapter spring-act creator-act"
     aria-labelledby="creator-title"
+    data-chapter="creator"
   >
-    <header class="act-head" data-reveal>
-      <p class="act-head__eyebrow">{{ CREATOR.eyebrow }}</p>
-      <h3 id="creator-title" class="act-head__title">{{ CREATOR.title }}</h3>
-      <RichText class="act-head__lead" :html="CREATOR.leadHtml" />
-    </header>
+    <div class="act-inner">
+      <header class="act-head">
+        <h2 class="act-umbrella">{{ META.title }}</h2>
+        <p class="act-head__eyebrow">{{ CREATOR.eyebrow }}</p>
+        <h3 id="creator-title" class="act-head__title">{{ CREATOR.title }}</h3>
+        <RichText class="act-head__lead" :html="CREATOR.leadHtml" />
+      </header>
 
-    <figure
-      :id="CREATOR.testimony.anchor"
-      class="testimony"
-      data-reveal
-    >
-      <figcaption class="testimony__head">
-        <span class="testimony__name">{{ CREATOR.testimony.name }}</span>
-        <span class="testimony__meta">{{ CREATOR.testimony.meta }}</span>
-      </figcaption>
-      <blockquote class="testimony__quote">
-        <RichText :html="CREATOR.testimony.quoteHtml" />
-      </blockquote>
-      <span class="testimony__seal" aria-hidden="true"></span>
-    </figure>
+      <PaperCard
+        as="figure"
+        :id="CREATOR.testimony.anchor"
+        class="testimony"
+        tone="evidence"
+      >
+        <Pin3D class="testimony__pin pin-3d--pin-top" size="md" />
 
-    <div :id="CREATOR.salary.anchor" class="viz" data-reveal>
-      <h4 class="viz__title">{{ CREATOR.salary.title }}</h4>
-      <div class="salary-sheet">
-        <SalaryBars />
+        <figcaption class="testimony__head">
+          <span class="testimony__name">{{ CREATOR.testimony.name }}</span>
+          <span class="testimony__meta">{{ CREATOR.testimony.meta }}</span>
+        </figcaption>
+        <blockquote class="testimony__quote">
+          <RichText :html="CREATOR.testimony.quoteHtml" />
+        </blockquote>
+      </PaperCard>
+
+      <div :id="CREATOR.salary.anchor" class="viz">
+        <h4 class="viz__title">{{ CREATOR.salary.title }}</h4>
+        <div class="salary-sheet">
+          <Pin3D class="salary-sheet__pin pin-3d--pin-top" size="sm" />
+          <SalaryBars />
+        </div>
       </div>
-    </div>
 
-    <div :id="CREATOR.jobs.anchor" class="viz" data-reveal>
-      <h4 class="viz__title">{{ CREATOR.jobs.title }}</h4>
-      <div class="chart-frame">
-        <JobsChart />
+      <div :id="CREATOR.jobs.anchor" class="viz">
+        <h4 class="viz__title">{{ CREATOR.jobs.title }}</h4>
+        <div class="chart-frame">
+          <JobsChart />
+        </div>
+        <RichText class="viz__note" :html="CREATOR.jobs.noteHtml" />
       </div>
-      <RichText class="viz__note" :html="CREATOR.jobs.noteHtml" />
+
+      <div class="calligraphy">
+        <RichText class="calligraphy__text" :html="CREATOR.calligraphy.html" />
+      </div>
+
+      <!-- 静态阅读保留原推进件；幕式舞台由 SceneFooter 统一推进并隐藏 -->
+      <PinBar group="creator" :evidence-label="CREATOR.pinbar.value" />
+
+      <a class="next-lead" :href="nextHref">
+        <span class="next-lead__kicker">{{ CREATOR.nextLead.kicker }}</span>
+        <RichText class="next-lead__body" :html="CREATOR.nextLead.html" />
+        <span class="next-lead__go">{{ CREATOR.nextLead.go }}</span>
+      </a>
     </div>
-
-    <div class="calligraphy" data-reveal>
-      <RichText class="calligraphy__text" :html="CREATOR.calligraphy.html" />
-    </div>
-
-    <PinBar group="creator" :evidence-label="CREATOR.pinbar.value" data-reveal />
-
-    <a class="next-lead" :href="nextHref" data-reveal>
-      <span class="next-lead__kicker">{{ CREATOR.nextLead.kicker }}</span>
-      <RichText class="next-lead__body" :html="CREATOR.nextLead.html" />
-      <span class="next-lead__go">{{ CREATOR.nextLead.go }}</span>
-    </a>
   </section>
 </template>
 
 <style scoped>
-/* GSAP 失败兜底：若 gsap.set 已写入初始态，内容也必须可见 */
-html[data-gsap="off"] .creator-act [data-reveal] {
-  opacity: 1 !important;
-  transform: none !important;
+html[data-scene-mode="1"] .creator-act {
+  padding-top: clamp(2.75rem, 7vh, 4.5rem);
+  padding-bottom: clamp(2.5rem, 7vh, 4rem);
 }
 
 .creator-act {
+  min-width: 0;
+}
+
+.act-inner {
   display: flex;
+  width: min(100%, var(--content-max));
   flex-direction: column;
   gap: clamp(2.2rem, 4.2vw, 3.6rem);
   min-width: 0;
-  scroll-margin-top: 2.5rem;
+  margin-inline: auto;
 }
 
 .testimony,
@@ -129,6 +117,31 @@ html[data-gsap="off"] .creator-act [data-reveal] {
 .act-head {
   position: relative;
   padding-left: clamp(0rem, 1.2vw, 0.9rem);
+}
+
+/* 章级伞标题：只做小号次要行，不抢子幕 H3。 */
+.act-umbrella {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: var(--space-3);
+  color: var(--ink-dim);
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  line-height: 1.6;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.act-umbrella::before {
+  content: "";
+  flex: 0 0 auto;
+  width: clamp(1.2rem, 3vw, 2.2rem);
+  height: 1px;
+  background: currentColor;
+  opacity: 0.5;
 }
 
 .act-head__eyebrow {
@@ -178,7 +191,7 @@ html[data-gsap="off"] .creator-act [data-reveal] {
 }
 
 /* ============================================================
-   人证 · 档案卡
+   人证 · 立体档案卡
    ============================================================ */
 
 .testimony {
@@ -186,24 +199,11 @@ html[data-gsap="off"] .creator-act [data-reveal] {
   max-width: 54rem;
   margin-left: auto;
   padding: clamp(1.35rem, 3vw, 2.2rem) clamp(1.15rem, 3vw, 2.3rem);
-  overflow: hidden;
-  border: 1px solid var(--line);
   border-left: 3px solid var(--alert);
-  background:
-    linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--paper-2) 78%, transparent),
-      var(--paper)
-    );
-  box-shadow: var(--shadow-1);
 }
 
-.testimony::after {
-  content: "";
-  position: absolute;
-  inset: 0.55rem;
-  border: 1px dashed color-mix(in srgb, var(--line) 62%, transparent);
-  pointer-events: none;
+.testimony__pin {
+  z-index: 4;
 }
 
 .testimony__head {
@@ -211,7 +211,6 @@ html[data-gsap="off"] .creator-act [data-reveal] {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.45rem 1.1rem;
-  padding-right: 2.6rem;
   padding-bottom: 0.8rem;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
 }
@@ -240,26 +239,6 @@ html[data-gsap="off"] .creator-act [data-reveal] {
   font-size: clamp(1rem, 0.94rem + 0.2vw, 1.12rem);
   line-height: 2.05;
   overflow-wrap: anywhere;
-}
-
-/* 右上角装饰印：不是文字，不参与阅读顺序 */
-.testimony__seal {
-  position: absolute;
-  top: clamp(1rem, 2.4vw, 1.5rem);
-  right: clamp(1rem, 2.4vw, 1.5rem);
-  width: clamp(1.9rem, 3.4vw, 2.5rem);
-  height: clamp(1.9rem, 3.4vw, 2.5rem);
-  border: 2px solid color-mix(in srgb, var(--gold) 66%, transparent);
-  opacity: 0.55;
-  transform: rotate(-7deg);
-  pointer-events: none;
-}
-
-.testimony__seal::before {
-  content: "";
-  position: absolute;
-  inset: 0.32rem;
-  border: 1px solid currentColor;
 }
 
 /* ============================================================
@@ -298,8 +277,8 @@ html[data-gsap="off"] .creator-act [data-reveal] {
   position: relative;
   padding: clamp(1.25rem, 3vw, 2rem) clamp(0.9rem, 3vw, 2rem)
     clamp(1.35rem, 3vw, 1.8rem);
-  overflow: hidden;
   border: 1px solid var(--line);
+  border-radius: var(--radius-card);
   background:
     repeating-linear-gradient(
       180deg,
@@ -314,11 +293,16 @@ html[data-gsap="off"] .creator-act [data-reveal] {
   box-shadow: var(--shadow-1);
 }
 
+.salary-sheet__pin {
+  z-index: 4;
+}
+
 .salary-sheet::before {
   content: "";
   position: absolute;
   inset: 0 0 auto;
   height: 0.7rem;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
   background: repeating-linear-gradient(
     90deg,
     color-mix(in srgb, var(--gold) 46%, transparent) 0 1px,
@@ -335,15 +319,15 @@ html[data-gsap="off"] .creator-act [data-reveal] {
 .chart-frame {
   position: relative;
   padding: clamp(0.5rem, 1.6vw, 0.9rem);
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--paper) 84%, transparent);
-  box-shadow: var(--shadow-1);
+  border-radius: var(--radius-card);
+  overflow: hidden;
 }
 
 .chart-frame::before,
 .chart-frame::after {
   content: "";
   position: absolute;
+  z-index: 2;
   width: 0.7rem;
   height: 0.7rem;
   border-color: color-mix(in srgb, var(--gold) 72%, transparent);
@@ -353,15 +337,17 @@ html[data-gsap="off"] .creator-act [data-reveal] {
 }
 
 .chart-frame::before {
-  top: -1px;
-  left: -1px;
+  top: 0;
+  left: 0;
   border-width: 1px 0 0 1px;
+  border-radius: var(--radius-xs) 0 0 0;
 }
 
 .chart-frame::after {
-  right: -1px;
-  bottom: -1px;
+  right: 0;
+  bottom: 0;
   border-width: 0 1px 1px 0;
+  border-radius: 0 0 var(--radius-xs) 0;
 }
 
 .viz__note {
@@ -382,8 +368,8 @@ html[data-gsap="off"] .creator-act [data-reveal] {
 .calligraphy {
   position: relative;
   padding: clamp(1.7rem, 4vw, 2.8rem) clamp(1rem, 3vw, 2rem);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
   background: linear-gradient(
     90deg,
     transparent,
@@ -424,10 +410,10 @@ html[data-gsap="off"] .creator-act [data-reveal] {
 }
 
 /* ============================================================
-   贴证据 + 下一站
+   静态阅读的旧推进件（scene mode 由 SceneStage 隐藏）
    ============================================================ */
 
-.creator-act > .pinbar {
+.act-inner > .pinbar {
   margin-top: 0;
 }
 
@@ -440,6 +426,7 @@ html[data-gsap="off"] .creator-act [data-reveal] {
   margin-left: auto;
   padding: clamp(1.35rem, 3vw, 2.2rem) clamp(1.15rem, 3vw, 2.2rem);
   border: 1px solid color-mix(in srgb, var(--gold) 36%, var(--line));
+  border-radius: var(--radius-card);
   background:
     repeating-linear-gradient(
       135deg,
@@ -513,6 +500,11 @@ html[data-gsap="off"] .creator-act [data-reveal] {
    ============================================================ */
 
 @media (max-width: 899px) {
+  html[data-scene-mode="1"] .creator-act {
+    padding-top: clamp(2.25rem, 6vh, 3.5rem);
+    padding-bottom: clamp(2rem, 6vh, 3rem);
+  }
+
   .creator-act {
     scroll-margin-top: calc(var(--mobile-bar-height) + 1.5rem);
   }
@@ -524,17 +516,12 @@ html[data-gsap="off"] .creator-act [data-reveal] {
 }
 
 @media (max-width: 640px) {
-  .testimony,
-  .next-lead {
+  .testimony {
     margin-left: 0;
   }
 
-  .testimony__head {
-    padding-right: 0;
-  }
-
-  .testimony__seal {
-    display: none;
+  .next-lead {
+    margin-left: 0;
   }
 
   .viz__title {

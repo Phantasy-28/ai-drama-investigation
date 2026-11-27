@@ -1,5 +1,9 @@
+@import "./3d.css";
+@import "./interactions.css";
+
 /* ============================================================
    base.css — reset、纸张底、排版、可访问性与滚动条
+   V2：琥珀暗房 / 旧纸卷宗；纸张纤维 + 细扫描线保留。
    ============================================================ */
 
 *,
@@ -25,9 +29,14 @@ body {
   overflow-x: hidden;
   color: var(--ink);
   background-color: var(--bg);
+  /* 灯晕 + 纸张暖光 + 四角压暗：暗房偏琥珀，旧纸偏软木 */
   background-image:
-    radial-gradient(ellipse 70% 46% at 8% -8%, var(--accent-soft), transparent 68%),
-    radial-gradient(ellipse 54% 42% at 102% 18%, var(--accent-2-soft), transparent 72%);
+    radial-gradient(ellipse 74% 50% at 8% -6%, var(--lamp-a), transparent 66%),
+    radial-gradient(ellipse 58% 44% at 102% 16%, var(--lamp-b), transparent 70%),
+    radial-gradient(ellipse 80% 60% at 50% 108%, var(--lamp-c), transparent 72%),
+    radial-gradient(ellipse 118% 96% at 50% 46%, transparent 52%, var(--vignette) 100%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 58%, var(--bg) 100%);
+  background-attachment: fixed;
   font-family: var(--font-serif);
   font-size: var(--text-base);
   line-height: var(--leading-normal);
@@ -37,7 +46,7 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* 纸张纤维噪点：使用 ASSETS 交付的本地 SVG 纹理，无 base64 位图 */
+/* 纸张纤维噪点：本地 SVG 纹理，无 base64 位图 */
 body::before {
   content: "";
   position: fixed;
@@ -49,6 +58,22 @@ body::before {
   background-image: url("../assets/textures/grain.svg");
   background-repeat: repeat;
   background-size: 240px 240px;
+}
+
+/* 细扫描线：固定叠在纸纹上，两套主题都保留，透明度极低不抢字 */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--scan-opacity);
+  mix-blend-mode: var(--grain-blend);
+  background-image: repeating-linear-gradient(
+    0deg,
+    var(--scan-color) 0 1px,
+    transparent 1px 4px
+  );
 }
 
 #app {
@@ -166,7 +191,8 @@ hr {
 :focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
+  box-shadow: 0 0 0 4px var(--focus-ring-soft);
 }
 
 :focus:not(:focus-visible) {
@@ -174,8 +200,8 @@ hr {
 }
 
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
 }
 
 ::-webkit-scrollbar-track {
@@ -196,7 +222,10 @@ hr {
   display: none !important;
 }
 
-/* 可访问性工具类 */
+/* ============================================================
+   可访问性工具类
+   ============================================================ */
+
 .sr-only {
   position: absolute !important;
   width: 1px !important;
@@ -216,7 +245,9 @@ hr {
   z-index: var(--z-debug);
   padding: var(--space-2) var(--space-4);
   border: var(--border-width) solid var(--accent);
+  border-radius: var(--radius-sm);
   background: var(--paper);
+  box-shadow: var(--shadow-1);
   color: var(--ink);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
@@ -234,7 +265,61 @@ body.is-scroll-locked {
   overscroll-behavior: none;
 }
 
-/* 动效偏好由 html[data-motion] 统一接管；这里兜底系统降低动效 */
+/* ============================================================
+   组件级主题适配（只覆盖变量/圆角，不改章节组件文件）
+   ============================================================ */
+
+/* CRT 生成器：内部变量原本固定为青绿，这里统一交给双主题 token */
+html[data-theme="dark"] .crt-screen,
+html[data-theme="light"] .crt-screen {
+  --crt-bg: var(--crt-panel-bg);
+  --crt-ink: var(--crt-panel-ink);
+  --crt-dim: var(--crt-panel-dim);
+  --crt-accent: var(--crt-panel-accent);
+  --crt-alert: var(--crt-panel-alert);
+  --crt-gold: var(--crt-panel-gold);
+
+  border-radius: var(--radius-panel);
+}
+
+html[data-theme="dark"] .crt-screen .crt-exhibit,
+html[data-theme="light"] .crt-screen .crt-exhibit {
+  border-radius: var(--radius-tag);
+}
+
+html[data-theme="dark"] .crt-screen .chip,
+html[data-theme="light"] .crt-screen .chip {
+  border-radius: var(--radius-tag);
+  background: color-mix(in srgb, var(--crt-accent) 14%, var(--crt-bg));
+}
+
+html[data-theme="dark"] .crt-screen .chip:hover,
+html[data-theme="light"] .crt-screen .chip:hover {
+  background: color-mix(in srgb, var(--crt-accent) 26%, var(--crt-bg));
+}
+
+html[data-theme="dark"] .crt-screen .chip.is-on,
+html[data-theme="light"] .crt-screen .chip.is-on,
+html[data-theme="dark"] .crt-screen .gen-btn,
+html[data-theme="light"] .crt-screen .gen-btn {
+  color: var(--crt-on-accent);
+}
+
+html[data-theme="dark"] .crt-screen .gen-progress,
+html[data-theme="light"] .crt-screen .gen-progress {
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+html[data-theme="dark"] .crt-screen .gen-progress__bar,
+html[data-theme="light"] .crt-screen .gen-progress__bar {
+  border-radius: inherit;
+}
+
+/* ============================================================
+   动效偏好兜底
+   ============================================================ */
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

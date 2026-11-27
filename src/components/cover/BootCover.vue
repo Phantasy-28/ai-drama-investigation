@@ -1,7 +1,5 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { BOOT } from '@/data/boot.js'
 import ThemeToggle from '@/components/layout/ThemeToggle.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion.js'
@@ -10,14 +8,17 @@ import { useFocusTrap } from '@/composables/useFocusTrap.js'
 import CrtGenerator from './CrtGenerator.vue'
 import FloodOverlay from './FloodOverlay.vue'
 
-gsap.registerPlugin(ScrollTrigger)
-
 /**
  * BootCover —— 开屏 / 卷宗封面。
  *
  * full 动效：固定全屏层，打字机 → CRT 生成 → 闸门 → 热搜洪水 → 立案进入正文；
  * reduced / static：同一套内容改为文档流里的静态封面（不锁滚动、不跑动画），
  * 读者可直接往下读正文，生成器与洪水只呈现最终状态。
+ *
+ * 进入/跳过只负责解锁并派发 `cover:entered`，由 App 决定渲染哪个主幕；
+ * BootCover 不读写 scene store，也不替访问者跳场景。
+ * 场景模式下舞台有自己的 .scene-scroll（body 本身不滚动），但锁仍统一走
+ * useScrollLock：进入后解锁、卸载兜底解锁，避免开屏退场后残留 body 锁。
  */
 const { motion } = useReducedMotion()
 
@@ -42,10 +43,9 @@ useFocusTrap(bootRef, {
   restoreFocus: false,
 })
 
-let disposed = false
+let hasEnteredBody = false
 let closeTimer = 0
 let flashTimer = 0
-let refreshFrame = 0
 
 function clearTimers() {
   if (closeTimer) {
@@ -56,20 +56,7 @@ function clearTimers() {
     window.clearTimeout(flashTimer)
     flashTimer = 0
   }
-  if (refreshFrame) {
-    cancelAnimationFrame(refreshFrame)
-    refreshFrame = 0
-  }
   crtFlash.value = false
-}
-
-function scheduleRefresh() {
-  if (disposed) return
-  if (refreshFrame) cancelAnimationFrame(refreshFrame)
-  refreshFrame = requestAnimationFrame(() => {
-    refreshFrame = 0
-    if (!disposed) ScrollTrigger.refresh()
-  })
 }
 
 function focusMain(shouldScroll) {
@@ -98,7 +85,8 @@ function markEntered() {
 }
 
 function enterBody() {
-  if (entering.value) return
+  if (entering.value || hasEnteredBody) return
+  hasEnteredBody = true
 
   if (flashTimer) {
     window.clearTimeout(flashTimer)
@@ -111,8 +99,9 @@ function enterBody() {
     unlock()
     markEntered()
     nextTick(() => {
+      // 静态/减弱模式下开屏是文档流第一屏，进入时把焦点交给正文；
+      // 场景模式没有 inline 形态，不会走到这里。
       focusMain(true)
-      scheduleRefresh()
     })
     return
   }
@@ -128,8 +117,9 @@ function enterBody() {
     unlock()
 
     nextTick(() => {
+      // 场景模式下 #main 是固定的 SceneStage，滚动交给舞台壳，
+      // 这里只把焦点递过去，不做 scrollIntoView。
       focusMain(false)
-      scheduleRefresh()
     })
   }, 660)
 }
@@ -164,38 +154,32 @@ function handleDocumentKeydown(event) {
 
 watch(inline, (isInline) => {
   if (isInline) {
-    if (entering.value) {
+    if (entering.value || hasEnteredBody) {
       visible.value = false
       unlock()
-      scheduleRefresh()
       return
     }
     if (!floodOpen.value) unlock()
     closing.value = false
-    scheduleRefresh()
     return
   }
 
-  if (entering.value || document.documentElement.dataset.coverEntered === '1') {
+  if (entering.value || hasEnteredBody || document.documentElement.dataset.coverEntered === '1') {
     visible.value = false
     unlock()
-    scheduleRefresh()
     return
   }
 
   if (visible.value) lock()
-  scheduleRefresh()
 })
 
 onMounted(() => {
   if (!inline.value) lock()
-  else scheduleRefresh()
 
   document.addEventListener('keydown', handleDocumentKeydown)
 })
 
 onBeforeUnmount(() => {
-  disposed = true
   document.removeEventListener('keydown', handleDocumentKeydown)
   clearTimers()
   unlock()
@@ -399,6 +383,7 @@ onBeforeUnmount(() => {
   text-wrap: balance;
 }
 
+/* 案由：旧纸小条，圆角 + 内嵌细线，替代原来上下两根直角横线 */
 .boot__cause {
   display: flex;
   flex-wrap: wrap;
@@ -407,18 +392,27 @@ onBeforeUnmount(() => {
   gap: 0.4rem 0.65rem;
   max-width: 46rem;
   margin: 0.85rem auto 0;
-  padding: 0.5rem 0.35rem;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--paper-2) 72%, transparent),
+      color-mix(in srgb, var(--paper) 46%, transparent)
+    );
+  box-shadow:
+    var(--shadow-1),
+    inset 0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent);
   text-align: left;
 }
 
 .boot__cause-tag {
   flex: 0 0 auto;
   padding: 0.12rem 0.5rem;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-tag);
   background: var(--alert);
-  color: #f7f1e3;
+  color: var(--selection-ink);
   font-family: var(--font-mono);
   font-size: 0.6rem;
   font-weight: 700;
@@ -439,8 +433,9 @@ onBeforeUnmount(() => {
   z-index: 50;
   display: block;
   margin: 1.1rem auto 0;
-  padding: 0.15rem 0.1rem 0.25rem;
-  border-bottom: 1px dashed var(--line);
+  padding: 0.32rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-button);
   color: var(--ink-dim);
   font-family: var(--font-mono);
   font-size: 0.7rem;
@@ -449,11 +444,13 @@ onBeforeUnmount(() => {
   text-align: center;
   transition:
     color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out);
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
 }
 
 .boot__skip:hover {
-  border-color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--line));
+  background: var(--ink-soft);
   color: var(--accent);
 }
 

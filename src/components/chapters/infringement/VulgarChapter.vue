@@ -1,8 +1,9 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import SectionHead from '@/components/ui/SectionHead.vue'
-import LockStamp from '@/components/ui/LockStamp.vue'
 import PinBar from '@/components/layout/PinBar.vue'
+import PaperCard from '@/components/design/PaperCard.vue'
+import Pin3D from '@/components/design/Pin3D.vue'
 import {
   CALLIGRAPHY,
   META,
@@ -11,19 +12,15 @@ import {
   PINBAR,
   REDLINE,
 } from '@/data/chapters/vulgar.js'
-import { CARDS } from '@/data/chapters/infringement.js'
-import { allCardsComplete, state } from '@/stores/progress.js'
 import { isReducedMotion } from '@/composables/useReducedMotion.js'
-import { useActReveal } from '@/composables/useActReveal.js'
 
 /**
  * 02 侵权温床 · 低俗化内容
  * ------------------------------------------------------------
- * 原 ch3 的 redlineFold + 低俗化议论独立成章，末尾承接原 ch2 的
- * 「本章结案证据」pinbar（group 仍为 infringement）与 next-lead。
- *
- * 闸门：三卡未完成且完整动效时，只渲染封存态（封存中 + 三卡进度）；
- * reduced / static 直接渲染正文（BRIEF 4.4）。无 pin。
+ * 幕式舞台下进入即渲染低俗化正文，不再以三卡完成度作为正文闸门。
+ * redline 保留首次进入视口自动展开一次、之后手动展开 / 收起的交互；
+ * 末尾的旧 pinbar / next-lead 只在静态阅读中保留，幕式舞台由 SceneFooter
+ * 统一推进（infringement → pleasure）并隐藏。
  */
 
 const rootRef = ref(null)
@@ -64,92 +61,72 @@ const safeCalligraphy = computed(() => sanitizeRich(CALLIGRAPHY.html))
 const safeNextLead = computed(() => sanitizeRich(NEXT_LEAD.html))
 
 /* ------------------------------------------------------------------ */
-/* 闸门 / 三卡进度                                                     */
-/* ------------------------------------------------------------------ */
-
-const bodyVisible = computed(() => isReducedMotion.value || allCardsComplete.value)
-
-/* ------------------------------------------------------------------ */
-/* 八条红线折叠卡：首次进入自动展开一次，之后手动                      */
+/* 八条红线折叠卡：首次进入视口自动展开一次，之后手动                  */
 /* ------------------------------------------------------------------ */
 
 const open = ref(isReducedMotion.value)
 
-watch(isReducedMotion, (value) => {
-  if (value) open.value = true
-})
+let observer = null
+let expandTimer = 0
 
-/* ------------------------------------------------------------------ */
-/* 入场：每幕一次；折叠卡自动展开交给 IntersectionObserver（可清理）   */
-/* ------------------------------------------------------------------ */
+function clearAutoExpand() {
+  if (observer) {
+    observer.disconnect()
+    observer = null
+  }
+  if (expandTimer) {
+    window.clearTimeout(expandTimer)
+    expandTimer = 0
+  }
+}
 
-function buildScene({ gsap, registerCleanup, refresh: refreshTriggers }) {
-  const scope = rootRef.value
-  if (!scope) return undefined
+function expandFold() {
+  if (!open.value) open.value = true
+}
 
-  const items = Array.from(scope.querySelectorAll('.vulgar__body .reveal'))
-  if (!items.length) return undefined
+onMounted(() => {
+  if (open.value) return
 
-  gsap.set(items, { opacity: 0, y: 26 })
-  gsap
-    .timeline({
-      defaults: { duration: 0.85, ease: 'power3.out' },
-      scrollTrigger: { trigger: scope, start: 'top 72%', once: true },
-    })
-    .to(items, { opacity: 1, y: 0, stagger: 0.075 })
+  const fold = rootRef.value?.querySelector('.vulgar-fold')
+  if (!fold) return
 
-  const fold = scope.querySelector('.vulgar-fold')
-  if (fold && !open.value && typeof IntersectionObserver === 'function') {
-    let expandTimer = 0
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return
-        observer.disconnect()
-        if (open.value) return
-        // 稍等一拍：避免与「滚到本章」的平滑滚动互相打断。
-        expandTimer = window.setTimeout(() => {
-          expandTimer = 0
-          if (open.value) return
-          open.value = true
-          refreshTriggers()
-        }, 260)
-      },
-      { threshold: 0.35 },
-    )
-    observer.observe(fold)
-    registerCleanup(() => {
-      observer.disconnect()
-      if (expandTimer) {
-        window.clearTimeout(expandTimer)
-        expandTimer = 0
-      }
-    })
+  if (typeof IntersectionObserver !== 'function') {
+    expandTimer = window.setTimeout(() => {
+      expandTimer = 0
+      expandFold()
+    }, 260)
+    return
   }
 
-  return undefined
-}
+  observer = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return
+      observer?.disconnect()
+      observer = null
+      // 稍等一拍：避免与舞台入场 / 翻页转场互相打断。
+      expandTimer = window.setTimeout(() => {
+        expandTimer = 0
+        expandFold()
+      }, 260)
+    },
+    { threshold: 0.2 },
+  )
 
-const { start, stop, refresh } = useActReveal(rootRef, buildScene)
+  observer.observe(fold)
+})
+
+onBeforeUnmount(clearAutoExpand)
+
+watch(isReducedMotion, (value) => {
+  if (!value) return
+  clearAutoExpand()
+  open.value = true
+})
 
 function toggleFold() {
+  clearAutoExpand()
   open.value = !open.value
-  refresh()
 }
-
-// 章节在闸门后挂载：内容出现后再启动本幕时间线。
-watch(
-  bodyVisible,
-  async (visible) => {
-    if (!visible) {
-      stop()
-      return
-    }
-    await nextTick()
-    stop()
-    start()
-  },
-  { flush: 'post' },
-)
 </script>
 
 <template>
@@ -157,7 +134,6 @@ watch(
     id="vulgar"
     ref="rootRef"
     class="chapter vulgar"
-    :class="{ 'is-locked': !bodyVisible }"
     aria-labelledby="vulgar-title"
     data-chapter="vulgar"
   >
@@ -168,29 +144,18 @@ watch(
       :title="META.title"
     />
 
-    <!-- 封存态：只给「封存中」与三卡进度，不补解释 -->
-    <div v-if="!bodyVisible" class="chapter-seal vulgar-seal">
-      <LockStamp :hint="''" />
-      <div class="vulgar-seal__progress">
-        <ul class="vulgar-seal__cards" aria-label="三卡完成进度">
-          <li
-            v-for="card in CARDS"
-            :key="card.id"
-            class="vulgar-seal__card"
-            :class="{ 'is-done': state.cards[card.id] === true }"
-          >
-            <span class="vulgar-seal__tag">{{ card.tag }}</span>
-            <span class="vulgar-seal__state">
-              {{ state.cards[card.id] === true ? card.state.done : card.state.locked }}
-            </span>
-          </li>
-        </ul>
-      </div>
-    </div>
-
-    <div v-else class="chapter-body vulgar__body">
+    <div class="chapter-body vulgar__body">
       <!-- 背景补充 · 八条红线 -->
-      <div :id="REDLINE.id" class="vulgar-fold reveal" :class="{ 'is-open': open }">
+      <PaperCard
+        as="div"
+        :id="REDLINE.id"
+        tone="kraft"
+        class="vulgar-fold"
+        :class="{ 'is-open': open }"
+      >
+        <Pin3D class="vulgar-fold__pin pin-3d--pin-top" size="md" />
+        <span class="vulgar-fold__spine" aria-hidden="true"></span>
+
         <button
           type="button"
           class="vulgar-fold__head"
@@ -233,7 +198,7 @@ watch(
           <!-- eslint-disable-next-line vue/no-v-html -->
           <p class="vulgar-fold__track" v-html="safeTrack"></p>
         </div>
-      </div>
+      </PaperCard>
 
       <!-- 低俗化议论：导语在第一段，四段原文各出现一次 -->
       <div class="vulgar-paras">
@@ -241,20 +206,23 @@ watch(
         <p
           v-for="(paragraph, index) in PARAGRAPHS"
           :key="index"
-          class="vulgar-para reveal"
+          class="vulgar-para"
           :class="{ 'vulgar-para--lead': paragraph.isChapterLead }"
           v-html="safeParagraphs[index]"
         ></p>
       </div>
 
-      <div class="vulgar-calligraphy reveal">
-        <!-- eslint-disable-next-line vue/no-v-html -->
-        <p v-html="safeCalligraphy"></p>
-      </div>
+      <PaperCard as="div" tone="paper" class="vulgar-calligraphy">
+        <div class="vulgar-calligraphy__inner">
+          <!-- eslint-disable-next-line vue/no-v-html -->
+          <p v-html="safeCalligraphy"></p>
+        </div>
+      </PaperCard>
 
-      <PinBar group="infringement" :evidence-label="PINBAR.value" class="reveal" />
+      <!-- 静态阅读保留原推进件；幕式舞台由 SceneFooter 统一推进并隐藏 -->
+      <PinBar group="infringement" :evidence-label="PINBAR.value" />
 
-      <a class="vulgar-next reveal" :href="NEXT_LEAD.href">
+      <a class="vulgar-next" :href="NEXT_LEAD.href">
         <span class="vulgar-next__kicker">{{ NEXT_LEAD.kicker }}</span>
         <!-- eslint-disable-next-line vue/no-v-html -->
         <p class="vulgar-next__txt" v-html="safeNextLead"></p>
@@ -269,6 +237,11 @@ watch(
   --fold-pad: clamp(1rem, 2.6vw, 1.85rem);
 }
 
+html[data-scene-mode="1"] .vulgar {
+  padding-top: clamp(2.75rem, 7vh, 4.5rem);
+  padding-bottom: clamp(2.5rem, 7vh, 4rem);
+}
+
 .vulgar__body {
   min-width: 0;
 }
@@ -277,40 +250,46 @@ watch(
   margin-top: clamp(2rem, 3.6vw, 2.9rem);
 }
 
-.vulgar__body > .pinbar {
-  margin-top: clamp(2.4rem, 4.2vw, 3.2rem);
-}
-
 /* ============================================================
-   背景补充 · 八条红线（卷宗夹页）
+   背景补充 · 八条红线（卷宗夹页 · 立体纸卡）
    ============================================================ */
 
 .vulgar-fold {
   position: relative;
-  border: 1px solid color-mix(in srgb, var(--gold) 32%, var(--line));
-  background:
-    linear-gradient(168deg, color-mix(in srgb, var(--paper-2) 86%, transparent), var(--paper));
-  box-shadow: var(--shadow-1);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .vulgar-fold.is-open {
   border-color: color-mix(in srgb, var(--gold) 46%, var(--line));
 }
 
-.vulgar-fold::before {
-  content: "";
+@media (hover: hover) and (pointer: fine) {
+  html[data-motion="full"] .vulgar-fold:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* 左侧金色索引条：作为独立装饰层，保留 PaperCard 自身的纸面高光。 */
+.vulgar-fold__spine {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
+  top: clamp(1rem, 2.4vw, 1.4rem);
+  bottom: clamp(1rem, 2.4vw, 1.4rem);
+  left: 1px;
+  z-index: 2;
   width: 3px;
+  border-radius: var(--radius-pill);
   background: linear-gradient(180deg, var(--gold), transparent 78%);
   opacity: 0.72;
   pointer-events: none;
 }
 
+.vulgar-fold__pin {
+  z-index: 5;
+}
+
 .vulgar-fold__head {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -329,6 +308,7 @@ watch(
   width: 2.35rem;
   height: 2.35rem;
   border: 1px solid color-mix(in srgb, var(--gold) 46%, transparent);
+  border-radius: var(--radius-sm);
   color: var(--gold);
   font-size: 1.05rem;
   line-height: 1;
@@ -405,8 +385,10 @@ watch(
   gap: 1px;
   margin-top: clamp(1.1rem, 2.4vw, 1.6rem);
   border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   background: var(--line);
   list-style: none;
+  overflow: hidden;
 }
 
 .vulgar-grid__item {
@@ -461,6 +443,7 @@ watch(
   margin-top: clamp(1.1rem, 2.4vw, 1.5rem);
   padding: 0.85rem 1rem 0.85rem 1.05rem;
   border-left: 3px solid var(--gold);
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--gold-soft) 64%, transparent);
   color: var(--ink);
   font-size: var(--text-sm);
@@ -503,7 +486,7 @@ watch(
 }
 
 /* ============================================================
-   书法警句
+   书法警句（立体纸卡）
    ============================================================ */
 
 .vulgar-calligraphy {
@@ -514,8 +497,12 @@ watch(
   text-align: center;
 }
 
-.vulgar-calligraphy::before,
-.vulgar-calligraphy::after {
+.vulgar-calligraphy__inner {
+  position: relative;
+}
+
+.vulgar-calligraphy__inner::before,
+.vulgar-calligraphy__inner::after {
   position: absolute;
   color: var(--alert);
   font-family: var(--font-kai);
@@ -525,13 +512,13 @@ watch(
   pointer-events: none;
 }
 
-.vulgar-calligraphy::before {
+.vulgar-calligraphy__inner::before {
   content: "「";
   top: -0.15em;
   left: 0;
 }
 
-.vulgar-calligraphy::after {
+.vulgar-calligraphy__inner::after {
   content: "」";
   right: 0;
   bottom: -0.55em;
@@ -546,8 +533,12 @@ watch(
 }
 
 /* ============================================================
-   线索指向
+   静态阅读的旧推进件（scene mode 由 SceneStage 隐藏）
    ============================================================ */
+
+.vulgar__body > .pinbar {
+  margin-top: clamp(2.4rem, 4.2vw, 3.2rem);
+}
 
 .vulgar-next {
   display: block;
@@ -556,6 +547,7 @@ watch(
   padding: clamp(1.1rem, 2.8vw, 1.6rem) clamp(1.2rem, 3vw, 1.9rem);
   border: 1px solid var(--line);
   border-left: 3px solid var(--alert);
+  border-radius: var(--radius-card);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--paper-2) 74%, transparent), var(--paper));
   color: var(--ink);
@@ -630,59 +622,6 @@ watch(
 }
 
 /* ============================================================
-   封存态
-   ============================================================ */
-
-.vulgar-seal {
-  gap: var(--space-8);
-  min-height: clamp(24rem, 70svh, 42rem);
-  align-content: center;
-}
-
-.vulgar-seal__progress {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.vulgar-seal__cards {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-2) var(--space-3);
-}
-
-.vulgar-seal__card {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.45rem;
-  padding: 0.3rem 0.7rem;
-  border: 1px solid var(--line);
-  color: var(--ink-dim);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  line-height: 1.6;
-}
-
-.vulgar-seal__card.is-done {
-  border-color: color-mix(in srgb, var(--accent) 46%, var(--line));
-  color: var(--accent);
-}
-
-.vulgar-seal__tag {
-  color: inherit;
-  letter-spacing: 0.14em;
-}
-
-.vulgar-seal__state {
-  font-size: 0.625rem;
-  letter-spacing: 0.04em;
-  opacity: 0.82;
-}
-
-/* ============================================================
    响应式
    ============================================================ */
 
@@ -699,6 +638,11 @@ watch(
 }
 
 @media (max-width: 640px) {
+  html[data-scene-mode="1"] .vulgar {
+    padding-top: clamp(2.25rem, 6vh, 3.25rem);
+    padding-bottom: clamp(2rem, 6vh, 3rem);
+  }
+
   .vulgar-fold__icon {
     width: 2rem;
     height: 2rem;
@@ -727,10 +671,6 @@ watch(
 
   .vulgar-calligraphy {
     padding-inline: var(--space-6);
-  }
-
-  .vulgar-seal__card {
-    padding: 0.25rem 0.55rem;
   }
 }
 

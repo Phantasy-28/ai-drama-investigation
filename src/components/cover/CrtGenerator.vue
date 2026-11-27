@@ -483,19 +483,21 @@ onBeforeUnmount(() => {
 }
 
 .crt-screen {
-  --crt-bg: #07100d;
-  --crt-ink: #f1e9d6;
-  --crt-dim: #a9b9ae;
-  --crt-accent: #6fd6c2;
-  --crt-alert: #e0715a;
-  --crt-gold: #d4ab66;
+  /* 琥珀暗房 CRT：颜色全部来自双主题 token，暗屏在两套主题下都成立。 */
+  --crt-bg: var(--crt-panel-bg, #090704);
+  --crt-ink: var(--crt-panel-ink, #f4ead4);
+  --crt-dim: var(--crt-panel-dim, #bfb090);
+  --crt-accent: var(--crt-panel-accent, #e8b64c);
+  --crt-alert: var(--crt-panel-alert, #d0523b);
+  --crt-gold: var(--crt-panel-gold, #c9a15a);
+  --crt-on: var(--crt-on-accent, #1a1206);
 
   position: relative;
   width: 100%;
   min-height: 20.5rem;
   padding: clamp(1rem, 2.6vw, 1.75rem);
   border: clamp(6px, 0.8vw, 10px) solid color-mix(in srgb, var(--ink-dim) 34%, var(--bg));
-  border-radius: 0.85rem;
+  border-radius: var(--radius-panel);
   background:
     radial-gradient(ellipse at 50% -20%, rgba(255, 255, 255, 0.055), transparent 56%),
     var(--crt-bg);
@@ -549,7 +551,7 @@ onBeforeUnmount(() => {
   margin-bottom: 0.95rem;
   padding: 0.42rem 0.7rem;
   border: 1px dashed color-mix(in srgb, var(--crt-gold) 52%, transparent);
-  border-radius: 0.2rem;
+  border-radius: var(--radius-tag);
   background: color-mix(in srgb, var(--crt-gold) 8%, transparent);
   color: color-mix(in srgb, var(--crt-gold) 82%, var(--crt-ink));
   font-size: 0.64rem;
@@ -612,7 +614,7 @@ onBeforeUnmount(() => {
   align-items: baseline;
   gap: 0.38rem;
   margin: 0.85rem 0 0.5rem;
-  color: #c9d8cc;
+  color: var(--crt-dim);
   font-size: 0.77rem;
   letter-spacing: 0.12em;
   line-height: 1.5;
@@ -634,9 +636,9 @@ onBeforeUnmount(() => {
   min-height: 2.05rem;
   padding: 0.28rem 0.8rem;
   border: 1px solid color-mix(in srgb, var(--crt-accent) 72%, transparent);
-  border-radius: 0.18rem;
-  background: color-mix(in srgb, var(--crt-accent) 14%, #091310);
-  color: #fff6e3;
+  border-radius: var(--radius-tag);
+  background: color-mix(in srgb, var(--crt-accent) 14%, var(--crt-bg));
+  color: var(--crt-ink);
   font-family: var(--font-mono);
   font-size: 0.8rem;
   font-weight: 500;
@@ -649,45 +651,39 @@ onBeforeUnmount(() => {
 
 .chip:hover {
   border-color: var(--crt-accent);
-  background: color-mix(in srgb, var(--crt-accent) 26%, #091310);
+  background: color-mix(in srgb, var(--crt-accent) 26%, var(--crt-bg));
 }
 
 .chip.is-on {
   border-color: var(--crt-accent);
   background: var(--crt-accent);
-  color: #04110e;
+  color: var(--crt-on);
   font-weight: 700;
 }
 
+/* 基础形态只给圆角/配色；hover 横线纹理与抬升由 interactions.css 统一负责。 */
 .gen-btn {
   margin-top: 1rem;
   padding: 0.55rem 2rem;
   border: 1px solid color-mix(in srgb, var(--crt-accent) 55%, #ffffff);
-  border-radius: 0.18rem;
+  border-radius: var(--radius-button);
   background: var(--crt-accent);
-  color: #04110e;
+  color: var(--crt-on);
   font-family: var(--font-mono);
   font-size: 0.88rem;
   font-weight: 700;
   letter-spacing: 0.28em;
   text-indent: 0.28em;
   box-shadow: 0 0 1.1rem color-mix(in srgb, var(--crt-accent) 22%, transparent);
-  transition:
-    box-shadow var(--duration-fast) var(--ease-out),
-    opacity var(--duration-fast) var(--ease-out);
 }
 
 .gen-btn:disabled {
   opacity: 0.28;
 }
 
-.gen-btn:not(:disabled):hover {
-  box-shadow: 0 0 1.1rem color-mix(in srgb, var(--crt-accent) 42%, transparent);
-}
-
 .gen-hint {
   margin-top: 0.55rem;
-  color: #bccdc1;
+  color: var(--crt-dim);
   font-size: 0.77rem;
   line-height: 1.8;
 }
@@ -700,13 +696,15 @@ onBeforeUnmount(() => {
   height: 0.5rem;
   margin: 1.1rem 0 0.85rem;
   border: 1px solid color-mix(in srgb, var(--crt-gold) 40%, transparent);
-  background: #030907;
+  border-radius: var(--radius-pill);
+  background: var(--crt-bg);
   overflow: hidden;
 }
 
 .gen-progress__bar {
   width: 0;
   height: 100%;
+  border-radius: inherit;
   background: linear-gradient(90deg, var(--crt-accent), var(--crt-gold));
   transition: width 0.28s linear;
 }
@@ -791,7 +789,7 @@ onBeforeUnmount(() => {
 .kin-item {
   padding: 0.1rem 0.55rem;
   border: 1px solid color-mix(in srgb, var(--crt-gold) 42%, transparent);
-  border-radius: 0.15rem;
+  border-radius: var(--radius-tag);
   background: color-mix(in srgb, var(--crt-gold) 7%, transparent);
   color: var(--crt-ink);
   font-family: var(--font-serif);
@@ -817,7 +815,7 @@ onBeforeUnmount(() => {
 .gate-btn {
   padding: 0.58rem 1.4rem;
   border: 1px solid var(--crt-alert);
-  border-radius: 0.15rem;
+  border-radius: var(--radius-button);
   background: transparent;
   color: var(--crt-alert);
   font-family: var(--font-serif);
@@ -831,14 +829,14 @@ onBeforeUnmount(() => {
 
 .gate-btn:hover {
   background: var(--crt-alert);
-  color: #190805;
+  color: var(--crt-bg);
 }
 
 .gen-again {
   margin-top: 0.8rem;
   padding: 0.38rem 1.1rem;
   border: 1px solid color-mix(in srgb, var(--crt-dim) 55%, transparent);
-  border-radius: 0.15rem;
+  border-radius: var(--radius-button);
   background: transparent;
   color: var(--crt-dim);
   font-family: var(--font-mono);
@@ -917,7 +915,7 @@ onBeforeUnmount(() => {
     min-height: 18rem;
     padding: 0.95rem;
     border-width: 6px;
-    border-radius: 0.65rem;
+    border-radius: var(--radius-lg);
   }
 
   .crt-exhibit {

@@ -1,22 +1,32 @@
 <script setup>
-import { ref } from 'vue'
 import ChapterShell from '@/components/layout/ChapterShell.vue'
 import PinBar from '@/components/layout/PinBar.vue'
 import ThreeFrameStoryboard from '@/components/chapters/intake/ThreeFrameStoryboard.vue'
 import JudgeScene from '@/components/chapters/intake/JudgeScene.vue'
 import { CTA, HOOK, META, RECORD_1, RECORD_2, SOURCE_NOTE } from '@/data/chapters/intake.js'
 import { sanitizeHtml } from '@/components/chapters/intake/sanitizeHtml.js'
-import { useActReveal } from '@/composables/useActReveal.js'
 
 /**
  * 案件导览 intake。
  *
- * 结构顺序：两条举报记录（第一条内嵌证物 1-1 三帧）→ 法官入口 → hook → CTA → 来源注 → 接案 pinbar。
+ * 结构顺序：两条举报记录（第一条内嵌证物 1-1 三帧）→ 法官入口 → hook → 来源注。
+ * 旧 CTA / pinbar 只在静态文档流保留；scene 模式由法庭收槌 pinAndGo 推进。
  * 文案全部来自 src/data/chapters/intake.js，只做白名单富文本清洗。
- * 无 pin；入场时间线每幕只播一次，reduced / static 下不启动，内容保持可见。
+ * 无 pin / ScrollTrigger：scene 模式由 SceneStage 接管入场与滚动，
+ * reduced / static 由 motion.css 保证内容默认可见。
  */
 
-const root = ref(null)
+/**
+ * SceneStage 已 :deep 隐藏 .intake-cta / .pinbar，但保留 DOM 仍会留下
+ * 一个指向 #homogeneous 的锚点在可访问树外“潜伏”。scene 模式直接不渲染
+ * 这两个旧推进件；静态阅读仍保留它们（静态文档流里 #homogeneous 真实存在）。
+ */
+function isSceneMode() {
+  if (typeof document === 'undefined') return false
+  return document.documentElement.getAttribute('data-scene-mode') === '1'
+}
+
+const sceneMode = isSceneMode()
 
 const storyboard = RECORD_1.evidence
 const storyboardDetailHtml = sanitizeHtml(storyboard.detail.html)
@@ -25,25 +35,6 @@ const hookBlocks = HOOK.map((block) => ({
   id: block.id || undefined,
   html: sanitizeHtml(block.html),
 }))
-
-useActReveal(root, ({ gsap, root: scope }) => {
-  if (!scope) return undefined
-  const items = Array.from(scope.querySelectorAll('.reveal'))
-  if (!items.length) return undefined
-
-  const trigger = scope.closest('.chapter') || scope
-
-  gsap.set(items, { opacity: 0, y: 26 })
-
-  gsap
-    .timeline({
-      defaults: { duration: 0.9, ease: 'power3.out' },
-      scrollTrigger: { trigger, start: 'top 78%', once: true },
-    })
-    .to(items, { opacity: 1, y: 0, stagger: 0.07 })
-
-  return undefined
-})
 </script>
 
 <template>
@@ -55,7 +46,7 @@ useActReveal(root, ({ gsap, root: scope }) => {
     :lead="META.lead"
     alt
   >
-    <div ref="root" class="intake">
+    <div class="intake">
       <!-- 举报记录 · 七海案（含证物 1-1） -->
       <article :id="RECORD_1.id" class="record record--intake reveal">
         <p class="record__tag">{{ RECORD_1.tag }}</p>
@@ -133,15 +124,16 @@ useActReveal(root, ({ gsap, root: scope }) => {
         ></p>
       </div>
 
-      <!-- 立案 CTA -->
-      <div class="intake-cta reveal">
+      <!-- 立案 CTA：只服务静态文档流；scene 模式由法庭收槌推进 -->
+      <div v-if="!sceneMode" class="intake-cta reveal">
         <a class="intake-cta__link" :href="CTA.href">{{ CTA.label }}</a>
         <span class="intake-cta__note">{{ CTA.note }}</span>
       </div>
 
       <p class="intake-source reveal">{{ SOURCE_NOTE }}</p>
 
-      <PinBar group="intake" class="reveal" />
+      <!-- 旧贴证据条：scene 模式不渲染，避免和法庭推进重复、也避免死链 -->
+      <PinBar v-if="!sceneMode" group="intake" class="reveal" />
     </div>
   </ChapterShell>
 </template>
@@ -304,7 +296,9 @@ useActReveal(root, ({ gsap, root: scope }) => {
   position: relative;
   margin-top: var(--space-3);
   padding: 0.8rem 1rem 0.8rem 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--alert) 30%, var(--line));
   border-left: 3px solid var(--alert);
+  border-radius: var(--radius-md);
   background: var(--alert-soft);
   color: var(--ink);
   font-size: var(--text-base);
@@ -328,6 +322,7 @@ useActReveal(root, ({ gsap, root: scope }) => {
   padding: var(--space-4);
   border: 1px solid color-mix(in srgb, var(--alert) 26%, var(--line));
   border-left: 3px solid var(--alert);
+  border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--alert-soft) 55%, transparent);
 }
 
@@ -400,6 +395,7 @@ useActReveal(root, ({ gsap, root: scope }) => {
   gap: 0.4rem;
   padding: 0.95rem 1.8rem;
   border: 1px solid var(--gold);
+  border-radius: var(--radius-button);
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-serif);

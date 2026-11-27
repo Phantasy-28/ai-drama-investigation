@@ -1,5 +1,7 @@
 <script setup>
 import { ref } from 'vue'
+import Pin3D from '@/components/design/Pin3D.vue'
+import Stamp3D from '@/components/design/Stamp3D.vue'
 import BoundaryEvidence from './BoundaryEvidence.vue'
 import { EVIDENCE_52 } from '@/data/chapters/boundary.js'
 
@@ -66,8 +68,14 @@ function toggleCard(card) {
             class="flip-card__face flip-card__face--front"
             :aria-hidden="card.back && isOpen(card) ? 'true' : 'false'"
           >
-            <span class="flip-card__pin" aria-hidden="true"></span>
-            <span class="flip-card__seal">{{ evidence.frontSeal }}</span>
+            <Pin3D class="flip-card__pin" size="sm" tone="brass" />
+            <Stamp3D
+              class="flip-card__seal"
+              tone="ink"
+              size="sm"
+              :angle="-6"
+              :text="evidence.frontSeal"
+            />
             <span class="flip-card__front-no">{{ card.front }}</span>
           </span>
 
@@ -115,6 +123,33 @@ function toggleCard(card) {
   text-align: left;
   perspective: 1000px;
   cursor: pointer;
+  isolation: isolate;
+}
+
+/* 一叠纸的厚度：卡片底部的纸边，不改变任何内容布局 */
+.flip-card::after {
+  content: "";
+  position: absolute;
+  right: 8px;
+  bottom: -6px;
+  left: 12px;
+  z-index: -1;
+  height: 9px;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  background: repeating-linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--paper-2) 88%, #fff 4%) 0 1px,
+    color-mix(in srgb, var(--paper-3) 82%, #000 5%) 1px 2px
+  );
+  box-shadow: 0 9px 16px -9px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .flip-card:not(.flip-card--blank):not(.is-open):hover::after {
+    transform: translateY(2px);
+  }
 }
 
 .flip-card--blank {
@@ -154,7 +189,11 @@ function toggleCard(card) {
   padding: clamp(1rem, 2vw, 1.35rem);
   overflow: hidden;
   border: 1px solid var(--line);
+  border-radius: var(--radius-card);
   background: var(--paper);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent),
+    0 14px 30px -22px rgba(0, 0, 0, 0.72);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
@@ -193,27 +232,11 @@ function toggleCard(card) {
   position: absolute;
   top: 0.55rem;
   left: 50%;
-  width: 0.42rem;
-  height: 0.42rem;
-  border-radius: 50%;
-  background: var(--gold);
-  box-shadow: 0 0 0 3px var(--gold-soft);
+  z-index: 3;
   transform: translateX(-50%);
-  opacity: 0.8;
 }
 
 .flip-card__seal {
-  display: inline-block;
-  padding: 0.32rem 0.72rem;
-  border: 2px solid var(--alert);
-  color: var(--alert);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  line-height: 1.5;
-  white-space: nowrap;
-  transform: rotate(-6deg);
   opacity: 0.92;
 }
 
@@ -239,8 +262,7 @@ function toggleCard(card) {
 }
 
 .flip-card--blank .flip-card__seal {
-  border-color: color-mix(in srgb, var(--alert) 68%, var(--line));
-  color: color-mix(in srgb, var(--alert) 74%, var(--ink-dim));
+  opacity: 0.62;
 }
 
 /* ------------------------------------------------------------------ */

@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import PaperCard from '@/components/design/PaperCard.vue'
 import {
   SOURCE_CATEGORIES,
   SOURCE_CREDIT,
@@ -13,11 +14,15 @@ import {
 } from '@/data/sources.js'
 
 /**
- * SourcesSection —— 证据清单。
+ * SourcesSection —— 证据清单（sources 主幕）。
  *
- * 全部 li / 链接 / 机构名 / URL 来自 sources.js，未改一字。数据里的 html
- * 字段含 <a target="_blank" rel="noopener"> / <b> / <em> / <span class="li-sub">，
- * 这里用组件内白名单清洗后再渲染，不直接 v-html 原始字符串。
+ * 全部 li / 链接 / 机构名 / URL / 计数来自 sources.js，未改一字；数据里的
+ * html 字段含 <a target="_blank" rel="noopener"> / <b> / <em> /
+ * <span class="li-sub">，这里用组件内白名单清洗后再渲染。
+ *
+ * 幕式约束：滚动由 SceneStage 的 .scene-scroll 提供；整页放进一张 E 的
+ * PaperCard 旧纸页里（大圆角 / 纸边厚度），移动端来源清单强制单列；
+ * sources → hero 由 A 的 SceneFooter「回到卷宗」推进。
  */
 
 const ALLOWED_TAGS = new Set(['A', 'B', 'STRONG', 'EM', 'I', 'SPAN', 'BR'])
@@ -88,15 +93,16 @@ const notes = computed(() =>
 </script>
 
 <template>
-  <footer
+  <section
     id="sources"
-    class="sources"
+    class="chapter sources"
     aria-labelledby="sources-title"
+    data-chapter="sources"
     :data-entry-count="SOURCE_ENTRY_COUNT"
     :data-link-count="SOURCE_LINK_COUNT"
     :data-unique-link-count="SOURCE_UNIQUE_LINK_COUNT"
   >
-    <div class="sources__inner">
+    <PaperCard as="div" class="sources__sheet" tone="paper">
       <h2 id="sources-title" class="sources__title">{{ SOURCES_TITLE }}</h2>
       <p class="src-hint" v-html="hintHtml"></p>
 
@@ -129,26 +135,29 @@ const notes = computed(() =>
         <p v-for="note in notes" :key="note.id" v-html="note.html"></p>
         <p class="src-credit">{{ SOURCE_CREDIT }}</p>
       </div>
-    </div>
-  </footer>
+    </PaperCard>
+  </section>
 </template>
 
 <style scoped>
-.sources {
-  position: relative;
-  padding:
-    clamp(3rem, 6vw, 4.5rem)
-    var(--gutter)
-    clamp(2.2rem, 4vw, 3rem);
-  border-top: var(--border-width) solid var(--line);
-  background:
-    linear-gradient(180deg, var(--paper-soft), transparent 42%),
-    var(--paper);
+html[data-scene-mode="1"] .sources {
+  padding-top: clamp(2.25rem, 6vh, 3.6rem);
+  padding-bottom: clamp(2.25rem, 6vh, 3.4rem);
 }
 
-.sources__inner {
+.sources {
+  position: relative;
+  min-width: 0;
+}
+
+/* 旧纸页面板：大圆角 / 纸边厚度 / 纹理由 PaperCard（3d.css）提供 */
+.sources__sheet {
+  --pc-radius: var(--radius-panel);
   width: min(100%, var(--content-max));
+  min-width: 0;
   margin-inline: auto;
+  padding: clamp(2rem, 4.2vw, 3.2rem) clamp(1.15rem, 3.4vw, 2.6rem)
+    clamp(2.2rem, 4.6vw, 3.4rem);
 }
 
 .sources__title {
@@ -382,6 +391,17 @@ const notes = computed(() =>
 @media (max-width: 900px) {
   .ss-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 移动端：来源清单强制单列，长机构名 / URL 不撑破页面 */
+@media (max-width: 720px) {
+  .src-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sources__sheet {
+    padding-inline: 1rem;
   }
 }
 

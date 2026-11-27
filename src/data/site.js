@@ -159,14 +159,14 @@ export const themes = {
     id: 'dark',
     label: '深 · 暗房',
     shortLabel: '暗房',
-    themeColor: '#07110f',
+    themeColor: '#0d0b08',
     ariaLabel: '切换到浅色档案纸主题',
   },
   light: {
     id: 'light',
     label: '浅 · 档案纸',
     shortLabel: '档案纸',
-    themeColor: '#e6e8e3',
+    themeColor: '#b9a888',
     ariaLabel: '切换到深色暗房主题',
   },
 }

@@ -1,21 +1,26 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import FaceExperiment from './FaceExperiment.vue'
 import InfringementCardLead from './InfringementCardLead.vue'
 import VoiceBlindTest from './VoiceBlindTest.vue'
 import WashTest from './WashTest.vue'
-import { CARDS, FLOW } from '@/data/chapters/infringement.js'
-import { state } from '@/stores/progress.js'
+import PaperCard from '@/components/design/PaperCard.vue'
+import Pin3D from '@/components/design/Pin3D.vue'
+import Stamp3D from '@/components/design/Stamp3D.vue'
+import { CARDS } from '@/data/chapters/infringement.js'
+import { useSceneNav } from '@/composables/useSceneNav.js'
 import { useScrollLock } from '@/composables/useScrollLock.js'
 import { useFocusTrap } from '@/composables/useFocusTrap.js'
-import { useReducedMotion } from '@/composables/useReducedMotion.js'
 
 /**
  * 三张卡的子幕。
+ *
  * - Teleport 到 body，全屏 100dvh，内部可滚动；
- * - 打开：锁 body 滚动 + 焦点陷阱；Esc / 返回可提前退出（不标记完成）；
- * - 子组件 emit complete → 立即标记完成 → 1.2s 收束（reduced 300ms）→ close。
+ * - 打开：锁 body 滚动 + 焦点陷阱；Esc / ✕ 提前退出不标记完成、不推进；
+ * - 子组件 emit complete → 只标记完成并展开底部“证据托盘”，保持打开，
+ *   总结 / 结果 / note 仍可完整读完；
+ * - face / voice 由“返回三选一”显式关闭回 hub；wash 由“前往低俗化”
+ *   显式调用 useSceneNav().goToNext('vulgar')，不再有 1.2s / 300ms 自动 close。
  */
 
 const props = defineProps({
@@ -24,32 +29,38 @@ const props = defineProps({
     default: null,
     validator: (value) => value === null || CARDS.some((item) => item.id === value),
   },
+  /** 父级记录的“已归档”状态；重新打开已完成的卡时直接展示完成托盘。 */
+  done: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const emit = defineEmits(['close', 'complete'])
 
-const { isReducedMotion } = useReducedMotion()
+const { goToNext } = useSceneNav()
 
 const panelRef = ref(null)
-const closing = ref(false)
+const completed = ref(Boolean(props.done))
 
-let closeTimer = 0
-let refreshFrame = 0
+let closeRequested = false
 
 const cardMeta = computed(
   () => CARDS.find((item) => item.id === props.card) || null,
 )
-const isDone = computed(
-  () => Boolean(props.card) && state.cards[props.card] === true,
-)
 const titleId = computed(
   () => `infringement-overlay-title-${props.card || 'none'}`,
 )
-const closeDelay = computed(() => (isReducedMotion.value ? 300 : 1200))
+const doneLabel = computed(() =>
+  cardMeta.value?.id === 'wash' ? '前往低俗化' : '返回三选一',
+)
+const doneAnnouncement = computed(() =>
+  cardMeta.value ? `${cardMeta.value.state.done}，${doneLabel.value}` : '',
+)
 
 const { lock, unlock } = useScrollLock()
 
-const { activate, deactivate } = useFocusTrap(panelRef, {
+const { deactivate } = useFocusTrap(panelRef, {
   onEscape: requestClose,
   initialFocus: '.infringement-overlay__close',
   // 关闭后由父级把焦点还给触发卡；这里不再覆盖一次，避免两个 rAF 抢焦点。
@@ -57,42 +68,32 @@ const { activate, deactivate } = useFocusTrap(panelRef, {
 })
 
 function requestClose() {
-  if (closing.value) return
+  if (closeRequested) return
+  closeRequested = true
   emit('close')
 }
 
 function handleComplete() {
-  if (closing.value) return
-
-  closing.value = true
-  // 先写进度，再播收束；父级在 close 后解锁下一张 / 处理三卡完成。
+  if (completed.value) return
+  completed.value = true
   emit('complete')
+}
 
-  closeTimer = window.setTimeout(() => {
-    closeTimer = 0
-    emit('close')
-  }, closeDelay.value)
+function handleDoneAction() {
+  if (!cardMeta.value) return
+  if (cardMeta.value.id === 'wash') {
+    // 显式推进；scene store 的转场守卫若暂时拒绝（正在换幕），
+    // 保持子幕打开，访问者可以再点一次，避免“点了没反应又关掉”。
+    if (!goToNext('vulgar')) return
+  }
+  requestClose()
 }
 
 onMounted(() => {
   lock()
-  activate()
-
-  refreshFrame = requestAnimationFrame(() => {
-    refreshFrame = 0
-    ScrollTrigger.refresh()
-  })
 })
 
 onBeforeUnmount(() => {
-  if (closeTimer) {
-    clearTimeout(closeTimer)
-    closeTimer = 0
-  }
-  if (refreshFrame) {
-    cancelAnimationFrame(refreshFrame)
-    refreshFrame = 0
-  }
   deactivate()
   unlock()
 })
@@ -100,11 +101,7 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body">
-    <div
-      v-if="cardMeta"
-      class="overlay-layer infringement-overlay"
-      :class="{ 'is-closing': closing }"
-    >
+    <div v-if="cardMeta" class="overlay-layer infringement-overlay">
       <div
         ref="panelRef"
         class="overlay-panel infringement-overlay__panel"
@@ -134,9 +131,10 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="overlay-close infringement-overlay__close"
+            aria-label="关闭"
             @click="requestClose"
           >
-            {{ FLOW.closeLabel }}
+            <span aria-hidden="true">×</span>
           </button>
         </header>
 
@@ -144,7 +142,7 @@ onBeforeUnmount(() => {
           <FaceExperiment
             v-if="cardMeta.id === 'face'"
             :active="true"
-            :done="isDone"
+            :done="completed"
             @complete="handleComplete"
           />
 
@@ -164,12 +162,44 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <div
-          v-if="closing"
-          class="infringement-overlay__seal"
-          role="status"
-        >
-          <span>{{ cardMeta.state.done }}</span>
+        <div v-if="completed" class="infringement-overlay__done">
+          <PaperCard as="div" tone="kraft" class="infringement-overlay__tray">
+            <Pin3D
+              class="infringement-overlay__tray-pin pin-3d--pin-top"
+              size="sm"
+            />
+
+            <p class="infringement-overlay__tray-meta">
+              <span class="infringement-overlay__tray-kicker">
+                {{ cardMeta.evidenceNo }}
+              </span>
+              <span class="infringement-overlay__tray-title">
+                {{ cardMeta.title }} · {{ cardMeta.tag }}
+              </span>
+            </p>
+
+            <Stamp3D
+              class="infringement-overlay__tray-stamp"
+              :text="cardMeta.state.done"
+              tone="ink"
+              size="sm"
+              :angle="-5"
+              :stamped="true"
+            />
+
+            <button
+              type="button"
+              class="btn-lined infringement-overlay__tray-btn"
+              @click="handleDoneAction"
+            >
+              <span>{{ doneLabel }}</span>
+              <span class="infringement-overlay__tray-arrow" aria-hidden="true">→</span>
+            </button>
+          </PaperCard>
+
+          <p class="sr-only" role="status" aria-live="polite">
+            {{ doneAnnouncement }}
+          </p>
         </div>
       </div>
     </div>
@@ -186,14 +216,11 @@ onBeforeUnmount(() => {
   animation: infringement-panel-in 0.42s var(--ease-out) both;
 }
 
-.is-closing .infringement-overlay__panel {
-  animation: infringement-panel-out 1.2s var(--ease-in-out) both;
-}
-
 @keyframes infringement-layer-in {
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -204,25 +231,10 @@ onBeforeUnmount(() => {
     opacity: 0;
     transform: translateY(1.4rem) scale(0.995);
   }
+
   to {
     opacity: 1;
     transform: none;
-  }
-}
-
-@keyframes infringement-panel-out {
-  0%,
-  48% {
-    opacity: 1;
-    transform: none;
-  }
-  74% {
-    opacity: 0.94;
-    transform: scale(0.992);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(0.972);
   }
 }
 
@@ -269,8 +281,9 @@ onBeforeUnmount(() => {
 }
 
 .infringement-overlay__tag {
-  padding: 0.15rem 0.5rem;
+  padding: 0.15rem 0.55rem;
   border: var(--border-width) solid var(--alert);
+  border-radius: var(--radius-tag);
   color: var(--alert);
 }
 
@@ -279,18 +292,17 @@ onBeforeUnmount(() => {
 }
 
 .infringement-overlay__close {
-  width: auto;
+  width: 2.75rem;
   min-width: 2.75rem;
-  height: auto;
+  height: 2.75rem;
   min-height: 2.75rem;
-  padding: 0.5rem 0.85rem;
+  padding: 0;
+  border-radius: var(--radius-button);
   color: var(--ink);
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  line-height: 1.4;
+  font-size: 1.4rem;
+  line-height: 1;
   text-align: center;
-  white-space: nowrap;
 }
 
 /* ---------------- content ---------------- */
@@ -310,45 +322,132 @@ onBeforeUnmount(() => {
   gap: clamp(1.75rem, 3.5vw, 2.75rem);
 }
 
-/* ---------------- 收束印章 ---------------- */
+/* ---------------- 完成：证据托盘 ---------------- */
 
-.infringement-overlay__seal {
-  position: absolute;
-  inset: 0;
-  z-index: 6;
-  display: grid;
-  place-items: center;
-  padding: var(--space-6);
-  background: color-mix(in srgb, var(--scrim) 26%, transparent);
+.infringement-overlay__done {
+  position: relative;
+  z-index: 5;
+  flex: 0 0 auto;
+  padding:
+    0.85rem
+    max(var(--gutter), env(safe-area-inset-right))
+    max(0.85rem, env(safe-area-inset-bottom))
+    max(var(--gutter), env(safe-area-inset-left));
+  border-top: var(--border-width) solid var(--line);
+  background:
+    linear-gradient(180deg, transparent, color-mix(in srgb, var(--bg) 76%, transparent) 42%),
+    var(--bg-2);
+  box-shadow: 0 -20px 44px -34px rgba(0, 0, 0, 0.8);
+  animation: infringement-done-in 0.42s var(--ease-out) both;
+}
+
+@keyframes infringement-done-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.1rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.infringement-overlay__tray.paper-card-3d {
+  --pc-radius: var(--radius-panel);
+  display: flex;
+  width: min(100%, 74rem);
+  align-items: center;
+  gap: clamp(0.75rem, 2vw, 1.4rem);
+  margin-inline: auto;
+  padding: 0.85rem 1rem 0.85rem 1.35rem;
+}
+
+.infringement-overlay__tray-pin {
+  z-index: 5;
+}
+
+.infringement-overlay__tray-meta {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-right: auto;
+  line-height: 1.4;
+}
+
+.infringement-overlay__tray-kicker {
+  color: var(--ink-dim);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.16em;
+}
+
+.infringement-overlay__tray-title {
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(0.98rem, 0.92rem + 0.25vw, 1.12rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.infringement-overlay__tray-stamp {
+  flex: 0 0 auto;
   pointer-events: none;
 }
 
-.infringement-overlay__seal span {
-  padding: 0.95rem 1.5rem;
-  border: 3px solid var(--alert);
-  background: color-mix(in srgb, var(--bg) 76%, transparent);
-  box-shadow:
-    inset 0 0 0 2px var(--bg),
-    inset 0 0 0 3px var(--alert);
-  color: var(--alert);
+.infringement-overlay__tray-btn {
+  display: inline-flex;
+  min-height: 2.9rem;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.7rem 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--gold) 52%, var(--line));
+  border-radius: var(--radius-button);
+  background-color: var(--paper);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--paper-2) 74%, transparent),
+    transparent
+  );
+  color: var(--ink);
   font-family: var(--font-serif);
-  font-size: clamp(1.6rem, 1.2rem + 2vw, 2.8rem);
-  font-weight: 600;
-  letter-spacing: 0.3em;
-  line-height: 1.2;
-  transform: rotate(-4deg);
-  animation: infringement-seal-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  font-size: clamp(0.94rem, 0.88rem + 0.25vw, 1.05rem);
+  letter-spacing: 0.06em;
+  line-height: 1.35;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
 }
 
-@keyframes infringement-seal-in {
-  from {
-    opacity: 0;
-    transform: rotate(-4deg) scale(1.55);
-  }
-  to {
-    opacity: 0.95;
-    transform: rotate(-4deg) scale(1);
-  }
+.infringement-overlay__tray-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.infringement-overlay__tray-btn:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--accent));
+  outline-offset: 3px;
+}
+
+.infringement-overlay__tray-arrow {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  opacity: 0.7;
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.infringement-overlay__tray-btn:hover .infringement-overlay__tray-arrow {
+  transform: translateX(3px);
 }
 
 @media (max-width: 899px) {
@@ -367,6 +466,34 @@ onBeforeUnmount(() => {
   }
 }
 
+@media (max-width: 720px) {
+  .infringement-overlay__done {
+    padding:
+      0.7rem
+      max(0.85rem, env(safe-area-inset-right))
+      max(0.7rem, env(safe-area-inset-bottom))
+      max(0.85rem, env(safe-area-inset-left));
+  }
+
+  .infringement-overlay__tray.paper-card-3d {
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    padding: 0.85rem 0.9rem;
+  }
+
+  .infringement-overlay__tray-meta {
+    width: 100%;
+  }
+
+  .infringement-overlay__tray-stamp {
+    display: none;
+  }
+
+  .infringement-overlay__tray-btn {
+    width: 100%;
+  }
+}
+
 @media (max-width: 480px) {
   .infringement-overlay__head {
     flex-direction: column-reverse;
@@ -374,6 +501,14 @@ onBeforeUnmount(() => {
 
   .infringement-overlay__close {
     align-self: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .infringement-overlay,
+  .infringement-overlay__panel,
+  .infringement-overlay__done {
+    animation: none;
   }
 }
 </style>

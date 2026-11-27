@@ -30,9 +30,71 @@ html[data-motion="static"] .pin-spacer {
   display: none !important;
 }
 
+/* ============================================================
+   3D 原语 / 交互层：减弱动效时只保留静态厚度，不响应 hover
+   ============================================================ */
+
+html[data-motion="reduced"] .paper-card-3d,
+html[data-motion="static"] .paper-card-3d {
+  transform: rotate(var(--pc-rotate, 0deg)) !important;
+}
+
+html[data-motion="reduced"] .evidence-thick,
+html[data-motion="static"] .evidence-thick {
+  transform: rotate(var(--ec-rotate, 0deg)) !important;
+}
+
+html[data-motion="reduced"] .paper-card-3d:hover,
+html[data-motion="static"] .paper-card-3d:hover,
+html[data-motion="reduced"] .evidence-thick:hover,
+html[data-motion="static"] .evidence-thick:hover {
+  transform: rotate(var(--pc-rotate, 0deg)) !important;
+  box-shadow: var(--shadow-paper) !important;
+}
+
+html[data-motion="reduced"] .wax-seal,
+html[data-motion="static"] .wax-seal,
+html[data-motion="reduced"] .stamp-3d,
+html[data-motion="static"] .stamp-3d,
+html[data-motion="reduced"] .pin-3d,
+html[data-motion="static"] .pin-3d {
+  animation: none !important;
+  transition: none !important;
+}
+
+html[data-motion="reduced"] .cursor-layer,
+html[data-motion="static"] .cursor-layer {
+  display: none !important;
+}
+
+/* 系统级 reduce：即使用户没走 data-motion，也不接管光标/悬停 */
+@media (prefers-reduced-motion: reduce) {
+  .cursor-layer {
+    display: none !important;
+  }
+
+  .paper-card-3d {
+    transform: rotate(var(--pc-rotate, 0deg)) !important;
+  }
+
+  .evidence-thick {
+    transform: rotate(var(--ec-rotate, 0deg)) !important;
+  }
+
+  .wax-seal,
+  .stamp-3d,
+  .pin-3d {
+    animation: none !important;
+  }
+}
+
 @media print {
   .reveal {
     opacity: 1 !important;
     transform: none !important;
+  }
+
+  .cursor-layer {
+    display: none !important;
   }
 }

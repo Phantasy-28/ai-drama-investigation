@@ -1,16 +1,19 @@
 <script setup>
 import { computed, ref } from 'vue'
-import Stamp from '@/components/ui/Stamp.vue'
-import { useActReveal } from '@/composables/useActReveal.js'
+import Stamp3D from '@/components/design/Stamp3D.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion.js'
 import { ARCHIVE, REGISTER, VERDICT } from '@/data/ending.js'
 
 /**
- * EndingSection —— 结案陈词 / 归档封存 / 新案登记簿。
+ * EndingSection —— 结案陈词 / 归档封存 / 新案登记簿（ending 主幕）。
  *
  * 文案全部来自 ending.js（原 _ending.html + script-2.js），不新增结语。
- * 逐行入场、盖章、登记簿逐条浮现由 useActReveal 的时间线负责；
- * reduced / static 下不建立时间线，内容直接完整可见。
+ * 幕式约束：
+ * - 滚动由 SceneStage 的 .scene-scroll 提供；本组件不创建 ScrollTrigger / pin；
+ * - 旧长滚动 footer / next 由 SceneStage 隐藏，ending → sources 由 A 的
+ *   SceneFooter「查看证据清单」推进；
+ * - 纸页保留旧纸色与纹理；印章改用 E 的 Stamp3D（火漆 / 墨章），
+ *   卷宗、归档框、登记簿都有纸页厚度与圆角。
  */
 
 const rootRef = ref(null)
@@ -21,8 +24,6 @@ const closed = ref(false)
 
 /* 空白登记栏的回填日期：沿用原脚本的当天日期，不写死在数据里。 */
 const blankDate = ref(formatToday())
-/* 登记簿逐条浮现结束后，空白栏才出现；reduced / static 直接出现。 */
-const blankReady = ref(isReducedMotion.value)
 
 const archiveLeadParts = computed(() => splitBold(ARCHIVE.leadHtml))
 const archiveVerdictParts = computed(() => splitBold(ARCHIVE.verdictHtml))
@@ -59,79 +60,6 @@ function closeRegister() {
   if (closed.value) return
   closed.value = true
 }
-
-useActReveal(rootRef, ({ gsap }) => {
-  const root = rootRef.value
-  if (!root) return undefined
-
-  const pick = (selector) => root.querySelector(selector)
-
-  const verdict = pick('.verdict')
-  if (verdict) {
-    const verdictTrigger = { trigger: verdict, start: 'top 72%', once: true }
-    gsap.from(root.querySelectorAll('.verdict-line'), {
-      y: 18,
-      autoAlpha: 0,
-      duration: 0.8,
-      stagger: 0.18,
-      ease: 'power3.out',
-      scrollTrigger: verdictTrigger,
-    })
-    const seal = pick('.verdict-seal')
-    if (seal) {
-      gsap.from(seal, {
-        autoAlpha: 0,
-        scale: 1.6,
-        duration: 0.5,
-        delay: 0.5,
-        ease: 'power3.out',
-        scrollTrigger: verdictTrigger,
-      })
-    }
-  }
-
-  const caseClose = pick('.case-close')
-  if (caseClose) {
-    gsap.from(caseClose, {
-      y: 14,
-      autoAlpha: 0,
-      duration: 0.6,
-      ease: 'power3.out',
-      scrollTrigger: { trigger: caseClose, start: 'top 90%', once: true },
-    })
-  }
-
-  const sealbox = pick('.sealbox')
-  if (sealbox) {
-    gsap.from(sealbox, {
-      y: 26,
-      autoAlpha: 0,
-      duration: 0.7,
-      ease: 'power3.out',
-      scrollTrigger: { trigger: sealbox, start: 'top 84%', once: true },
-    })
-  }
-
-  const register = pick('.register-book')
-  if (register) {
-    /* 沿用 script-2.js「650 + i×900ms」的逐条落笔节奏，略收紧以免空白栏等太久。 */
-    const timeline = gsap.timeline({
-      scrollTrigger: { trigger: register, start: 'top 78%', once: true },
-    })
-    timeline.from(root.querySelectorAll('.rb-row'), {
-      y: 12,
-      autoAlpha: 0,
-      duration: 0.45,
-      stagger: 0.65,
-      ease: 'power2.out',
-    }, 0.45)
-    timeline.add(() => {
-      blankReady.value = true
-    }, 3.1)
-  }
-
-  return undefined
-})
 </script>
 
 <template>
@@ -140,6 +68,7 @@ useActReveal(rootRef, ({ gsap }) => {
     ref="rootRef"
     class="chapter ending-section"
     aria-label="结案陈词"
+    data-chapter="ending"
   >
     <div class="ending">
       <div class="verdict">
@@ -158,10 +87,12 @@ useActReveal(rootRef, ({ gsap }) => {
     </div>
 
     <div class="case-close">
-      <Stamp
+      <Stamp3D
         class="case-close__stamp"
-        tone="alert"
-        rotate
+        tone="ink"
+        size="lg"
+        :angle="-2.5"
+        :text="VERDICT.caseClose"
         :label="VERDICT.caseClose"
       />
     </div>
@@ -195,9 +126,15 @@ useActReveal(rootRef, ({ gsap }) => {
       >
         {{ sealed ? ARCHIVE.buttonDone : ARCHIVE.button }}
       </button>
-      <div class="sb-stamp" :class="{ 'is-shown': sealed }" aria-hidden="true">
-        <span>{{ ARCHIVE.stamp }}</span>
-      </div>
+      <Stamp3D
+        class="sb-stamp"
+        :class="{ 'is-shown': sealed }"
+        tone="wax"
+        size="sm"
+        :angle="12"
+        :stamped="sealed && !isReducedMotion"
+        :text="ARCHIVE.stamp"
+      />
       <div v-if="sealed" class="sb-end">
         <p class="sb-verdict">
           <template v-for="(part, index) in archiveVerdictParts" :key="`sb-verdict-${index}`">
@@ -225,9 +162,7 @@ useActReveal(rootRef, ({ gsap }) => {
         <button
           type="button"
           class="rb-blank"
-          :class="{ 'is-shown': blankReady || isReducedMotion }"
           :disabled="closed"
-          :tabindex="blankReady || isReducedMotion ? undefined : -1"
           @click="closeRegister"
         >
           <span class="rb-b-date">{{ blankDate }}</span>
@@ -253,6 +188,12 @@ useActReveal(rootRef, ({ gsap }) => {
   --doc-red-bright: #b3201f;
 }
 
+/* 幕式舞台：压缩章节上下留白，让结案纸页更快进入视野（静态阅读保留原节奏） */
+html[data-scene-mode="1"] .ending-section {
+  padding-top: clamp(2.5rem, 6.5vh, 4rem);
+  padding-bottom: clamp(2.75rem, 7vh, 4.5rem);
+}
+
 .ending {
   width: min(100%, var(--content-max));
   margin-inline: auto;
@@ -275,6 +216,8 @@ useActReveal(rootRef, ({ gsap }) => {
     radial-gradient(ellipse at 86% 92%, rgba(158, 27, 30, 0.09), transparent 52%),
     linear-gradient(165deg, var(--doc-bg), var(--doc-bg-2));
   box-shadow:
+    0 2px 0 rgba(255, 249, 231, 0.5),
+    0 4px 0 rgba(120, 94, 54, 0.16),
     0 24px 60px -34px rgba(74, 54, 30, 0.5),
     inset 0 0 60px rgba(140, 107, 47, 0.07);
 }
@@ -333,12 +276,14 @@ useActReveal(rootRef, ({ gsap }) => {
   right: clamp(1rem, 3vw, 2.4rem);
   bottom: clamp(1.2rem, 2.6vw, 2.1rem);
   padding: 0.75rem 0.42rem;
-  border-radius: 3px;
+  border: 1px solid color-mix(in srgb, var(--doc-red) 58%, transparent);
+  border-radius: var(--radius-sm);
   color: #f7ede0;
   background: linear-gradient(160deg, #d4462f, var(--alert));
   box-shadow:
     0 8px 22px rgba(158, 27, 30, 0.32),
-    inset 0 0 0 1.5px rgba(255, 240, 220, 0.35);
+    inset 0 1px 0 rgba(255, 240, 220, 0.34),
+    inset 0 -3px 8px rgba(90, 12, 8, 0.36);
   font-family: var(--font-kai);
   font-size: clamp(0.78rem, 0.9vw, 1rem);
   font-weight: 900;
@@ -372,9 +317,10 @@ useActReveal(rootRef, ({ gsap }) => {
   text-align: center;
 }
 
-.case-close :deep(.ui-stamp) {
+.case-close :deep(.stamp-3d) {
   padding: 0.6rem 1.3rem;
   color: color-mix(in srgb, var(--alert) 84%, var(--ink));
+  background: color-mix(in srgb, var(--doc-bg) 46%, transparent);
   font-size: clamp(0.75rem, 0.9vw, 0.98rem);
   letter-spacing: 0.2em;
 }
@@ -389,7 +335,10 @@ useActReveal(rootRef, ({ gsap }) => {
   border: 1px solid var(--doc-line);
   color: var(--doc-ink);
   background: linear-gradient(170deg, var(--doc-bg), var(--doc-bg-2));
-  box-shadow: 0 20px 46px -30px rgba(74, 54, 30, 0.42);
+  box-shadow:
+    0 2px 0 rgba(255, 249, 231, 0.46),
+    0 4px 0 rgba(120, 94, 54, 0.14),
+    0 20px 46px -30px rgba(74, 54, 30, 0.42);
   /* 未盖章时印章会以 2.2 倍缩放待机，避免它在移动端撑出横向滚动。 */
   overflow-x: clip;
 }
@@ -446,6 +395,7 @@ useActReveal(rootRef, ({ gsap }) => {
 .sb-gen {
   padding: 0.8rem 1rem;
   border: 1px dashed rgba(140, 107, 47, 0.5);
+  border-radius: var(--radius-sm);
   background: rgba(255, 251, 240, 0.55);
 }
 
@@ -528,34 +478,20 @@ useActReveal(rootRef, ({ gsap }) => {
   cursor: default;
 }
 
+/* 火漆章：材质 / 压痕 / 回弹由 3d.css 的 .wax-seal 提供，这里只管位置和显影 */
 .sb-stamp {
   position: absolute;
   top: 1.5rem;
   right: 1.5rem;
-  display: grid;
-  width: clamp(78px, 9vw, 112px);
-  aspect-ratio: 1;
-  place-items: center;
-  border: 3px double rgba(158, 27, 30, 0.85);
-  border-radius: 50%;
-  color: var(--doc-red);
-  font-family: var(--font-kai);
-  font-size: clamp(0.75rem, 1.1vw, 1.15rem);
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  line-height: 1.4;
-  text-align: center;
+  --seal-size: clamp(88px, 9.5vw, 118px);
   opacity: 0;
   pointer-events: none;
-  transform: rotate(14deg) scale(2.2);
-  transition:
-    opacity 0.3s ease,
-    transform 0.45s cubic-bezier(0.2, 1.5, 0.4, 1);
+  filter: drop-shadow(0 10px 16px rgba(74, 54, 30, 0.26));
+  transition: opacity 0.3s ease;
 }
 
 .sb-stamp.is-shown {
-  opacity: 0.9;
-  transform: rotate(14deg) scale(1);
+  opacity: 0.94;
 }
 
 .sb-end {
@@ -606,7 +542,10 @@ useActReveal(rootRef, ({ gsap }) => {
   border: 1px solid var(--doc-line);
   color: var(--doc-ink);
   background: #f4e9cf;
-  box-shadow: 0 14px 34px -28px rgba(74, 54, 30, 0.45);
+  box-shadow:
+    0 2px 0 rgba(255, 249, 231, 0.42),
+    0 4px 0 rgba(120, 94, 54, 0.12),
+    0 14px 34px -28px rgba(74, 54, 30, 0.45);
 }
 
 .rb-head {
@@ -643,7 +582,12 @@ useActReveal(rootRef, ({ gsap }) => {
 .rb-sheet {
   padding: 0.4rem 0;
   border: 1px solid rgba(140, 107, 47, 0.35);
-  background: repeating-linear-gradient(#fbf4e2 0 37px, #efe3c6 37px 38px);
+  border-radius: var(--radius-sm);
+  /* 旧纸页横线：跟随两套主题的书页色，不再使用近白米色 */
+  background: repeating-linear-gradient(
+    var(--book-page) 0 37px,
+    color-mix(in srgb, var(--book-page) 76%, var(--book-page-2) 24%) 37px 38px
+  );
 }
 
 .rb-row {
@@ -678,12 +622,8 @@ useActReveal(rootRef, ({ gsap }) => {
   font-family: var(--font-serif);
   font-size: 0.88rem;
   text-align: left;
-  opacity: 0;
-  transition: opacity 0.6s ease, background-color var(--duration-fast) var(--ease-out);
-}
-
-.rb-blank.is-shown {
   opacity: 1;
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 
 .rb-blank:hover {

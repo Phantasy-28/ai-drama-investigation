@@ -217,7 +217,9 @@ onBeforeUnmount(() => {
   min-width: 0;
   max-width: 60rem;
   margin: clamp(1rem, 2vw, 1.4rem) auto 0;
+  overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--gold) 38%, var(--line));
+  border-radius: var(--radius-card);
   background: var(--paper-2);
   box-shadow: var(--shadow-1);
   scroll-margin-top: clamp(5rem, 12vh, 7rem);
@@ -333,6 +335,7 @@ onBeforeUnmount(() => {
   z-index: 5;
   padding: 0.3rem 0.6rem;
   border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  border-radius: var(--radius-button);
   background: rgba(5, 12, 10, 0.82);
   color: var(--gold);
   font-family: var(--font-mono);
