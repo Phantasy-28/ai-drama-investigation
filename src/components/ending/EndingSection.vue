@@ -317,10 +317,17 @@ html[data-scene-mode="1"] .ending-section {
   text-align: center;
 }
 
+/*
+ * 暗房/旧纸两套主题下都保证清晰：
+ * 文字用 --alert-text（暗房亮珊瑚 / 旧纸深酒红），底色改成不透明的 --paper；
+ * 再补一圈细金边，把印章从背景里托起来。
+ */
 .case-close :deep(.stamp-3d) {
   padding: 0.6rem 1.3rem;
-  color: color-mix(in srgb, var(--alert) 84%, var(--ink));
-  background: color-mix(in srgb, var(--doc-bg) 46%, transparent);
+  color: var(--alert-text);
+  background: var(--paper);
+  outline: 1px solid color-mix(in srgb, var(--gold) 75%, transparent);
+  outline-offset: 2px;
   font-size: clamp(0.75rem, 0.9vw, 0.98rem);
   letter-spacing: 0.2em;
 }

@@ -33,7 +33,8 @@ export const FACE_COPY = {
   tagInitial: '素颜底模 · 尚未定妆',
   tagRoleTemplate: '{drama} · {role}',
   tagCleanTemplate: '{drama} · 卸妆后：仍是这张脸',
-  verdictInitial: '等待点击 ▸ 先记住这张素颜脸，再看它被 9 部剧轮流「借用」。',
+  verdictInitial:
+    '请依次点击以上九个选项\n▸ 先记住这张素颜脸，再看它被 9 部剧轮流「借用」。',
   verdictProgressTemplate: '已比对 {n} / 9 部 —— {tail}',
   verdictTailEarly: '记住这张脸，接着点下一部。',
   verdictTailThree: '妆造换了一套又一套，底下的脸始终没动。',

@@ -304,6 +304,13 @@ html.has-custom-cursor :is(input[type="checkbox"], input[type="radio"], input[ty
   cursor: pointer;
 }
 
+/* 左侧导航项组件内自带 cursor:pointer（scoped 后更高特异性），
+   会盖住自定义光标；这里提高特异性把系统指针压回 none。 */
+html.has-custom-cursor .scene-nav,
+html.has-custom-cursor .scene-nav * {
+  cursor: none !important;
+}
+
 .cursor-layer {
   position: fixed;
   inset: 0;

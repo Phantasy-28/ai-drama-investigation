@@ -527,9 +527,20 @@ html[data-scene-mode="1"] .vulgar {
 .vulgar-calligraphy :deep(p) {
   color: color-mix(in srgb, var(--alert) 88%, var(--ink));
   font-family: var(--font-kai);
-  font-size: clamp(1.15rem, 0.97rem + 1.15vw, 1.9rem);
+  /*
+   * 数据里这句用 <br> 断成两截：1440 约 19.5–20px；390 卡内可用宽约 300px。
+   * 字号压到 0.82rem 起，并让窄屏收紧字距（见下方 ≤440px 覆盖），两截各占一行。
+   */
+  font-size: clamp(0.82rem, 0.45rem + 1.4vw, 1.25rem);
   letter-spacing: 0.13em;
-  line-height: 1.95;
+  line-height: 1.7;
+}
+
+/* 390 档：第二截 22 字 × (0.82rem + 0.13em) 会超过 300px，收到 0.02em。 */
+@media (max-width: 440px) {
+  .vulgar-calligraphy :deep(p) {
+    letter-spacing: 0.02em;
+  }
 }
 
 /* ============================================================

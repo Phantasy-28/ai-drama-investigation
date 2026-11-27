@@ -18,7 +18,7 @@ import { useSceneNav } from '@/composables/useSceneNav.js'
  * 不做案外创作，也不新增判词。
  *
  * 完成路径（只此一条）：
- *   收槌 → 判决书打字 → 收槌段与“回到卷宗 →”出现 → 访问者点击
+ *   收槌 → 判决书打字 → 收槌段与“进入 01 侵权 →”出现 → 访问者点击
  *   → pinAndGo('intake', 'homogeneous')。
  * 提前 Esc / ✕ 只关 overlay，不钉证据、不推进；没有自动 close，
  * 也没有自动替访问者切幕。
@@ -179,7 +179,7 @@ function closeCourt() {
 }
 
 /**
- * 收槌完成：由访问者点击“回到卷宗 →”触发。
+ * 收槌完成：由访问者点击“进入 01 侵权 →”触发。
  * finishing / transitioning 双保险，转场中连点不会重复 pin 或重复切幕。
  */
 function finishCourt() {
@@ -232,7 +232,7 @@ function scrollEndIntoView() {
 
 /**
  * 判决书打完后再露出收槌段，不自动切幕、不自动完成；
- * 最后一步必须由访问者点“回到卷宗 →”。
+ * 最后一步必须由访问者点“进入 01 侵权 →”。
  */
 function revealEnd() {
   if (finishing.value || !isOpen.value) return
@@ -267,10 +267,10 @@ function strikeGavel() {
   verdictPaperLines.value.forEach((_, index) => {
     schedule(() => {
       verdictLines.value = index + 1
-    }, 900 + index * 620)
+    }, 700 + index * 300)
   })
 
-  schedule(revealEnd, 900 + verdictPaperLines.value.length * 620 + 2600)
+  schedule(revealEnd, 700 + verdictPaperLines.value.length * 300 + 700)
 }
 
 watch(evidenceReady, (ready) => {
@@ -303,7 +303,6 @@ onBeforeUnmount(() => {
       <button type="button" class="judge-entry__btn" @click="openCourt">
         {{ JUDGE_ENTRY.button }}
       </button>
-      <p class="judge-entry__note">{{ JUDGE_ENTRY.note }}</p>
     </div>
 
     <Teleport to="body">
@@ -679,14 +678,6 @@ onBeforeUnmount(() => {
   background: color-mix(in srgb, var(--string) 84%, #000);
   box-shadow: 0 18px 34px -18px var(--shadow-color);
   transform: translateY(-2px);
-}
-
-.judge-entry__note {
-  margin-top: var(--space-3);
-  color: var(--ink-dim);
-  font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  line-height: 1.7;
 }
 
 /* ============================================================

@@ -231,7 +231,7 @@ function toggleCard(card) {
 .flip-card__front-no {
   color: var(--ink);
   font-family: var(--font-serif);
-  font-size: clamp(0.98rem, 0.7vw + 0.84rem, 1.18rem);
+  font-size: clamp(1.15rem, 0.55vw + 1rem, 1.3rem);
   letter-spacing: 0.1em;
   line-height: 1.5;
   text-align: center;
@@ -268,7 +268,7 @@ function toggleCard(card) {
 .flip-card__k {
   color: color-mix(in srgb, var(--gold) 76%, var(--ink));
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.78rem;
   letter-spacing: 0.2em;
   line-height: 1.5;
 }
@@ -278,7 +278,7 @@ function toggleCard(card) {
   border-bottom: 1px solid var(--line);
   color: var(--ink);
   font-family: var(--font-serif);
-  font-size: clamp(1.02rem, 0.75vw + 0.82rem, 1.3rem);
+  font-size: clamp(1.12rem, 0.75vw + 0.92rem, 1.42rem);
   font-weight: 600;
   letter-spacing: 0.015em;
   line-height: 1.5;
@@ -290,7 +290,7 @@ function toggleCard(card) {
   display: block;
   padding-right: 2.6rem;
   color: var(--ink-dim);
-  font-size: 0.8rem;
+  font-size: 0.9rem;
   letter-spacing: 0.01em;
   line-height: 1.8;
   overflow-wrap: anywhere;

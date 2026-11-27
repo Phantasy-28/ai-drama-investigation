@@ -461,8 +461,9 @@ onBeforeUnmount(() => {
 }
 
 .book3d__line--lead {
+  /* 四字同字号：不再单独放大“法”字，字号完全沿用 .book3d__line；
+     颜色/字重/竖排保持不变。 */
   color: color-mix(in srgb, var(--book-gold) 92%, #fff 8%);
-  font-size: clamp(1.18rem, 2.2vw, 1.62rem);
   letter-spacing: 0.2em;
   text-shadow:
     0 1px 0 rgba(0, 0, 0, 0.58),

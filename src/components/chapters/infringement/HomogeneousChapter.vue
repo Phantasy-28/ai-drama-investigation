@@ -21,6 +21,7 @@ import WashTest from './WashTest.vue'
 import { CALLIGRAPHY, CARDS, FLOW, META } from '@/data/chapters/infringement.js'
 import { media } from '@/assets/media.js'
 import { isReducedMotion } from '@/composables/useReducedMotion.js'
+import { useSceneNav } from '@/composables/useSceneNav.js'
 import { completeCard, state } from '@/stores/progress.js'
 
 /**
@@ -28,8 +29,8 @@ import { completeCard, state } from '@/stores/progress.js'
  * ------------------------------------------------------------
  * hub（新 H2 + 原 H2 副标题 + 三张并列封面卡）+ 三张子幕。
  * - 三卡全部自由点击：不锁顺序、不灰封、不抖动，overlay 可随时关闭；
- * - 子幕完成只标记“已归档”，不自动关闭；face/voice 由按钮回三选一，
- *   wash 由“前往低俗化”显式推进到 vulgar；
+ * - 子幕完成只标记“已归档”，不自动关闭；三卡未全部完成时按钮统一为
+ *   “返回到上一幕”，全部完成后才由子幕 / hub 显式推进到 vulgar；
  * - 移动端横滑 scroll-snap 保留；reduced / static 仍按文档流展开全部内容。
  */
 
@@ -43,6 +44,8 @@ const trackRef = ref(null)
 
 const staticLike = computed(() => isReducedMotion.value)
 
+const { goToNext } = useSceneNav()
+
 const activeCard = ref(null)
 const activeIndex = ref(0)
 
@@ -55,6 +58,11 @@ const doneCards = computed(() => ({
   voice: state.cards.voice === true || sessionReviewed.voice,
   wash: state.cards.wash === true || sessionReviewed.wash,
 }))
+
+/** 三卡全部完成前不提供“前往低俗化”，只允许关闭子幕回 hub。 */
+const allDone = computed(
+  () => doneCards.value.face && doneCards.value.voice && doneCards.value.wash,
+)
 
 let lastTrigger = null
 let focusFrame = 0
@@ -160,6 +168,11 @@ function openOverlay(id, trigger) {
   if (staticLike.value) return
   lastTrigger = trigger instanceof HTMLElement ? trigger : null
   activeCard.value = id
+}
+
+/** hub 书法句下方的显式推进；只在三卡全部完成后渲染。 */
+function goVulgar() {
+  goToNext('vulgar')
 }
 
 /* ------------------------------------------------------------------ */
@@ -352,6 +365,13 @@ onBeforeUnmount(() => {
           <!-- eslint-disable-next-line vue/no-v-html -->
           <p v-html="safeCalligraphy"></p>
         </div>
+
+        <div v-if="allDone" class="hub-next">
+          <button type="button" class="hub-next__btn" @click="goVulgar">
+            <span class="hub-next__label">前往低俗化章节</span>
+            <span class="hub-next__arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
       </div>
 
       <div v-if="staticLike" class="hub-expanded">
@@ -391,6 +411,7 @@ onBeforeUnmount(() => {
       v-if="activeCard && !staticLike"
       :card="activeCard"
       :done="Boolean(doneCards[activeCard])"
+      :all-done="allDone"
       @complete="handleOverlayComplete"
       @close="handleOverlayClose"
     />
@@ -755,6 +776,73 @@ onBeforeUnmount(() => {
 }
 
 /* ============================================================
+   书法句后的章节推进（三卡全部完成后出现）
+   ============================================================ */
+
+.hub-next {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  margin-top: clamp(1.1rem, 2.8vh, 1.75rem);
+  padding-inline: clamp(1.5rem, 8vw, 6rem);
+}
+
+.hub-next__btn {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 1.15rem 0.6rem 1.3rem;
+  border: var(--border-width) solid color-mix(in srgb, var(--gold) 46%, var(--line));
+  border-radius: var(--radius-button);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--paper-2) 80%, transparent), transparent),
+    color-mix(in srgb, var(--paper) 58%, transparent);
+  color: var(--alert-text);
+  font-family: var(--font-kai);
+  font-size: clamp(1rem, 0.92rem + 0.3vw, 1.16rem);
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+  cursor: pointer;
+  box-shadow: 0 12px 26px -22px var(--shadow-color);
+  transition:
+    border-color 0.3s var(--ease-out),
+    transform 0.3s var(--ease-out),
+    box-shadow 0.3s var(--ease-out);
+}
+
+.hub-next__btn::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 0.4rem;
+  height: 0.4rem;
+  background: currentColor;
+  opacity: 0.72;
+  transform: rotate(45deg);
+}
+
+.hub-next__btn:hover,
+.hub-next__btn:focus-visible {
+  border-color: var(--alert);
+  box-shadow: var(--shadow-1);
+  transform: translateY(-2px);
+}
+
+.hub-next__arrow {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  letter-spacing: 0;
+  opacity: 0.72;
+  transition: transform 0.3s var(--ease-out);
+}
+
+.hub-next__btn:hover .hub-next__arrow,
+.hub-next__btn:focus-visible .hub-next__arrow {
+  transform: translateX(3px);
+}
+
+/* ============================================================
    静态 / reduced：三卡内容按文档流展开
    ============================================================ */
 
@@ -904,6 +992,11 @@ html[data-scene-mode="1"] .hub-stage::before {
   .hub-calligraphy {
     margin-top: var(--space-6);
     padding-inline: var(--space-6);
+  }
+
+  .hub-next {
+    margin-top: var(--space-5);
+    padding-inline: var(--space-5);
   }
 }
 

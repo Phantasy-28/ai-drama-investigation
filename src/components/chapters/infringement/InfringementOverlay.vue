@@ -19,8 +19,9 @@ import { useFocusTrap } from '@/composables/useFocusTrap.js'
  * - 打开：锁 body 滚动 + 焦点陷阱；Esc / ✕ 提前退出不标记完成、不推进；
  * - 子组件 emit complete → 只标记完成并展开底部“证据托盘”，保持打开，
  *   总结 / 结果 / note 仍可完整读完；
- * - face / voice 由“返回三选一”显式关闭回 hub；wash 由“前往低俗化”
- *   显式调用 useSceneNav().goToNext('vulgar')，不再有 1.2s / 300ms 自动 close。
+ * - 三卡未全部完成时，任何一张的完成按钮都是“返回到上一幕”，只关闭子幕回 hub；
+ *   三卡全部完成后才变为“前往低俗化”，显式调用 useSceneNav().goToNext('vulgar')，
+ *   不再有 1.2s / 300ms 自动 close。
  */
 
 const props = defineProps({
@@ -31,6 +32,11 @@ const props = defineProps({
   },
   /** 父级记录的“已归档”状态；重新打开已完成的卡时直接展示完成托盘。 */
   done: {
+    type: Boolean,
+    default: false,
+  },
+  /** 三张卡是否全部完成；决定完成按钮是“前往低俗化”还是“返回到上一幕”。 */
+  allDone: {
     type: Boolean,
     default: false,
   },
@@ -52,7 +58,7 @@ const titleId = computed(
   () => `infringement-overlay-title-${props.card || 'none'}`,
 )
 const doneLabel = computed(() =>
-  cardMeta.value?.id === 'wash' ? '前往低俗化' : '返回三选一',
+  props.allDone ? '前往低俗化' : '返回到上一幕',
 )
 const doneAnnouncement = computed(() =>
   cardMeta.value ? `${cardMeta.value.state.done}，${doneLabel.value}` : '',
@@ -81,7 +87,8 @@ function handleComplete() {
 
 function handleDoneAction() {
   if (!cardMeta.value) return
-  if (cardMeta.value.id === 'wash') {
+  // 三卡全部完成才推进到低俗化；否则只关闭子幕，回到三选一 hub。
+  if (props.allDone) {
     // 显式推进；scene store 的转场守卫若暂时拒绝（正在换幕），
     // 保持子幕打开，访问者可以再点一次，避免“点了没反应又关掉”。
     if (!goToNext('vulgar')) return

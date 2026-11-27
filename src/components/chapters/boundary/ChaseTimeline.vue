@@ -1,12 +1,5 @@
 <script setup>
-import {
-  computed,
-  nextTick,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  watch,
-} from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import BoundaryEvidence from './BoundaryEvidence.vue'
 import { sanitizeRich } from './richText.js'
 import { CHASE } from '@/data/timeline.js'
@@ -15,16 +8,16 @@ import { useReducedMotion } from '@/composables/useReducedMotion.js'
 /**
  * 证物 5-1 · 规则追赶图（CHASE）
  *
- * 几何：SVG viewBox 900 × 375；X0/X1 固定，事件 x = X0 + p × (X1 - X0)。
- * 两条水平轨道：红线 = 技术 / 乱象，墨线 = 规则 / 治理。
- * 红线随 range 0–100 推进；墨线从 28% 起追赶（对应 2024.6 第一条规则线），
- * 墨线进度 = (p - .28) / .72，规则事件按 ev.p 落在同一 x 比例上。
- * 文案、年份、事件、旁白全部来自 CHASE，不在组件里改写。
+ * 还原 3.0 HTML「规则一直在追赶」的折线 / 台阶图：
+ * - SVG viewBox 900 × 375；X0 = 70，X1 = 860，Y0 = 310，Y1 = 62；
+ * - 红色技术曲线 = 原始两段 cubic；墨色规则线 = 原始 steps 台阶；
+ * - 事件点按 CHASE.events 的 p 落在 path.getPointAtLength 上，
+ *   dy / anchor 决定圆点旁文字的位置，与原文一致；
+ * - 年份、事件、图例、旁白、按钮文案全部来自 CHASE，不在组件里改写。
  *
- * 动效：只做入场 stagger（幕式舞台由 SceneStage 负责），本章无 pin、无 scrub。
- * 自动推演 timer / 标签测量 rAF 均在卸载时清理；reduced / static 初始化 100%。
+ * 自动推演：挂载约 500ms 后开始，90ms / 步；拖 range 或按暂停即由用户接管。
+ * reduced / static 初始化 100%，不自动播放；timer 与测量 rAF 在卸载时清理。
  */
-
 const props = defineProps({
   chase: {
     type: Object,
@@ -36,26 +29,70 @@ const data = computed(() => props.chase || CHASE)
 const { isReducedMotion } = useReducedMotion()
 
 /* ------------------------------------------------------------------ */
-/* 几何                                                               */
+/* 几何：与 3.0 HTML 的 xOf / techPath / rulePath 完全对应            */
 /* ------------------------------------------------------------------ */
 
-const X0 = 108
-const X1 = 846
-const TRACK_WIDTH = X1 - X0
-const TRACK_T = 170
-const TRACK_R = 276
-const AXIS_Y = 324
-const LABEL_ROW_GAP = 14
-const LABEL_PAD = 6
+const X0 = 70
+const X1 = 860
+const Y0 = 310
+const Y1 = 62
+const YEAR_START = 2023
+const YEAR_SPAN = 3
 
-const svgRef = ref(null)
+const STEP_MS = 90
+const AUTO_DELAY = 500
+
+const RULE_STEPS = [
+  [2024.45, Y0 - 70],
+  [2026.0, Y0 - 110],
+  [2026.4, Y0 - 150],
+  [2026.66, Y0 - 190],
+]
+
+function xOf(year, frac = 0) {
+  return X0 + ((year - YEAR_START + frac) / YEAR_SPAN) * (X1 - X0)
+}
+
+function round2(value) {
+  return Math.round(value * 100) / 100
+}
+
+const techPath = computed(() => {
+  const startY = Y0
+  return [
+    `M ${round2(xOf(2023))} ${startY}`,
+    `C ${round2(xOf(2024))} ${Y0 - 40}, ${round2(xOf(2024, 0.6))} ${Y0 - 70}, ${round2(xOf(2025))} ${Y0 - 160}`,
+    `C ${round2(xOf(2025, 0.6))} ${Y0 - 230}, ${round2(xOf(2026))} ${Y0 - 250}, ${round2(xOf(2026))} ${Y1 + 10}`,
+  ].join(' ')
+})
+
+const rulePath = computed(() => {
+  let d = `M ${round2(xOf(2023))} ${Y0} L ${round2(xOf(2024.45))} ${Y0}`
+  RULE_STEPS.forEach((step, index) => {
+    const prevY = index === 0 ? Y0 : RULE_STEPS[index - 1][1]
+    d += ` L ${round2(xOf(step[0]))} ${prevY} L ${round2(xOf(step[0]))} ${step[1]}`
+  })
+  const last = RULE_STEPS[RULE_STEPS.length - 1]
+  d += ` L ${round2(xOf(2026.99))} ${last[1]}`
+  return d
+})
+
+/* ------------------------------------------------------------------ */
+/* 状态                                                               */
+/* ------------------------------------------------------------------ */
+
+const techPathEl = ref(null)
+const rulePathEl = ref(null)
+
 const pct = ref(isReducedMotion.value ? 100 : 0)
 const playing = ref(false)
-const labelLayout = ref({})
-const labelsReady = ref(false)
+const techLength = ref(0)
+const ruleLength = ref(0)
+const eventPoints = ref([])
 
 let ticker = 0
-let layoutFrame = 0
+let autoTimer = 0
+let measureFrame = 0
 let disposed = false
 
 const progress = computed(() => Math.min(1, Math.max(0, pct.value / 100)))
@@ -67,51 +104,48 @@ const events = computed(() =>
   (data.value.events || []).map((event, index) => ({
     ...event,
     index,
-    x: X0 + event.p * TRACK_WIDTH,
-    trackY: event.line === 't' ? TRACK_T : TRACK_R,
+    // 规则事件沿墨线出现，阈值与 3.0 HTML 的 data-p 一致
+    threshold: event.line === 'r' ? 0.28 + event.p * 0.72 : event.p,
   })),
 )
 
-const yearPoints = computed(() => {
-  const years = data.value.years || []
-  if (years.length <= 1) return []
-  return years.map((year, index) => ({
-    year,
-    x: X0 + (index / (years.length - 1)) * TRACK_WIDTH,
-  }))
+const renderedEvents = computed(() => {
+  const points = eventPoints.value
+  if (points.length !== events.value.length) return []
+  return events.value
+    .map((event, index) => ({ ...event, point: points[index] }))
+    .filter((event) => event.point)
 })
 
-const rulerTicks = computed(() =>
-  Array.from({ length: 13 }, (_, index) => ({
-    key: index,
-    x: X0 + (index / 12) * TRACK_WIDTH,
-    major: index % 4 === 0,
-  })),
-)
+const techDashStyle = computed(() => {
+  if (!techLength.value) return {}
+  return {
+    strokeDasharray: `${techLength.value}`,
+    strokeDashoffset: `${techLength.value * (1 - progress.value)}`,
+  }
+})
+
+const ruleDashStyle = computed(() => {
+  if (!ruleLength.value) return {}
+  return {
+    strokeDasharray: `${ruleLength.value}`,
+    strokeDashoffset: `${ruleLength.value * (1 - ruleProgress.value)}`,
+  }
+})
 
 const svgTitleId = computed(() => `${data.value.anchor || 'ev5'}-svg-title`)
 
-/* ------------------------------------------------------------------ */
-/* 进度 / 事件显隐 / 旁白                                             */
-/* ------------------------------------------------------------------ */
-
 function isEventVisible(event) {
-  const lineProgress = event.line === 't' ? progress.value : ruleProgress.value
-  return lineProgress + 1e-6 >= event.p
+  return progress.value + 1e-6 >= event.threshold
 }
 
-const techDashStyle = computed(() => ({
-  '--track-length': `${TRACK_WIDTH}`,
-  '--track-offset': `${TRACK_WIDTH * (1 - progress.value)}`,
-}))
+function labelDy(event) {
+  return typeof event.dy === 'number' && event.dy !== 0 ? event.dy : -13
+}
 
-const ruleDashStyle = computed(() => ({
-  '--track-length': `${TRACK_WIDTH}`,
-  '--track-offset': `${TRACK_WIDTH * (1 - ruleProgress.value)}`,
-}))
-
-const techTipX = computed(() => X0 + progress.value * TRACK_WIDTH)
-const ruleTipX = computed(() => X0 + ruleProgress.value * TRACK_WIDTH)
+/* ------------------------------------------------------------------ */
+/* 旁白 / 按钮文案                                                     */
+/* ------------------------------------------------------------------ */
 
 const currentNote = computed(() => {
   const notes = data.value.notes || []
@@ -136,8 +170,61 @@ const playLabel = computed(() => {
 })
 
 /* ------------------------------------------------------------------ */
-/* 自动推演                                                           */
+/* 路径测量：事件点必须落在真实 path 上                                 */
 /* ------------------------------------------------------------------ */
+
+function measurePaths() {
+  const tech = techPathEl.value
+  const rule = rulePathEl.value
+  if (!tech || !rule) return false
+  if (
+    typeof tech.getTotalLength !== 'function' ||
+    typeof rule.getTotalLength !== 'function'
+  ) {
+    return false
+  }
+
+  try {
+    const techTotal = tech.getTotalLength()
+    const ruleTotal = rule.getTotalLength()
+    if (
+      !Number.isFinite(techTotal) ||
+      techTotal <= 0 ||
+      !Number.isFinite(ruleTotal) ||
+      ruleTotal <= 0
+    ) {
+      return false
+    }
+
+    const points = events.value.map((event) => {
+      const node = event.line === 'r' ? rule : tech
+      const total = event.line === 'r' ? ruleTotal : techTotal
+      const at = Math.min(1, Math.max(0, event.p)) * total
+      const point = node.getPointAtLength(at)
+      return { x: point.x, y: point.y }
+    })
+
+    techLength.value = techTotal
+    ruleLength.value = ruleTotal
+    eventPoints.value = points
+    return true
+  } catch (error) {
+    // 无布局环境（如预渲染）下 getTotalLength 不可用：保留轴线与年份，
+    // 不阻断页面渲染。
+    return false
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 自动推演 / 手工接管                                                 */
+/* ------------------------------------------------------------------ */
+
+function clearAutoTimer() {
+  if (autoTimer) {
+    window.clearTimeout(autoTimer)
+    autoTimer = 0
+  }
+}
 
 function stopTicker() {
   if (ticker) {
@@ -147,189 +234,79 @@ function stopTicker() {
   playing.value = false
 }
 
+function startTicker() {
+  if (disposed || isReducedMotion.value || ticker) return
+  if (pct.value >= 100) pct.value = 0
+  playing.value = true
+  ticker = window.setInterval(tick, STEP_MS)
+}
+
 function tick() {
   pct.value = Math.min(100, pct.value + 1)
   if (pct.value >= 100) stopTicker()
 }
 
+function scheduleAutoPlay() {
+  clearAutoTimer()
+  if (isReducedMotion.value) {
+    pct.value = 100
+    return
+  }
+  autoTimer = window.setTimeout(() => {
+    autoTimer = 0
+    if (disposed || isReducedMotion.value) return
+    startTicker()
+  }, AUTO_DELAY)
+}
+
 function togglePlay() {
   if (isReducedMotion.value) return
-
+  clearAutoTimer()
   if (playing.value) {
     stopTicker()
     return
   }
-
-  if (pct.value >= 100) pct.value = 0
-
-  playing.value = true
-  ticker = window.setInterval(tick, 90)
+  startTicker()
 }
 
 function onRangeInput(event) {
   const next = Number(event.target.value)
   pct.value = Number.isFinite(next) ? Math.min(100, Math.max(0, next)) : 0
+  // 拖动即视为用户接管，停下自动推演，避免下一秒游标从指下滑走。
+  clearAutoTimer()
+  stopTicker()
 }
 
 watch(isReducedMotion, (reduced) => {
   if (!reduced) return
+  clearAutoTimer()
   stopTicker()
   pct.value = 100
 })
 
 /* ------------------------------------------------------------------ */
-/* 事件标签避让：按实际 bbox 分行，保证 9 个标签不重叠                */
+/* 生命周期                                                           */
 /* ------------------------------------------------------------------ */
 
-function preferredSide(event) {
-  const dy = typeof event.dy === 'number' ? event.dy : -13
-  return dy < 0 ? 'above' : 'below'
-}
-
-function labelYFor(event, side, row) {
-  if (side === 'above') {
-    const base =
-      typeof event.dy === 'number' && event.dy < 0 ? event.dy : -13
-    return event.trackY + base - row * LABEL_ROW_GAP
-  }
-  const base = typeof event.dy === 'number' && event.dy > 0 ? event.dy : 22
-  return event.trackY + base + row * LABEL_ROW_GAP
-}
-
-function initialLabelY(event) {
-  return labelYFor(event, preferredSide(event), 0)
-}
-
-function eventLabelY(event) {
-  const layout = labelLayout.value[event.index]
-  return layout ? layout.y : initialLabelY(event)
-}
-
-function estimateWidth(text) {
-  let width = 0
-  for (const char of String(text)) {
-    if (/[\u3000-\u9fff\uff00-\uffef]/.test(char)) width += 11.2
-    else if (char === ' ') width += 3.1
-    else width += 6
-  }
-  return width
-}
-
-function labelInterval(event, width) {
-  if (event.anchor === 'end') return [event.x - width, event.x]
-  if (event.anchor === 'start') return [event.x, event.x + width]
-  return [event.x - width / 2, event.x + width / 2]
-}
-
-async function layoutLabels() {
-  await nextTick()
-  if (disposed || !svgRef.value) return
-
-  try {
-    const nodes = Array.from(
-      svgRef.value.querySelectorAll('text[data-ev-index]'),
-    )
-    const measured = []
-
-    for (const node of nodes) {
-      const index = Number(node.dataset.evIndex)
-      const event = events.value[index]
-      if (!event) continue
-
-      let width = 0
-      try {
-        width = node.getBBox().width
-      } catch (error) {
-        width = 0
-      }
-      if (!Number.isFinite(width) || width <= 0) {
-        width = estimateWidth(event.txt)
-      }
-
-      const [left, right] = labelInterval(event, width)
-      measured.push({
-        event,
-        left,
-        right,
-        preferred: preferredSide(event),
-      })
-    }
-
-    measured.sort((a, b) => a.left - b.left)
-
-    const lanes = new Map()
-    const next = {}
-
-    for (const item of measured) {
-      const primary = item.preferred
-      const secondary = primary === 'above' ? 'below' : 'above'
-      const candidates = []
-      for (let row = 0; row < 3; row += 1) {
-        candidates.push({ side: primary, row })
-        candidates.push({ side: secondary, row })
-      }
-
-      let chosen = null
-      for (const candidate of candidates) {
-        const y = labelYFor(item.event, candidate.side, candidate.row)
-        if (y < 64 || y > AXIS_Y - 18) continue
-
-        const key = `${item.event.line}:${candidate.side}:${candidate.row}`
-        const intervals = lanes.get(key) || []
-        const overlaps = intervals.some(
-          ([left, right]) =>
-            item.left - LABEL_PAD < right && item.right + LABEL_PAD > left,
-        )
-        if (overlaps) continue
-
-        intervals.push([item.left, item.right])
-        lanes.set(key, intervals)
-        chosen = { side: candidate.side, row: candidate.row, y }
-        break
-      }
-
-      if (!chosen) {
-        chosen = {
-          side: primary,
-          row: 0,
-          y: initialLabelY(item.event),
-        }
-      }
-
-      next[item.event.index] = chosen
-    }
-
-    labelLayout.value = next
-  } catch (error) {
-    // 测量失败时保留默认标签位置，至少保证文字可见。
-  } finally {
-    labelsReady.value = true
-  }
-}
-
 onMounted(() => {
-  layoutFrame = window.requestAnimationFrame(() => {
-    layoutFrame = 0
-    layoutLabels()
-  })
-
-  if (typeof document !== 'undefined' && document.fonts?.ready) {
-    document.fonts.ready
-      .then(() => {
-        if (!disposed) layoutLabels()
-      })
-      .catch(() => {
-        /* 字体不可用时保留首轮测量结果 */
-      })
+  measurePaths()
+  // 幕式转场时 SVG 可能刚插入：下一帧再量一次，仍失败则按未测量降级。
+  if (!techLength.value) {
+    measureFrame = window.requestAnimationFrame(() => {
+      measureFrame = 0
+      if (!disposed) measurePaths()
+    })
   }
+  scheduleAutoPlay()
 })
 
 onBeforeUnmount(() => {
   disposed = true
+  clearAutoTimer()
   stopTicker()
-  if (layoutFrame) {
-    window.cancelAnimationFrame(layoutFrame)
-    layoutFrame = 0
+  if (measureFrame) {
+    window.cancelAnimationFrame(measureFrame)
+    measureFrame = 0
   }
 })
 </script>
@@ -350,17 +327,15 @@ onBeforeUnmount(() => {
             :key="item.cls"
             class="chase__legend-item"
           >
+            {{ item.label }}
             <i
               class="chase__swatch"
               :class="`chase__swatch--${item.cls}`"
               aria-hidden="true"
             ></i>
-            {{ item.label }}
           </span>
         </span>
       </div>
-
-      <div class="chase__ruler" aria-hidden="true"></div>
 
       <div
         class="chase__scroll"
@@ -370,9 +345,7 @@ onBeforeUnmount(() => {
       >
         <div class="chase__canvas">
           <svg
-            ref="svgRef"
             class="chase__svg"
-            :class="{ 'is-ready': labelsReady }"
             viewBox="0 0 900 375"
             preserveAspectRatio="xMidYMid meet"
             role="img"
@@ -381,144 +354,62 @@ onBeforeUnmount(() => {
             <title :id="svgTitleId">{{ data.title }}</title>
             <desc>{{ data.leadText }}</desc>
 
-            <!-- 时间轴网格 -->
-            <g class="chase__grid" aria-hidden="true">
+            <g aria-hidden="true">
               <line
-                v-for="point in yearPoints"
-                :key="`grid-${point.year}`"
-                :x1="point.x"
-                :y1="64"
-                :x2="point.x"
-                :y2="AXIS_Y"
-              />
-            </g>
-
-            <!-- 两条水平轨道：底色虚线 + 推进实线 -->
-            <g class="chase__tracks" aria-hidden="true">
-              <line
-                class="chase__track-ghost"
+                class="chase__baseline"
                 :x1="X0"
-                :y1="TRACK_T"
+                :y1="Y0 + 6"
                 :x2="X1"
-                :y2="TRACK_T"
-              />
-              <line
-                class="chase__track-ghost"
-                :x1="X0"
-                :y1="TRACK_R"
-                :x2="X1"
-                :y2="TRACK_R"
+                :y2="Y0 + 6"
               />
 
-              <line
-                class="chase__track chase__track--tech"
-                :x1="X0"
-                :y1="TRACK_T"
-                :x2="X1"
-                :y2="TRACK_T"
+              <text
+                v-for="year in data.years"
+                :key="`year-${year}`"
+                class="chase__year"
+                :x="xOf(year)"
+                :y="Y0 + 26"
+                text-anchor="middle"
+              >
+                {{ year }}
+              </text>
+
+              <path
+                ref="techPathEl"
+                class="chase__line chase__line--tech"
+                :d="techPath"
                 :style="techDashStyle"
               />
-              <line
-                class="chase__track chase__track--rule"
-                :x1="X0"
-                :y1="TRACK_R"
-                :x2="X1"
-                :y2="TRACK_R"
+              <path
+                ref="rulePathEl"
+                class="chase__line chase__line--rule"
+                :d="rulePath"
                 :style="ruleDashStyle"
               />
-
-              <circle
-                class="chase__tip chase__tip--tech"
-                :cx="techTipX"
-                :cy="TRACK_T"
-                r="4"
-              />
-              <circle
-                v-if="ruleProgress > 0.002"
-                class="chase__tip chase__tip--rule"
-                :cx="ruleTipX"
-                :cy="TRACK_R"
-                r="4"
-              />
             </g>
 
-            <!-- 规则尺 / 年份轴 -->
-            <g class="chase__axis" aria-hidden="true">
-              <line
-                class="chase__axis-line"
-                :x1="X0"
-                :y1="AXIS_Y"
-                :x2="X1"
-                :y2="AXIS_Y"
-              />
-              <line
-                v-for="tick in rulerTicks"
-                :key="`tick-${tick.key}`"
-                class="chase__tick"
-                :class="{ 'chase__tick--major': tick.major }"
-                :x1="tick.x"
-                :y1="AXIS_Y - (tick.major ? 11 : 5)"
-                :x2="tick.x"
-                :y2="AXIS_Y"
-              />
-            </g>
-
-            <text
-              v-for="point in yearPoints"
-              :key="`year-${point.year}`"
-              class="chase__year"
-              :x="point.x"
-              :y="AXIS_Y + 25"
-              text-anchor="middle"
-            >
-              {{ point.year }}
-            </text>
-
-            <!-- 轨道名（与图例同文） -->
-            <text
-              class="chase__track-label chase__track-label--tech"
-              x="18"
-              :y="TRACK_T + 4"
-            >
-              {{ data.legend?.[0]?.label }}
-            </text>
-            <text
-              class="chase__track-label chase__track-label--rule"
-              x="18"
-              :y="TRACK_R + 4"
-            >
-              {{ data.legend?.[1]?.label }}
-            </text>
-
-            <!-- 9 个事件点 + 标签 -->
             <g
-              v-for="event in events"
+              v-for="event in renderedEvents"
               :key="`event-${event.index}`"
               class="chase__event"
               :class="[
                 `chase__event--${event.line}`,
                 { 'is-visible': isEventVisible(event) },
               ]"
+              aria-hidden="true"
             >
               <circle
-                class="chase__event-halo"
-                :cx="event.x"
-                :cy="event.trackY"
-                r="9"
-              />
-              <circle
-                class="chase__event-dot"
-                :cx="event.x"
-                :cy="event.trackY"
-                r="4.5"
+                class="chase__dot"
+                :cx="event.point.x"
+                :cy="event.point.y"
+                r="5.5"
               />
               <text
-                class="chase__event-label"
-                :class="`chase__event-label--${event.line}`"
-                :x="event.x"
-                :y="eventLabelY(event)"
+                class="chase__label"
+                :class="`chase__label--${event.line}`"
+                :x="event.point.x"
+                :y="event.point.y + labelDy(event)"
                 :text-anchor="event.anchor || 'middle'"
-                :data-ev-index="event.index"
               >
                 {{ event.txt }}
               </text>
@@ -558,25 +449,32 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .chase {
+  /* 浅纸卡：像一张压在卷宗里的旧图表，深浅主题下都保持纸面可读 */
+  --chase-red: #9e2f27;
+  --chase-ink: #2b241b;
+  --chase-paper: color-mix(in srgb, var(--book-page) 84%, #fffdf5);
+  --chase-dim: color-mix(in srgb, var(--chase-ink) 70%, var(--chase-paper));
+
   position: relative;
-  margin-top: 0.25rem;
-  padding: clamp(0.8rem, 2vw, 1.15rem);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background-color: color-mix(in srgb, var(--paper-2) 54%, transparent);
+  min-width: 0;
+  margin-top: 0.15rem;
+  padding: clamp(0.9rem, 2vw, 1.35rem) clamp(0.8rem, 2vw, 1.3rem)
+    clamp(0.65rem, 1.6vw, 0.95rem);
+  border: 1px solid color-mix(in srgb, var(--chase-ink) 16%, transparent);
+  border-radius: 8px;
+  background-color: var(--chase-paper);
   background-image:
-    repeating-linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--line) 26%, transparent) 0 1px,
-      transparent 1px 38px
+    radial-gradient(
+      ellipse 70% 54% at 18% 0%,
+      rgba(255, 253, 246, 0.42),
+      transparent 70%
     ),
-    repeating-linear-gradient(
-      0deg,
-      color-mix(in srgb, var(--line) 18%, transparent) 0 1px,
-      transparent 1px 38px
-    );
-  /* 圆角裁切只作用在面板四角：控制条、滑块与事件标签都在内边距以内 */
-  overflow: hidden;
+    linear-gradient(180deg, rgba(255, 252, 243, 0.18), transparent 42%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 1px 0 color-mix(in srgb, var(--chase-ink) 8%, transparent);
+  color: var(--chase-ink);
+  font-family: var(--font-serif);
 }
 
 .chase__head {
@@ -584,14 +482,15 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.45rem 1rem;
+  gap: 0.4rem 1rem;
   min-width: 0;
+  margin-bottom: 0.7rem;
 }
 
 .chase__title {
-  color: var(--ink);
+  color: var(--chase-ink);
   font-family: var(--font-serif);
-  font-size: var(--text-base);
+  font-size: clamp(0.96rem, 0.35vw + 0.88rem, 1.06rem);
   font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1.5;
@@ -601,59 +500,48 @@ onBeforeUnmount(() => {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem 0.95rem;
-  color: var(--ink-dim);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.04em;
+  gap: 0.35rem 1.1rem;
+  color: var(--chase-dim);
+  font-family: var(--font-serif);
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
   line-height: 1.5;
 }
 
 .chase__legend-item {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.4rem;
   white-space: nowrap;
 }
 
 .chase__swatch {
   display: inline-block;
-  width: 1.35rem;
+  width: 1.4rem;
   height: 3px;
   border-radius: 2px;
-  background: var(--ink);
+  background: var(--chase-ink);
 }
 
 .chase__swatch--t {
-  background: var(--alert);
+  background: var(--chase-red);
 }
 
-.chase__swatch--r {
-  background: var(--ink);
-}
-
-.chase__ruler {
-  height: 6px;
-  margin: 0.7rem 0 0.45rem;
-  border-bottom: 1px solid var(--line);
-  background: repeating-linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--line) 92%, transparent) 0 1px,
-    transparent 1px 12px
-  );
-  opacity: 0.7;
-}
+/* ------------------------------------------------------------------ */
+/* SVG                                                                */
+/* ------------------------------------------------------------------ */
 
 .chase__scroll {
   min-width: 0;
   overflow-x: auto;
+  overflow-y: hidden;
   overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
 }
 
 .chase__scroll:focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--chase-red);
   outline-offset: 3px;
 }
 
@@ -665,145 +553,67 @@ onBeforeUnmount(() => {
   display: block;
   width: 100%;
   height: auto;
-  overflow: visible;
+  /* 与原图一致：超出 900×375 画布的末端台阶与标签被裁掉，不撑开页面 */
+  overflow: hidden;
 }
 
-/* ------------------------------------------------------------------ */
-/* SVG                                                                */
-/* ------------------------------------------------------------------ */
-
-.chase__grid line {
-  stroke: var(--line);
-  stroke-width: 1;
-  stroke-dasharray: 2 7;
-  opacity: 0.55;
-}
-
-.chase__track-ghost {
-  stroke: var(--line);
-  stroke-width: 1;
-  stroke-dasharray: 2 7;
-  stroke-linecap: round;
-  opacity: 0.7;
-}
-
-.chase__track {
-  fill: none;
-  stroke-width: 3.5;
-  stroke-linecap: round;
-  stroke-dasharray: var(--track-length);
-  stroke-dashoffset: var(--track-offset);
-  transition: stroke-dashoffset 120ms linear;
-}
-
-.chase__track--tech {
-  stroke: var(--alert);
-}
-
-.chase__track--rule {
-  stroke: var(--ink);
-}
-
-.chase__tip {
-  stroke: var(--paper);
+.chase__baseline {
+  stroke: color-mix(in srgb, var(--chase-ink) 22%, var(--chase-paper));
   stroke-width: 1.5;
 }
 
-.chase__tip--tech {
-  fill: var(--alert);
-}
-
-.chase__tip--rule {
-  fill: var(--ink);
-}
-
-.chase__axis-line {
-  stroke: var(--line);
-  stroke-width: 1.2;
-}
-
-.chase__tick {
-  stroke: var(--line);
-  stroke-width: 1;
-  opacity: 0.6;
-}
-
-.chase__tick--major {
-  stroke: var(--gold);
-  stroke-width: 1.4;
-  opacity: 0.85;
-}
-
 .chase__year {
-  fill: color-mix(in srgb, var(--gold) 78%, var(--ink));
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  letter-spacing: 0.12em;
+  fill: var(--chase-dim);
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  letter-spacing: 0.04em;
 }
 
-.chase__track-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+.chase__line {
+  fill: none;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 120ms linear;
 }
 
-.chase__track-label--tech {
-  fill: var(--alert);
+.chase__line--tech {
+  stroke: var(--chase-red);
 }
 
-.chase__track-label--rule {
-  fill: var(--ink-dim);
+.chase__line--rule {
+  stroke: var(--chase-ink);
 }
 
 .chase__event {
   opacity: 0;
-  transition: opacity 0.4s var(--ease-out);
+  transition: opacity 0.45s ease-out;
 }
 
 .chase__event.is-visible {
   opacity: 1;
 }
 
-.chase__event-halo {
-  fill: var(--alert-soft);
+.chase__dot {
+  fill: var(--chase-red);
 }
 
-.chase__event--r .chase__event-halo {
-  fill: var(--gold-soft);
+.chase__event--r .chase__dot {
+  fill: var(--chase-ink);
 }
 
-.chase__event-dot {
-  fill: var(--alert);
-  stroke: var(--paper);
-  stroke-width: 1.4;
-}
-
-.chase__event--r .chase__event-dot {
-  fill: var(--ink);
-}
-
-.chase__event-label {
-  fill: var(--ink);
-  font-family: var(--font-sans);
-  font-size: 11px;
+.chase__label {
+  fill: var(--chase-dim);
+  font-family: var(--font-serif);
+  font-size: 13.5px;
   letter-spacing: 0.01em;
-  paint-order: stroke;
-  stroke: var(--paper);
-  stroke-width: 3px;
-  stroke-linejoin: round;
 }
 
-/* 首帧先隐藏标签，等 onMounted 量完 bbox 再显示，避免重叠闪烁 */
-.chase__svg:not(.is-ready) .chase__event-label {
-  opacity: 0;
+.chase__label--t {
+  fill: var(--chase-red);
 }
 
-.chase__event-label--t {
-  fill: color-mix(in srgb, var(--alert) 84%, var(--ink));
-}
-
-.chase__event--r .chase__event-label {
-  fill: var(--ink);
+.chase__label--r {
+  fill: color-mix(in srgb, var(--chase-ink) 86%, var(--chase-paper));
 }
 
 /* ------------------------------------------------------------------ */
@@ -815,37 +625,37 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.65rem 0.9rem;
-  margin-top: 0.8rem;
+  margin-top: 0.7rem;
 }
 
 .chase__range {
   -webkit-appearance: none;
   appearance: none;
-  flex: 1 1 11rem;
+  flex: 1 1 10rem;
   min-width: 0;
-  height: 1.6rem;
+  height: 1.75rem;
   margin: 0;
   background: transparent;
   cursor: pointer;
 }
 
 .chase__range::-webkit-slider-runnable-track {
-  height: 3px;
-  border-radius: 2px;
+  height: 4px;
+  border-radius: 999px;
   background: linear-gradient(
     90deg,
-    var(--alert) 0 var(--pct),
-    color-mix(in srgb, var(--line) 92%, transparent) var(--pct) 100%
+    var(--chase-red) 0 var(--pct),
+    color-mix(in srgb, var(--chase-ink) 16%, transparent) var(--pct) 100%
   );
 }
 
 .chase__range::-moz-range-track {
-  height: 3px;
-  border-radius: 2px;
+  height: 4px;
+  border-radius: 999px;
   background: linear-gradient(
     90deg,
-    var(--alert) 0 var(--pct),
-    color-mix(in srgb, var(--line) 92%, transparent) var(--pct) 100%
+    var(--chase-red) 0 var(--pct),
+    color-mix(in srgb, var(--chase-ink) 16%, transparent) var(--pct) 100%
   );
 }
 
@@ -854,94 +664,115 @@ onBeforeUnmount(() => {
   appearance: none;
   width: 1rem;
   height: 1rem;
-  margin-top: -6.5px;
-  border: 2px solid var(--alert);
+  margin-top: -6px;
+  border: 2px solid var(--chase-paper);
   border-radius: 50%;
-  background: var(--paper);
-  box-shadow: 0 0 0 3px var(--alert-soft);
+  background: var(--chase-red);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--chase-ink) 28%, transparent);
 }
 
 .chase__range::-moz-range-thumb {
   width: 0.8rem;
   height: 0.8rem;
-  border: 2px solid var(--alert);
+  border: 2px solid var(--chase-paper);
   border-radius: 50%;
-  background: var(--paper);
-  box-shadow: 0 0 0 3px var(--alert-soft);
+  background: var(--chase-red);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--chase-ink) 28%, transparent);
 }
 
 .chase__range:focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--chase-red);
   outline-offset: 3px;
 }
 
 .chase__play {
   flex: 0 0 auto;
   min-height: 2.5rem;
-  padding: 0.45rem 1rem;
-  border: 1px solid var(--gold);
-  color: var(--ink);
+  padding: 0.4rem 1.15rem;
+  border: 1px solid color-mix(in srgb, var(--chase-ink) 82%, transparent);
+  border-radius: 6px;
+  color: var(--chase-ink);
   background: transparent;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.06em;
+  font-family: var(--font-serif);
+  font-size: 0.88rem;
+  letter-spacing: 0.03em;
   line-height: 1.4;
   text-align: center;
+  cursor: pointer;
   transition:
-    color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out),
-    background-color var(--duration-fast) var(--ease-out);
+    color 0.25s ease,
+    background-color 0.25s ease,
+    border-color 0.25s ease;
 }
 
 .chase__play:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--chase-ink);
+  color: var(--chase-paper);
+  background: var(--chase-ink);
+}
+
+.chase__play:focus-visible {
+  outline: 2px solid var(--chase-red);
+  outline-offset: 3px;
 }
 
 .chase__play:disabled {
-  border-color: var(--line);
-  color: var(--ink-dim);
+  color: var(--chase-dim);
+  border-color: color-mix(in srgb, var(--chase-ink) 26%, transparent);
   cursor: default;
   opacity: 0.7;
 }
 
 .chase__note {
-  min-height: 3.4em;
-  margin-top: 0.8rem;
-  padding: 0.35rem 0 0.35rem 0.8rem;
-  border-left: 2px solid var(--accent);
-  color: var(--ink);
-  font-size: var(--text-sm);
+  min-height: 3.2em;
+  margin-top: 0.6rem;
+  color: color-mix(in srgb, var(--chase-ink) 76%, var(--chase-paper));
+  font-size: clamp(0.86rem, 0.2vw + 0.8rem, 0.96rem);
   line-height: 1.85;
   overflow-wrap: anywhere;
 }
 
-.chase__note :deep(b),
-.chase__note :deep(strong) {
-  color: color-mix(in srgb, var(--alert) 82%, var(--ink));
+/* 提高一级特异性，压过 interactions.css 里按主题切换的 .chase__note b；
+   纸卡在深浅主题下都是浅底，红字必须固定为 #9e2f27。 */
+.chase .chase__note :deep(b),
+.chase .chase__note :deep(strong) {
+  color: var(--chase-red);
 }
 
 @media (max-width: 899px) {
   .chase__canvas {
-    min-width: 760px;
+    min-width: 640px;
   }
 }
 
 @media (max-width: 640px) {
   .chase {
-    padding: 0.7rem 0.6rem 0.8rem;
+    padding: 0.8rem 0.7rem 0.7rem;
   }
 
-  .chase__play {
-    width: 100%;
+  .chase__head {
+    gap: 0.3rem 0.6rem;
+  }
+
+  .chase__legend {
+    gap: 0.25rem 0.8rem;
+    font-size: 0.76rem;
+  }
+
+  .chase__controls {
+    gap: 0.55rem 0.7rem;
   }
 
   .chase__range {
     flex-basis: 100%;
   }
 
+  .chase__play {
+    width: 100%;
+  }
+
   .chase__note {
-    font-size: 0.82rem;
+    font-size: 0.84rem;
   }
 }
 </style>

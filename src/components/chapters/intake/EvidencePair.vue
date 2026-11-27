@@ -4,7 +4,8 @@
  *
  * 只呈现媒体清单里的两张证据图：不轮播、不播放、不加可见图注；
  * alt 仅交给读屏。图片按原始比例展开（natural height），不做裁切；
- * 纸卡装裱 + 轻 hover，桌面两列 / 移动端单列。
+ * 纸卡装裱 + 轻 hover，上下通栏单列：每图独占一行、宽度 100%，
+ * 桌面与移动端同构，避免并排时短图下方留出大片空栏。
  */
 defineProps({
   images: {
@@ -15,11 +16,7 @@ defineProps({
 </script>
 
 <template>
-  <div
-    v-if="images.length"
-    class="evidence-pair"
-    :class="{ 'evidence-pair--single': images.length === 1 }"
-  >
+  <div v-if="images.length" class="evidence-pair">
     <div
       v-for="(image, index) in images"
       :key="image.id || index"
@@ -43,17 +40,14 @@ defineProps({
 </template>
 
 <style scoped>
+/* 上下通栏：单列铺满可用宽度，每张图独占一行，行高随图片原始比例。 */
 .evidence-pair {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: clamp(0.6rem, 1.4vw, 1rem);
+  gap: clamp(0.75rem, 1.8vw, 1.15rem);
   min-width: 0;
   margin-top: clamp(0.9rem, 1.8vw, 1.25rem);
-}
-
-.evidence-pair--single {
-  grid-template-columns: minmax(0, 1fr);
 }
 
 /* 暗房旧纸装裱：纸边 + 内侧照片，轻轻抬起的卡纸。 */
@@ -108,6 +102,7 @@ defineProps({
 .evidence-pair__img {
   display: block;
   width: 100%;
+  max-width: 100%;
   height: auto;
   transition: filter var(--duration-base) var(--ease-out);
 }
@@ -128,7 +123,6 @@ defineProps({
 
 @media (max-width: 720px) {
   .evidence-pair {
-    grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
     margin-top: 0.9rem;
   }

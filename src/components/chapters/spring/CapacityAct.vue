@@ -945,7 +945,9 @@ html[data-scene-mode="1"] .capacity-act {
   max-width: 54rem;
   flex-direction: column;
   gap: 0.75rem;
-  margin-left: auto;
+  /* 静态阅读没有舞台对齐基准，线索指向卡必须相对正文列居中；
+     scene 模式由 SceneStage 隐藏该旧推进件，不受影响。 */
+  margin-inline: auto;
   padding: clamp(1.35rem, 3vw, 2.2rem) clamp(1.15rem, 3vw, 2.2rem);
   border: 1px solid color-mix(in srgb, var(--gold) 36%, var(--line));
   border-radius: var(--radius-card);
@@ -1063,7 +1065,7 @@ html[data-scene-mode="1"] .capacity-act {
   }
 
   .next-lead {
-    margin-left: 0;
+    margin-inline: 0;
   }
 
   .live-console {

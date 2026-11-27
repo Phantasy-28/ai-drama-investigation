@@ -481,8 +481,10 @@ onBeforeUnmount(() => {
 }
 
 @media (min-width: 900px) {
+  /* inline 形态只用于 static / reduced 文档流，此时没有左侧导航；
+     不能留 --nav-width，否则整块开屏会被推向右侧（1440 下左侧空 232px）。 */
   .boot--inline {
-    margin-left: var(--nav-width);
+    margin-left: 0;
   }
 }
 

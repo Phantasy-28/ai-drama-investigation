@@ -369,7 +369,7 @@ onBeforeUnmount(clearTimers)
   display: grid;
   grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
   gap: clamp(1.5rem, 4vw, 3.5rem);
-  align-items: start;
+  align-items: center;
 }
 
 .face-experiment__stage {
@@ -588,6 +588,7 @@ onBeforeUnmount(clearTimers)
   font-family: var(--font-kai);
   font-size: var(--text-md);
   line-height: 1.85;
+  white-space: pre-line;
   transition:
     border-color 0.3s ease,
     color 0.3s ease;

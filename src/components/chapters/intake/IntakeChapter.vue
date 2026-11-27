@@ -1,4 +1,5 @@
 <script setup>
+import { computed } from 'vue'
 import ChapterShell from '@/components/layout/ChapterShell.vue'
 import PinBar from '@/components/layout/PinBar.vue'
 import EvidencePair from '@/components/chapters/intake/EvidencePair.vue'
@@ -6,6 +7,7 @@ import JudgeScene from '@/components/chapters/intake/JudgeScene.vue'
 import { media } from '@/assets/media.js'
 import { CTA, HOOK, META, RECORD_1, RECORD_2, SOURCE_NOTE } from '@/data/chapters/intake.js'
 import { sanitizeHtml } from '@/components/chapters/intake/sanitizeHtml.js'
+import { useSceneNav } from '@/composables/useSceneNav.js'
 
 /**
  * 案件导览 intake。
@@ -28,6 +30,16 @@ function isSceneMode() {
 }
 
 const sceneMode = isSceneMode()
+
+const { pinnedGroups, goTo } = useSceneNav()
+
+/**
+ * 法庭收槌时 pinAndGo('intake', 'homogeneous') 会钉住 intake 组；
+ * 回到接案幕时，在页底给一个明确的“下一幕”入口。
+ * 只在本幕已完成（intake 已 pin）且处于 scene 模式时出现；
+ * homogeneous 已由 pinAndGo 登记为 visited，goTo 可直接推进。
+ */
+const showNextStep = computed(() => sceneMode && pinnedGroups.value.includes('intake'))
 
 const storyboard = RECORD_1.evidence
 const storyboardDetailHtml = sanitizeHtml(storyboard.detail.html)
@@ -133,6 +145,17 @@ const hookBlocks = HOOK.map((block) => ({
       </div>
 
       <p class="intake-source reveal">{{ SOURCE_NOTE }}</p>
+
+      <!-- 法庭完成（intake 已 pin）后回到本幕：页底给出明确的下一幕入口。
+           静态阅读 / 未完成庭审时不显示；下一步由 goTo 推进到已访问的 homogeneous。 -->
+      <button
+        v-if="showNextStep"
+        type="button"
+        class="intake-next reveal"
+        @click="goTo('homogeneous')"
+      >
+        进入 01 侵权 →
+      </button>
 
       <!-- 旧贴证据条：scene 模式不渲染，避免和法庭推进重复、也避免死链 -->
       <PinBar v-if="!sceneMode" group="intake" class="reveal" />
@@ -502,6 +525,34 @@ const hookBlocks = HOOK.map((block) => ({
 
 .intake > .pinbar {
   margin-top: 0;
+}
+
+/* 法庭完成后的“下一幕”按钮：沿用暗房里的酒红底 / 烫金边与圆角 */
+.intake-next {
+  align-self: center;
+  padding: 0.75rem 1.7rem;
+  border: 1px solid color-mix(in srgb, var(--gold) 52%, transparent);
+  border-radius: var(--radius-button);
+  background: var(--string);
+  color: var(--selection-ink);
+  font-family: var(--font-serif);
+  font-size: var(--text-base);
+  letter-spacing: 0.16em;
+  line-height: 1.5;
+  text-indent: 0.16em;
+  box-shadow: 0 14px 30px -18px var(--shadow-color);
+  transition:
+    filter var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.intake-next:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.intake-next:active {
+  transform: translateY(0);
 }
 
 /* ============================================================

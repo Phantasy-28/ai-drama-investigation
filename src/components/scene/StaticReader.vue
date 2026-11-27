@@ -49,6 +49,47 @@ const fullMotionHref = computed(() => {
   overflow-x: clip;
 }
 
+/* ============================================================
+   浅 · 档案纸：静态阅读专属对比增强
+   静态文档流没有舞台深底，次要小字直接压在旧纸/软木纹理上；
+   只收紧 .static-reader 内部 token，不碰全局 [data-theme="light"]，
+   也不影响 scene 模式。
+   ============================================================ */
+html[data-theme="light"] .static-reader {
+  --ink-dim: #2b2317;
+  --ink-faint: #3c3020;
+  --line: rgba(45, 32, 16, 0.38);
+}
+
+/* 常见小字容器：统一锚到加深后的次要色/正文色，避免组件内局部
+   color-mix 或继承链把字压回浅色；只改颜色，不动字号/间距/布局。 */
+html[data-theme="light"] .static-reader :deep(.section-lead),
+html[data-theme="light"] .static-reader :deep(.eb-lead),
+html[data-theme="light"] .static-reader :deep(.face-experiment__note) {
+  color: var(--ink);
+}
+
+html[data-theme="light"] .static-reader :deep(.next-lead),
+html[data-theme="light"] .static-reader :deep(.next-lead__body),
+html[data-theme="light"] .static-reader :deep(.pinbar__label),
+html[data-theme="light"] .static-reader :deep(.chase__note),
+html[data-theme="light"] .static-reader :deep(.src-note p),
+html[data-theme="light"] .static-reader :deep(.src-item),
+html[data-theme="light"] .static-reader :deep(.li-sub),
+html[data-theme="light"] .static-reader :deep(.ss-item em) {
+  color: var(--ink);
+}
+
+/* 拼板小卡说明 / 登记簿编号属于组件内硬编码的浅棕字，
+   在浅色静态页上仍偏低；只加深这两组微标签，不改字号与布局。 */
+html[data-theme="light"] .static-reader :deep(.eb-card__cap),
+html[data-theme="light"] .static-reader :deep(.eb-person__meta),
+html[data-theme="light"] .static-reader :deep(.eb-person__no),
+html[data-theme="light"] .static-reader :deep(.eb-intake__no),
+html[data-theme="light"] .static-reader :deep(.rb-no) {
+  color: #3a2b16;
+}
+
 .static-reader__scene {
   position: relative;
   width: 100%;
