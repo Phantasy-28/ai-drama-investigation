@@ -1,163 +1,115 @@
 /**
  * 案件导览（intake）—— 纯数据
- * 来源：_analysis/html/intake.html、_analysis/html/homogeneous.html（证物 1-1 迁移段）、
- *       _analysis/js/script-2.js（SB_CAPS 1243–1283 行；法官判案 1668–1832 行）
- * 证物 1-1 已并入第一条举报记录；只删除与举报正文重复的事实，未改写其余句子。
+ *
+ * FIX-H 页面顺序：
+ *   kicker → 警示条（#before-title）→ 报案标题 → 庭审入口
+ *   → 举报标题 → 七海案记录（证物 1-1）→ 证物后文案 → 下一幕 CTA。
+ *
+ * 证物 1-1 的三帧图与两段视频统一走 `newMedia.intake`；
+ * 这里的 mediaKey 与 src/assets/new/media.js 的键一一对应。
+ * 证物区保留 ev21 锚点，拼板在静态阅读里的深度链接仍然有效。
+ *
+ * 说明：JUDGE / JUDGE_ENTRY 保留给庭审组件与旧庭审入口使用，
+ * 本页不再渲染这两个导出。
  */
 
 export const META = {
   id: 'intake',
   chapter: '',
   eyebrow: 'Case Intake · 案件导览',
+  title: '报案：AI短剧换脸侵权案',
+  lead: '',
+};
+
+/** 章节头红色警示条（#before-title，独立一句，不并入正文）。 */
+export const ALERT = '仅2026年上半年，就有数十位艺人被曝遭AI换脸、融脸侵权';
+
+/** 提前的庭审入口卡。 */
+export const COURT_ENTRY = {
+  title: '接下来，请沉浸式体验法庭宣判',
+  lines: [
+    '我们接到一起案件，有人在不知情的情况下“出演”了一部短剧',
+    '现在，你需要扮演法官，沉浸式体验案件审理全程',
+  ],
+  hint: '（也可以直接下滑，继续探索）',
+  button: '穿 上 法 袍',
+};
+
+/** 旧报告标题 / lead：现在位于庭审入口之后。 */
+export const REPORT = {
   title: '举报：一张脸，演了一部她不知道的戏',
-  lead: '我们接到一条举报：有人的脸被「偷」了。',
+  lead: '报案人称她的脸也被偷了',
 };
 
 export const RECORD_1 = {
   type: 'caseFile',
   id: 'record-1',
-  tag: '【案情登记 · 群众举报】',
-  title: '举报记录：一张 38 个赞的汉服照，成了一部剧里的反派',
-  paragraphs: [
-    { text: '商业模特七海（化名）是在粉丝的私信里第一次看到那张脸的。' },
-    {
-      text:
-        '她发布在社交平台上只有 38 个赞的汉服妆造照，被 AI 短剧《桃花簪》直接盗用，生成了剧中贪财好色的女性反派。评论区有人认出她的五官，质疑她「怎么接这种角色」，合作的品牌方也来询问情况。',
-    },
-    {
-      text:
-        '受其影响，整整三个月内，她没接到一单商拍，还承受了无端的指责与网暴。而盗用她脸的人，至今都没有找到。',
-    },
-  ],
-  evidence: {
-    type: 'storyboard',
-    anchor: 'ev21',
-    eyebrow: '（1）被偷走的脸',
-    lead: '群众举报时收集的证据记录在这里。',
-    title: '证物 1-1 ｜ 取证影像：一张脸被「偷走」的十秒',
-    dossier: {
-      tag: 'FACE-THEFT TRACE · B-01',
-      title: '取证记录 B-01 · 一张脸的十秒去向',
-    },
-    frames: [
-      {
-        no: '①',
-        imageKey: 'storyboard-01',
-        alt: '分镜一：社交平台原创发布',
-        caption: '① 原创发布 —— 发布时仅 38 个赞的汉服写真，成了流水线的原材料',
-      },
-      {
-        no: '②',
-        imageKey: 'storyboard-02',
-        alt: '分镜二：被合成为剧中反派',
-        caption: '② 被盗用 —— 同一张脸，两种人生：原照被 AI 换脸，成了剧中反派',
-      },
-      {
-        no: '③',
-        imageKey: 'storyboard-03',
-        alt: '分镜三：舆论反噬',
-        caption: '③ 反噬 —— 评论区质问涌来：「本人知情吗？」三个月零商拍，从这一天开始',
-      },
-    ],
-    note: '三帧分镜 · 原创发布 → 被盗用 → 舆论反噬 ｜ 情境化 AI 演绎 · 非真实素材',
-    replay: '↻ 重放三帧',
-    detail: {
-      html:
-        '案件细节：原作《痣是美貌的点缀》2024 年 2 月 19 日发布，被盗用并经媒体关注后，相关内容的获赞数已达 38.2 万。一条起初无人问津的照片，以「被偷」的方式被看见。',
-      text:
-        '案件细节：原作《痣是美貌的点缀》2024 年 2 月 19 日发布，被盗用并经媒体关注后，相关内容的获赞数已达 38.2 万。一条起初无人问津的照片，以「被偷」的方式被看见。',
-    },
-    victimNote: '七海不是唯一的受害者。仅 2026 年上半年，就有数十位艺人被曝遭 AI 换脸、融脸侵权。',
-  },
-};
-
-export const RECORD_2 = {
-  type: 'caseFile',
-  id: 'record-2',
-  tag: '【案号 2026-0320 · 北京互联网法院 · 判决已生效】',
-  title: '举报记录：某短剧 44 集、约 90 分钟，其中两个片段用了 AI 换脸',
+  tag: '案情登记',
+  title: '一张 38 个赞的汉服照，成了短剧里的反派「何掌柜」',
   paragraphs: [
     {
       text:
-        '2026 年 3 月 20 日，北京互联网法院通报一审判决已生效：制作方用深度合成技术，将原告（知名演员）的面部特征合成到剧中角色上；播出方未尽审查义务导致这部 AI 短剧未经审核直接上线。',
+        '商业模特七海（化名）发布在社交平台上的汉服装造照，只有38个赞，却被AI短剧《桃花簪》直接盗用，生成了剧中虐待女性与动物的反派“何掌柜”，该剧播放热度超4000万。',
     },
-    { text: '法院认定双方均构成肖像权侵害，判令公开致歉并赔偿经济损失。' },
     {
       text:
-        '被告曾抗辩「AI 偶然撞脸，没有输入换脸的指向性指令」。法院却没有采纳被告的意见，这正是这个案件带给我们的启示。',
-    },
-  ],
-  rules: [
-    {
-      no: '裁判要点 一',
-      title: '可识别性成立，侵权即成立',
-      html:
-        '判断标准不是「一模一样」，而是<b>公众能否识别出指向的是谁</b>。如果可识别性成立，侵权就成立。',
-      text: '判断标准不是「一模一样」，而是公众能否识别出指向的是谁。如果可识别性成立，侵权就成立。',
+        '评论区有人认出她的五官，质疑她「怎么接这种角色」，合作的品牌方也来询问情况。',
     },
     {
-      no: '裁判要点 二',
-      title: '技术中立，不等于责任豁免',
-      html:
-        '工具没有立场，使用工具的人却有。制作方需要为此负责，播出方也要因审查失误而担责。审查义务不会因为「这是 AI 生成的」而消失。',
       text:
-        '工具没有立场，使用工具的人却有。制作方需要为此负责，播出方也要因审查失误而担责。审查义务不会因为「这是 AI 生成的」而消失。',
+        '此后三个月，她没有接到一单商拍，反而承受了无端的指责与网暴。虽然该短剧在引起风波后迅速下架，但平台只以“AI 短剧生成链条长、侵权识别难”为由，解释审核拦截的局限性。',
     },
   ],
 };
 
-export const JUDGE_ENTRY = {
-  type: 'judgeEntry',
-  title: '接下来，请沉浸式体验法庭宣判',
-  lines: ['这桩案子的卷宗已经呈现在桌上', '如果你是主审法官，会怎么判？'],
-  button: '穿 上 法 袍',
+/** 证物 1-1：三帧切换 + 两段证物视频；媒体键对应 newMedia.intake。 */
+export const EVIDENCE_1 = {
+  anchor: 'ev21',
+  eyebrow: '（1）被偷走的脸',
+  lead: '收集的证据记录在这里。',
+  title: '证物 1-1 ｜ 取证记录：一张脸被「偷走」的过程',
+  frames: [
+    {
+      mediaKey: 'fictionalSelf',
+      alt: '虚构演绎的本人形象：一张汉服装造照',
+      caption: '① 虚构本人 · 汉服装造',
+    },
+    {
+      mediaKey: 'fictionalVillain',
+      alt: '虚构演绎的剧中反派「何掌柜」形象',
+      caption: '② 虚构反派 · 「何掌柜」',
+    },
+    {
+      mediaKey: 'comparison',
+      alt: '本人形象与剧中反派「何掌柜」的换脸对比图',
+      caption: '③ 对比图 · 同一张脸，两个身份',
+    },
+  ],
+  note: '情境化 AI 演绎 · 非真实素材',
+  replay: '↻ 重放三帧',
+  videos: [
+    { id: 'broom', mediaKey: 'broomVideo', caption: '她用扫帚惊吓小动物' },
+    { id: 'hit', mediaKey: 'hitVideo', caption: '打人动作' },
+  ],
 };
 
-export const HOOK = [
-  {
-    type: 'paragraph',
-    id: 'intakeHook',
-    className: 'intake-hook',
-    html: '奇怪，明明案情已经水落石出，群众的举报却接连不断……',
-    text: '奇怪，明明案情已经水落石出，群众的举报却接连不断……',
-  },
-  {
-    type: 'paragraph',
-    html:
-      '「我的脸为什么会莫名其妙出现在短剧里？」「这个短剧主角的声音怎么和我一模一样？」「这部短剧的情节怎么和我之前看过的韩剧这么像？」……',
-    text:
-      '「我的脸为什么会莫名其妙出现在短剧里？」「这个短剧主角的声音怎么和我一模一样？」「这部短剧的情节怎么和我之前看过的韩剧这么像？」……',
-  },
-  {
-    type: 'paragraph',
-    html: '<b>这起案件的判决，显然不是终点。</b>',
-    text: '这起案件的判决，显然不是终点。',
-  },
+/** 证物之后逐段保留的正文。 */
+export const FOLLOWUP = [
+  '七海去追责，等来的却只有平台一句「剧已下架」。',
+  'AI 短剧换脸维权难，难不在发现侵权，而在证明侵权。',
+  '从素材到成片要过多少道手，一张脸、一段声音、一个故事就可能在哪一步被替换？',
+  '不看清这条制作链条，连证据该去哪里找都不知道。',
+  '接下来，我们就顺着这条生产线查进去：一部 AI 短剧究竟是怎么造出来的，侵权又能发生在哪些环节？',
 ];
 
-export const CTA = {
-  type: 'cta',
-  label: '予以立案 · 展开卷宗 →',
+/** 末尾 CTA。target 即 useSceneNav().completeAndGo 的目标幕。 */
+export const NEXT_CTA = {
+  label: '进入 01 侵权 →',
   target: 'homogeneous',
-  href: '#homogeneous',
-  note: '点击展开卷宗，顺着那张照片往下查',
 };
 
-export const SOURCE_NOTE = '来源：法治日报（2026-11-20）、21世纪经济报道（2026-11-23）、证券时报网';
-
-export const PINBAR = {
-  group: 'intake',
-  kicker: '接案证据',
-  value: '案由 · 七海案 & 明星换脸案',
-  button: '把本章证据贴上线索板',
-};
-
-/* 三帧字幕：script-2.js 1246–1250 行原文 */
-export const SB_CAPS = [
-  '① 原创发布 —— 发布时仅 38 个赞的汉服写真，成了流水线的原材料',
-  '② 被盗用 —— 同一张脸，两种人生：原照被 AI 换脸，成了剧中反派',
-  '③ 反噬 —— 评论区质问涌来：「本人知情吗？」三个月零商拍，从这一天开始',
-];
+/** 兼容旧庭审入口 / 庭审组件的数据别名；页面本身使用 COURT_ENTRY。 */
+export const JUDGE_ENTRY = COURT_ENTRY;
 
 export const JUDGE = {
   close: '✕ 退出庭审',
@@ -281,25 +233,14 @@ export const JUDGE = {
   },
 };
 
-const INTAKE = {
+export default {
   meta: META,
-  records: [RECORD_1, RECORD_2],
-  blocks: [RECORD_1, RECORD_2, JUDGE_ENTRY, ...HOOK, CTA, { type: 'sourceNote', text: SOURCE_NOTE }],
-  interactions: {
-    storyboard: {
-      captions: SB_CAPS,
-      replay: '↻ 重放三帧',
-    },
-    judge: JUDGE,
-  },
-  evidence: {
-    group: 'intake',
-    pinbar: PINBAR,
-    clueCard: {
-      no: 'CASE INTAKE · 2026-0320',
-      title: '案由 · 某短剧 AI 换脸',
-    },
-  },
+  alert: ALERT,
+  courtEntry: COURT_ENTRY,
+  report: REPORT,
+  record: RECORD_1,
+  evidence: EVIDENCE_1,
+  followup: FOLLOWUP,
+  next: NEXT_CTA,
+  judge: JUDGE,
 };
-
-export default INTAKE;

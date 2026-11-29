@@ -112,7 +112,7 @@ export const chapters = [
     nav: '05 高质量',
     no: '05',
     kicker: 'CHAPTER 05 · 高质量内容',
-    title: 'AI 短剧的内容春天 · 高质量内容',
+    title: '破亿突围：AI短剧的高质量时代',
     lead: '',
     alt: false,
     groups: [],

@@ -52,6 +52,7 @@ const titleSegments = computed(() => {
     <p v-if="kicker" class="section-kicker">
       <span class="section-kicker__text">{{ kicker }}</span>
     </p>
+    <slot name="before-title" />
     <h2 v-if="title" :id="headingId" class="section-title">
       <template v-for="(segment, index) in titleSegments" :key="index">
         <wbr v-if="index > 0" />{{ segment }}

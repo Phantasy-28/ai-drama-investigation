@@ -93,13 +93,13 @@ onBeforeUnmount(clearIntro)
       </h1>
 
       <p class="hero__sub" data-hero-el>
-        一张素人肖像的年授权价低至百元，一条明星声线的克隆价是 <b>1.98 元</b>——<br class="hero__br" />我们顺着举报立案四条线索，一环查一环。<br class="hero__br" /><span class="hero__chain"><span>隐形的侵权</span> → <span>复制的爽感</span> → <span>被挤压的创作者</span> → <span>狂飙的产能</span></span><br class="hero__br" />每一环都会牵出下一环，查完最后一环，我们写下结案陈词。
+        最近，我们接到多起案件。<br class="hero__br" />“我的脸被莫名其妙用到AI短剧了，这个能立案吗？”<br class="hero__br" />“我小说的情节跟这个短剧一模一样，这个能立案吗？”<br class="hero__br" />……<br class="hero__br" />在这里，你将扮演一名法官，从调查AI短剧此起彼伏的隐形侵权，再到见证狂飙的产能，<span class="hero__keep">环环相扣</span>。
       </p>
 
       <div class="hero__stance" data-hero-el>
         <span class="hero__stance-tag">{{ hero.stanceTag }}</span>
         <p>
-          AI 将创作成本降至千分之一，技术本身无罪。<b>真正的问题，是有人盗用他人面部、声音，挪用原创故事，用这项技术去产出侵权内容。</b>
+          AI降低了创作成本，让短剧市场更加蓬勃。<b>但在AI短剧生产的过程中，他人面部、声音，原创故事都被融进这条制造线。技术本身无罪，但用这项技术去产出侵权内容，就不能被轻易豁免。</b>
         </p>
       </div>
 
@@ -243,6 +243,10 @@ onBeforeUnmount(clearIntro)
 
 .hero__sub b {
   color: var(--ink);
+}
+
+.hero__keep {
+  white-space: nowrap;
 }
 
 .hero__chain {

@@ -56,7 +56,11 @@ const headingId = computed(() => (props.title ? `${props.id}-title` : undefined)
       :kicker="kicker"
       :title="title"
       :lead="lead"
-    />
+    >
+      <template #before-title>
+        <slot name="before-title" />
+      </template>
+    </SectionHead>
 
     <div v-if="unlocked" class="chapter-body">
       <slot />

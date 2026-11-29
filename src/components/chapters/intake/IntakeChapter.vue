@@ -1,53 +1,85 @@
 <script setup>
-import { computed } from 'vue'
+import { nextTick, ref } from 'vue'
 import ChapterShell from '@/components/layout/ChapterShell.vue'
-import PinBar from '@/components/layout/PinBar.vue'
-import EvidencePair from '@/components/chapters/intake/EvidencePair.vue'
-import JudgeScene from '@/components/chapters/intake/JudgeScene.vue'
-import { media } from '@/assets/media.js'
-import { CTA, HOOK, META, RECORD_1, RECORD_2, SOURCE_NOTE } from '@/data/chapters/intake.js'
-import { sanitizeHtml } from '@/components/chapters/intake/sanitizeHtml.js'
+import IntakeEvidence from '@/components/chapters/intake/IntakeEvidence.vue'
+import CourtroomExperience from '@/components/chapters/intake/CourtroomExperience.vue'
 import { useSceneNav } from '@/composables/useSceneNav.js'
+import { useReducedMotion } from '@/composables/useReducedMotion.js'
+import {
+  ALERT,
+  COURT_ENTRY,
+  EVIDENCE_1,
+  FOLLOWUP,
+  META,
+  NEXT_CTA,
+  RECORD_1,
+  REPORT,
+} from '@/data/chapters/intake.js'
 
 /**
- * 案件导览 intake。
+ * 案件导览 intake —— 报案页。
  *
- * 结构顺序：两条举报记录（第一条内嵌证物 1-1 双图）→ 法官入口 → hook → 来源注。
- * 旧 CTA / pinbar 只在静态文档流保留；scene 模式由法庭收槌 pinAndGo 推进。
- * 文案全部来自 src/data/chapters/intake.js，只做白名单富文本清洗。
- * 无 pin / ScrollTrigger：scene 模式由 SceneStage 接管入场与滚动，
- * reduced / static 由 motion.css 保证内容默认可见。
+ * 顺序（FIX-H）：
+ *   kicker → 红警示条（#before-title）→ 大字报案标题 → 庭审入口
+ *   → 旧举报标题 / lead → 七海案记录（含证物 1-1）→ 证物后文案 → 下一幕 CTA。
+ *
+ * 庭审 overlay 由本页按钮打开；收到 finish 只关层并滚回报案标题，
+ * 不自动切幕，也不在 finish 里 pin 证据组。
+ * 末尾 CTA 是唯一推进入口，场景模式走 completeAndGo('homogeneous')。
  */
 
-/**
- * SceneStage 已 :deep 隐藏 .intake-cta / .pinbar，但保留 DOM 仍会留下
- * 一个指向 #homogeneous 的锚点在可访问树外“潜伏”。scene 模式直接不渲染
- * 这两个旧推进件；静态阅读仍保留它们（静态文档流里 #homogeneous 真实存在）。
- */
-function isSceneMode() {
-  if (typeof document === 'undefined') return false
-  return document.documentElement.getAttribute('data-scene-mode') === '1'
+const { completeAndGo } = useSceneNav()
+const { isReducedMotion } = useReducedMotion()
+
+const courtOpen = ref(false)
+const reportHeadRef = ref(null)
+
+function openCourt() {
+  courtOpen.value = true
 }
 
-const sceneMode = isSceneMode()
+function scrollToReport() {
+  const target = reportHeadRef.value
+  if (!target) return
 
-const { pinnedGroups, goTo } = useSceneNav()
+  try {
+    target.scrollIntoView({
+      behavior: isReducedMotion.value ? 'auto' : 'smooth',
+      block: 'start',
+    })
+  } catch (error) {
+    /* 老浏览器不支持 options 时退回默认定位 */
+    target.scrollIntoView()
+  }
+}
 
-/**
- * 法庭收槌时 pinAndGo('intake', 'homogeneous') 会钉住 intake 组；
- * 回到接案幕时，在页底给一个明确的“下一幕”入口。
- * 只在本幕已完成（intake 已 pin）且处于 scene 模式时出现；
- * homogeneous 已由 pinAndGo 登记为 visited，goTo 可直接推进。
- */
-const showNextStep = computed(() => sceneMode && pinnedGroups.value.includes('intake'))
+/** 庭审结束：关闭 overlay，等 DOM 复原后滚到报告标题；不自动跳幕。 */
+async function onCourtFinish() {
+  courtOpen.value = false
+  await nextTick()
+  scrollToReport()
+}
 
-const storyboard = RECORD_1.evidence
-const storyboardDetailHtml = sanitizeHtml(storyboard.detail.html)
-const rulesHtml = RECORD_2.rules.map((rule) => sanitizeHtml(rule.html))
-const hookBlocks = HOOK.map((block) => ({
-  id: block.id || undefined,
-  html: sanitizeHtml(block.html),
-}))
+function handleNext() {
+  if (!completeAndGo('homogeneous')) return
+
+  // 静态阅读没有幕式舞台，store 切换不会滚屏；补一次文档流定位。
+  if (typeof document === 'undefined') return
+  if (document.documentElement.getAttribute('data-scene-mode') === '1') return
+
+  nextTick(() => {
+    const next = document.getElementById('homogeneous')
+    if (!next) return
+    try {
+      next.scrollIntoView({
+        behavior: isReducedMotion.value ? 'auto' : 'smooth',
+        block: 'start',
+      })
+    } catch (error) {
+      /* 保持当前位置 */
+    }
+  })
+}
 </script>
 
 <template>
@@ -59,11 +91,50 @@ const hookBlocks = HOOK.map((block) => ({
     :lead="META.lead"
     alt
   >
+    <template #before-title>
+      <p class="intake-alert" role="note">{{ ALERT }}</p>
+    </template>
+
     <div class="intake">
-      <!-- 举报记录 · 七海案（含证物 1-1） -->
-      <article :id="RECORD_1.id" class="record record--intake reveal">
+      <!-- 庭审入口提前：先穿上法袍，再读报告 -->
+      <section class="court-entry reveal" aria-labelledby="intake-court-title">
+        <h3 id="intake-court-title" class="court-entry__title">
+          {{ COURT_ENTRY.title }}
+        </h3>
+
+        <div class="court-entry__lines">
+          <p
+            v-for="line in COURT_ENTRY.lines"
+            :key="line"
+            class="court-entry__line"
+          >
+            {{ line }}
+          </p>
+        </div>
+
+        <p class="court-entry__hint">{{ COURT_ENTRY.hint }}</p>
+
+        <button type="button" class="court-entry__btn" @click="openCourt">
+          {{ COURT_ENTRY.button }}
+        </button>
+      </section>
+
+      <!-- 旧报告标题：现在排在庭审入口之后 -->
+      <header ref="reportHeadRef" class="report reveal">
+        <h3 id="intake-report-title" class="report__title">{{ REPORT.title }}</h3>
+        <p class="report__lead">{{ REPORT.lead }}</p>
+      </header>
+
+      <!-- 七海案：案情登记 + 证物 1-1 -->
+      <article
+        :id="RECORD_1.id"
+        class="record reveal"
+        :aria-labelledby="`${RECORD_1.id}-title`"
+      >
         <p class="record__tag">{{ RECORD_1.tag }}</p>
-        <h3 class="record__title">{{ RECORD_1.title }}</h3>
+        <h4 :id="`${RECORD_1.id}-title`" class="record__title">
+          {{ RECORD_1.title }}
+        </h4>
 
         <div class="record__body">
           <p
@@ -76,90 +147,55 @@ const hookBlocks = HOOK.map((block) => ({
           </p>
         </div>
 
-        <section class="evidence" aria-labelledby="intake-evidence-title">
-          <h3 id="intake-evidence-title" class="evidence__title">
-            {{ storyboard.eyebrow }}
-          </h3>
-          <p class="evidence__lead">{{ storyboard.lead }}</p>
+        <section
+          :id="EVIDENCE_1.anchor"
+          class="evidence"
+          aria-labelledby="intake-evidence-title"
+        >
+          <p class="evidence__eyebrow">{{ EVIDENCE_1.eyebrow }}</p>
+          <p class="evidence__lead">{{ EVIDENCE_1.lead }}</p>
+          <h5 id="intake-evidence-title" class="evidence__title">
+            {{ EVIDENCE_1.title }}
+          </h5>
 
-          <div :id="storyboard.anchor" class="evidence__visual">
-            <p class="evidence__visual-title">{{ storyboard.title }}</p>
-            <p class="evidence__visual-head">
-              <span class="evidence__visual-tag">{{ storyboard.dossier.tag }}</span>
-              <span class="evidence__visual-dossier">{{ storyboard.dossier.title }}</span>
-            </p>
-
-            <EvidencePair :images="media.evidence11" />
-          </div>
-
-          <p class="evidence__detail" v-html="storyboardDetailHtml"></p>
-          <p class="evidence__victim">{{ storyboard.victimNote }}</p>
+          <IntakeEvidence
+            :frames="EVIDENCE_1.frames"
+            :videos="EVIDENCE_1.videos"
+            :replay="EVIDENCE_1.replay"
+            :note="EVIDENCE_1.note"
+          />
         </section>
       </article>
 
-      <!-- 举报记录 · 明星换脸案 -->
-      <article :id="RECORD_2.id" class="record record--court reveal">
-        <p class="record__tag record__tag--alert">{{ RECORD_2.tag }}</p>
-        <h3 class="record__title">{{ RECORD_2.title }}</h3>
-
-        <div class="record__body">
-          <p
-            v-for="(paragraph, index) in RECORD_2.paragraphs"
-            :key="index"
-            class="record__p"
-            :class="{ 'record__p--lead': index === 0 }"
-          >
-            {{ paragraph.text }}
-          </p>
-        </div>
-
-        <div class="intake-rules">
-          <div v-for="(rule, index) in RECORD_2.rules" :key="rule.no" class="intake-rule">
-            <p class="intake-rule__no">{{ rule.no }}</p>
-            <h4 class="intake-rule__title">{{ rule.title }}</h4>
-            <p class="intake-rule__text" v-html="rulesHtml[index]"></p>
-          </div>
-        </div>
-      </article>
-
-      <!-- 法官入口 + 全屏庭审 -->
-      <div class="reveal">
-        <JudgeScene />
-      </div>
-
-      <!-- 群众举报的连锁 -->
-      <div class="hook reveal">
+      <!-- 证物之后的正文：逐段保留原文 -->
+      <div class="followup reveal">
         <p
-          v-for="(block, index) in hookBlocks"
-          :id="block.id"
+          v-for="(paragraph, index) in FOLLOWUP"
           :key="index"
-          class="hook__p"
-          v-html="block.html"
-        ></p>
+          class="followup__p"
+          :class="{
+            'followup__p--lead': index === 0,
+            'followup__p--last': index === FOLLOWUP.length - 1,
+          }"
+        >
+          {{ paragraph }}
+        </p>
       </div>
 
-      <!-- 立案 CTA：只服务静态文档流；scene 模式由法庭收槌推进 -->
-      <div v-if="!sceneMode" class="intake-cta reveal">
-        <a class="intake-cta__link" :href="CTA.href">{{ CTA.label }}</a>
-        <span class="intake-cta__note">{{ CTA.note }}</span>
+      <!-- 唯一推进入口 -->
+      <div class="intake-next reveal">
+        <button type="button" class="intake-next__btn" @click="handleNext">
+          {{ NEXT_CTA.label }}
+        </button>
       </div>
-
-      <p class="intake-source reveal">{{ SOURCE_NOTE }}</p>
-
-      <!-- 法庭完成（intake 已 pin）后回到本幕：页底给出明确的下一幕入口。
-           静态阅读 / 未完成庭审时不显示；下一步由 goTo 推进到已访问的 homogeneous。 -->
-      <button
-        v-if="showNextStep"
-        type="button"
-        class="intake-next reveal"
-        @click="goTo('homogeneous')"
-      >
-        进入 01 侵权 →
-      </button>
-
-      <!-- 旧贴证据条：scene 模式不渲染，避免和法庭推进重复、也避免死链 -->
-      <PinBar v-if="!sceneMode" group="intake" class="reveal" />
     </div>
+
+    <!-- 由 B 实现的全屏庭审；本页只负责开关与结束回调 -->
+    <CourtroomExperience
+      :open="courtOpen"
+      @close="courtOpen = false"
+      @finish="onCourtFinish"
+    />
   </ChapterShell>
 </template>
 
@@ -169,6 +205,206 @@ const hookBlocks = HOOK.map((block) => ({
   flex-direction: column;
   min-width: 0;
   gap: clamp(1.75rem, 3.2vw, 2.75rem);
+}
+
+/* ============================================================
+   顶部红色警示条（SectionHead #before-title）
+   ============================================================ */
+
+.intake-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin: 0 0 clamp(1.1rem, 2.4vw, 1.7rem);
+  padding: 0.7rem 0.95rem 0.7rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--alert) 44%, var(--line));
+  border-left: 4px solid var(--alert);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--alert-soft) 86%, var(--paper));
+  color: color-mix(in srgb, var(--alert) 82%, var(--ink));
+  font-family: var(--font-serif);
+  font-size: clamp(0.9rem, 0.42vw + 0.8rem, 1.05rem);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.intake-alert::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-top: 0.62em;
+  border-radius: 50%;
+  background: var(--alert);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--alert) 18%, transparent);
+}
+
+/* ============================================================
+   庭审入口卡
+   ============================================================ */
+
+.court-entry {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1.4rem, 4vw, 2.6rem);
+  border: 1px solid color-mix(in srgb, var(--gold) 52%, transparent);
+  border-radius: var(--radius-panel);
+  background:
+    repeating-linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0.018) 0 1px,
+      transparent 1px 14px
+    ),
+    radial-gradient(
+      120% 132% at 82% 0%,
+      color-mix(in srgb, var(--string) 62%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(158deg, #221214 0%, #130f0b 62%, #0b0907 100%);
+  box-shadow:
+    0 26px 60px -34px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 color-mix(in srgb, var(--gold) 22%, transparent);
+  color: #f0e2c6;
+}
+
+.court-entry::before {
+  content: "";
+  position: absolute;
+  inset: 0.55rem;
+  z-index: 0;
+  border: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
+  border-radius: calc(var(--radius-panel) - 0.5rem);
+  pointer-events: none;
+}
+
+.court-entry__title,
+.court-entry__lines,
+.court-entry__hint,
+.court-entry__btn {
+  position: relative;
+  z-index: 1;
+}
+
+.court-entry__title {
+  margin: 0;
+  color: #f7ead0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.35rem, 1rem + 1.6vw, 2rem);
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  line-height: 1.45;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.court-entry__title::before {
+  content: "";
+  display: block;
+  width: 2.75rem;
+  height: 2px;
+  margin-bottom: 1rem;
+  background: var(--gold);
+  opacity: 0.82;
+}
+
+.court-entry__lines {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: clamp(1rem, 2.4vw, 1.4rem);
+}
+
+.court-entry__line {
+  color: color-mix(in srgb, #f0e2c6 84%, transparent);
+  font-size: var(--text-md);
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+
+.court-entry__hint {
+  margin-top: 0.9rem;
+  color: color-mix(in srgb, #f0e2c6 56%, transparent);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  line-height: 1.7;
+}
+
+.court-entry__btn {
+  margin-top: clamp(1.2rem, 3vw, 1.8rem);
+  padding: 0.85rem 1.9rem;
+  border: 1px solid color-mix(in srgb, var(--gold) 78%, transparent);
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: #f4e4c2;
+  font-family: var(--font-serif);
+  font-size: var(--text-md);
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.26);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.court-entry__btn:hover {
+  background: var(--gold);
+  color: #1a1008;
+  transform: translateY(-1px);
+  box-shadow: 0 14px 30px -18px rgba(0, 0, 0, 0.9);
+}
+
+.court-entry__btn:active {
+  transform: translateY(0);
+}
+
+/* ============================================================
+   旧报告标题 / lead
+   ============================================================ */
+
+.report {
+  position: relative;
+  min-width: 0;
+  max-width: 58rem;
+  padding-top: clamp(1.1rem, 2.4vw, 1.6rem);
+  border-top: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
+  scroll-margin-top: clamp(1rem, 6vh, 3rem);
+}
+
+.report::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: clamp(2.5rem, 7vw, 5rem);
+  height: 2px;
+  background: var(--alert);
+  opacity: 0.82;
+}
+
+.report__title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 1.1rem + 1.8vw, 2.15rem);
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  line-height: 1.42;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.report__lead {
+  margin-top: var(--space-3);
+  color: var(--ink-dim);
+  font-family: var(--font-kai);
+  font-size: var(--text-md);
+  letter-spacing: 0.02em;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
 }
 
 /* ============================================================
@@ -216,10 +452,6 @@ const hookBlocks = HOOK.map((block) => ({
   pointer-events: none;
 }
 
-.record--court::before {
-  background: linear-gradient(180deg, var(--alert), transparent 74%);
-}
-
 .record__tag {
   display: inline-block;
   max-width: 100%;
@@ -232,11 +464,6 @@ const hookBlocks = HOOK.map((block) => ({
   letter-spacing: 0.06em;
   line-height: 1.7;
   overflow-wrap: anywhere;
-}
-
-.record__tag--alert {
-  border-bottom-color: color-mix(in srgb, var(--alert) 40%, transparent);
-  color: color-mix(in srgb, var(--alert) 76%, var(--ink));
 }
 
 .record__title {
@@ -278,27 +505,15 @@ const hookBlocks = HOOK.map((block) => ({
   margin-top: clamp(1.6rem, 3vw, 2.2rem);
   padding-top: clamp(1.3rem, 2.6vw, 1.8rem);
   border-top: 1px dashed color-mix(in srgb, var(--line) 92%, transparent);
+  scroll-margin-top: clamp(1rem, 6vh, 3rem);
 }
 
-.evidence__title {
-  position: relative;
-  padding-left: 1.1rem;
-  color: var(--ink);
-  font-family: var(--font-kai);
-  font-size: var(--text-lg);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  line-height: 1.5;
-}
-
-.evidence__title::before {
-  content: "";
-  position: absolute;
-  top: 0.32em;
-  bottom: 0.32em;
-  left: 0;
-  width: 3px;
-  background: var(--alert);
+.evidence__eyebrow {
+  color: color-mix(in srgb, var(--alert) 72%, var(--ink));
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.14em;
+  line-height: 1.7;
 }
 
 .evidence__lead {
@@ -309,249 +524,93 @@ const hookBlocks = HOOK.map((block) => ({
   line-height: 1.8;
 }
 
-/* 证物 1-1：标题、卷宗编号与双图都保留，图片本身由 EvidencePair 呈现。 */
-.evidence__visual {
-  min-width: 0;
-  margin-top: clamp(1rem, 2vw, 1.4rem);
-  scroll-margin-top: clamp(5rem, 12vh, 7rem);
-}
-
-.evidence__visual-title {
+.evidence__title {
+  position: relative;
+  margin-top: var(--space-3);
+  padding-left: 1.1rem;
   color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: var(--text-md);
+  font-family: var(--font-kai);
+  font-size: var(--text-lg);
+  font-weight: 600;
   letter-spacing: 0.02em;
-  line-height: 1.6;
+  line-height: 1.55;
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
 
-.evidence__visual-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.2rem 0.9rem;
-  margin-top: 0.45rem;
-  padding: 0.45rem 0.75rem;
-  border: 1px solid color-mix(in srgb, var(--gold) 26%, var(--line));
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--paper-2) 72%, transparent);
-}
-
-.evidence__visual-tag {
-  color: color-mix(in srgb, var(--gold) 74%, var(--ink));
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.12em;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-
-.evidence__visual-dossier {
-  min-width: 0;
-  color: var(--ink-dim);
-  font-family: var(--font-serif);
-  font-size: var(--text-xs);
-  letter-spacing: 0.03em;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-
-.evidence__detail {
-  margin-top: var(--space-4);
-  color: var(--ink-dim);
-  font-size: var(--text-base);
-  line-height: 1.95;
-  overflow-wrap: anywhere;
-}
-
-.evidence__victim {
-  position: relative;
-  margin-top: var(--space-3);
-  padding: 0.8rem 1rem 0.8rem 1.1rem;
-  border: 1px solid color-mix(in srgb, var(--alert) 30%, var(--line));
-  border-left: 3px solid var(--alert);
-  border-radius: var(--radius-md);
-  background: var(--alert-soft);
-  color: var(--ink);
-  font-size: var(--text-base);
-  line-height: 1.9;
-  overflow-wrap: anywhere;
-}
-
-/* ============================================================
-   裁判要点
-   ============================================================ */
-
-.intake-rules {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: var(--space-3);
-  margin-top: var(--space-6);
-}
-
-.intake-rule {
-  min-width: 0;
-  padding: var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--alert) 26%, var(--line));
-  border-left: 3px solid var(--alert);
-  border-radius: var(--radius-card);
-  background: color-mix(in srgb, var(--alert-soft) 55%, transparent);
-}
-
-.intake-rule__no {
-  color: color-mix(in srgb, var(--alert) 76%, var(--ink));
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.12em;
-  line-height: 1.6;
-}
-
-.intake-rule__title {
-  margin-top: var(--space-2);
-  color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: 1.05rem;
-  font-weight: 600;
-  line-height: 1.55;
-}
-
-.intake-rule__text {
-  margin-top: var(--space-2);
-  color: var(--ink-dim);
-  font-size: var(--text-sm);
-  line-height: 1.9;
-  overflow-wrap: anywhere;
-}
-
-.intake-rule__text :deep(b) {
-  color: var(--ink);
-}
-
-/* ============================================================
-   hook / CTA / 来源
-   ============================================================ */
-
-.hook {
-  display: grid;
-  gap: var(--space-4);
-  padding-left: clamp(1rem, 2.2vw, 1.5rem);
-  border-left: 2px solid var(--string);
-}
-
-.hook__p {
-  color: var(--ink);
-  font-size: var(--text-md);
-  line-height: 1.95;
-  overflow-wrap: anywhere;
-}
-
-.hook__p:last-child {
-  font-size: var(--text-lg);
-  line-height: 1.8;
-}
-
-.hook__p :deep(b) {
-  color: color-mix(in srgb, var(--string) 76%, var(--ink));
-}
-
-.intake-cta {
-  padding-top: var(--space-2);
-  text-align: center;
-}
-
-.intake-cta__link {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  padding: 0.95rem 1.8rem;
-  border: 1px solid var(--gold);
-  border-radius: var(--radius-button);
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: var(--text-md);
-  letter-spacing: 0.14em;
-  line-height: 1.5;
-  text-align: center;
-  text-decoration: none;
-  box-shadow: var(--shadow-1);
-  transition:
-    color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
-}
-
-.intake-cta__link::before {
+.evidence__title::before {
   content: "";
   position: absolute;
-  inset: 4px;
-  border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
-  pointer-events: none;
+  top: 0.3em;
+  bottom: 0.3em;
+  left: 0;
+  width: 3px;
+  background: var(--alert);
 }
 
-.intake-cta__link:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-  transform: translateY(-2px);
+/* ============================================================
+   证物后文案
+   ============================================================ */
+
+.followup {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 54rem;
+  padding-left: clamp(1rem, 2.4vw, 1.6rem);
+  border-left: 2px solid color-mix(in srgb, var(--alert) 48%, transparent);
 }
 
-.intake-cta__link:active {
-  transform: translateY(0);
-}
-
-.intake-cta__note {
-  display: block;
-  margin-top: var(--space-3);
-  color: var(--ink-dim);
-  font-size: var(--text-sm);
-  letter-spacing: 0.02em;
-  line-height: 1.7;
-}
-
-.intake-source {
-  margin-top: 0;
-  padding-top: var(--space-3);
-  border-top: 1px dashed var(--line);
-  color: var(--ink-dim);
-  font-size: var(--text-xs);
-  letter-spacing: 0.04em;
-  line-height: 1.8;
+.followup__p {
+  color: var(--ink);
+  font-size: var(--text-md);
+  line-height: 1.95;
   overflow-wrap: anywhere;
 }
 
-.intake > .pinbar {
-  margin-top: 0;
+.followup__p--lead {
+  font-family: var(--font-kai);
+  font-size: var(--text-lg);
+  line-height: 1.85;
 }
 
-/* 法庭完成后的“下一幕”按钮：沿用暗房里的酒红底 / 烫金边与圆角 */
+.followup__p--last {
+  font-size: var(--text-lg);
+  line-height: 1.85;
+}
+
+/* ============================================================
+   末尾 CTA
+   ============================================================ */
+
 .intake-next {
-  align-self: center;
-  padding: 0.75rem 1.7rem;
-  border: 1px solid color-mix(in srgb, var(--gold) 52%, transparent);
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-2);
+}
+
+.intake-next__btn {
+  padding: 0.9rem 2rem;
+  border: 1px solid color-mix(in srgb, var(--gold) 64%, transparent);
   border-radius: var(--radius-button);
   background: var(--string);
   color: var(--selection-ink);
   font-family: var(--font-serif);
-  font-size: var(--text-base);
+  font-size: var(--text-md);
   letter-spacing: 0.16em;
   line-height: 1.5;
   text-indent: 0.16em;
-  box-shadow: 0 14px 30px -18px var(--shadow-color);
+  box-shadow: 0 16px 34px -20px var(--shadow-color);
   transition:
     filter var(--duration-fast) var(--ease-out),
     transform var(--duration-fast) var(--ease-out);
 }
 
-.intake-next:hover {
+.intake-next__btn:hover {
   filter: brightness(1.08);
   transform: translateY(-1px);
 }
 
-.intake-next:active {
+.intake-next__btn:active {
   transform: translateY(0);
 }
 
@@ -560,6 +619,52 @@ const hookBlocks = HOOK.map((block) => ({
    ============================================================ */
 
 @media (max-width: 640px) {
+  .intake-alert {
+    padding: 0.62rem 0.75rem 0.62rem 0.8rem;
+    font-size: 0.82rem;
+    line-height: 1.7;
+  }
+
+  .court-entry {
+    padding: 1.15rem 1rem 1.25rem;
+  }
+
+  .court-entry__title {
+    font-size: 1.2rem;
+  }
+
+  .court-entry__title::before {
+    margin-bottom: 0.8rem;
+  }
+
+  .court-entry__line {
+    font-size: 0.9rem;
+    line-height: 1.8;
+  }
+
+  .court-entry__btn {
+    width: 100%;
+    padding: 0.85rem 1rem;
+    font-size: var(--text-base);
+  }
+
+  .report__title {
+    font-size: 1.35rem;
+  }
+
+  .followup {
+    gap: var(--space-3);
+  }
+
+  .followup__p {
+    font-size: var(--text-base);
+  }
+
+  .followup__p--lead,
+  .followup__p--last {
+    font-size: var(--text-md);
+  }
+
   .record {
     padding: 1.15rem 1rem;
   }
@@ -573,24 +678,11 @@ const hookBlocks = HOOK.map((block) => ({
     letter-spacing: 0.03em;
   }
 
-  .evidence__visual-title {
-    font-size: var(--text-base);
-  }
-
-  .evidence__visual-head {
-    gap: 0.15rem 0.5rem;
-    padding: 0.4rem 0.6rem;
-  }
-
-  .intake-rules {
-    gap: var(--space-2);
-  }
-
-  .intake-cta__link {
+  .intake-next__btn {
     width: 100%;
     padding: 0.9rem 1rem;
     font-size: var(--text-base);
-    letter-spacing: 0.08em;
+    letter-spacing: 0.1em;
   }
 }
 </style>

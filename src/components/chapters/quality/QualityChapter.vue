@@ -1,17 +1,19 @@
 <script setup>
 import SectionHead from '@/components/ui/SectionHead.vue'
+import PaperCard from '@/components/design/PaperCard.vue'
 import Pin3D from '@/components/design/Pin3D.vue'
-import Stamp3D from '@/components/design/Stamp3D.vue'
-import { META } from '@/data/chapters/quality.js'
+import QualityCarousel from '@/components/chapters/quality/QualityCarousel.vue'
+import RetentionChart from '@/components/chapters/quality/RetentionChart.vue'
+import { META, RETENTION } from '@/data/chapters/quality.js'
 
 /**
- * 05 内容春天 · 高质量内容 —— 空章。
+ * 05 高质量内容 —— 破亿突围：AI短剧的高质量时代
  *
- * 只渲染章号 05、结构标题，以及空档案中央的「证据待上传」纸章状态；
- * 没有 lead、正文、解释、pinbar 或证据卡。
- * 空档案纸面本身是 aria-hidden 的装饰；纸章是页面正文，带可读标签，
- * 不能被父级 aria-hidden 吞掉。
- * 推进按钮由 SceneFooter 负责（继续到结案陈词）。
+ * 结构：章节头 → 逐字引言 → 16 部爆款案例轮播（红果 / 抖音 tabs）
+ * → 留存分析（自定义 SVG）→ 口径 / 读图提示 / 来源 / 样本。
+ *
+ * 本章只呈现任务给定的案例与留存事实；不新增解读或来源。
+ * 页脚推进由 SceneStage 的 SceneFooter 接管（quality → boundary）。
  */
 </script>
 
@@ -22,26 +24,51 @@ import { META } from '@/data/chapters/quality.js'
     aria-labelledby="quality-title"
     data-chapter="quality"
   >
-    <SectionHead :no="META.chapter" :title="META.title" heading-id="quality-title" />
+    <SectionHead
+      heading-id="quality-title"
+      :no="META.chapter"
+      :kicker="META.eyebrow"
+      :title="META.title"
+    />
 
-    <div class="quality-blank-frame">
-      <div class="quality-blank" aria-hidden="true">
-        <Pin3D class="quality-blank__pin pin-3d--pin-top" size="lg" />
-        <span class="quality-blank__fold"></span>
-        <span class="quality-blank__rule quality-blank__rule--left"></span>
-        <span class="quality-blank__rule quality-blank__rule--right"></span>
+    <div class="chapter-body quality__body">
+      <div class="quality-intro">
+        <p class="quality-lead">{{ META.lead }}</p>
       </div>
 
-      <span class="quality-blank__status">
-        <Stamp3D
-          class="quality-blank__stamp"
-          tone="ink"
-          size="lg"
-          :angle="-3"
-          text="证据待上传"
-          label="证据待上传"
-        />
-      </span>
+      <QualityCarousel />
+
+      <section
+        id="quality-retention"
+        class="quality-retention"
+        aria-labelledby="quality-retention-title"
+      >
+        <header class="quality-retention__head">
+          <p class="quality-retention__kicker">{{ RETENTION.eyebrow }}</p>
+          <h3 id="quality-retention-title" class="quality-retention__title">
+            {{ RETENTION.title }}
+          </h3>
+          <p class="quality-retention__legend">{{ RETENTION.legend }}</p>
+        </header>
+
+        <PaperCard as="figure" tone="kraft" class="quality-retention__panel">
+          <Pin3D class="quality-retention__pin pin-3d--pin-top" size="md" />
+
+          <div class="quality-retention__chart">
+            <RetentionChart :data="RETENTION" />
+          </div>
+
+          <figcaption class="quality-retention__caption">
+            <p class="quality-retention__note">{{ RETENTION.note }}</p>
+            <p class="quality-retention__hint">{{ RETENTION.hint }}</p>
+
+            <div class="quality-retention__meta">
+              <p class="quality-retention__source">{{ RETENTION.source }}</p>
+              <p class="quality-retention__sample">{{ RETENTION.sample }}</p>
+            </div>
+          </figcaption>
+        </PaperCard>
+      </section>
     </div>
   </section>
 </template>
@@ -52,167 +79,264 @@ html[data-scene-mode="1"] .chapter--quality {
   padding-bottom: clamp(2.5rem, 7vh, 4rem);
 }
 
-/* 空章仍保留一个完整章节的呼吸空间，但不加载任何正文。 */
 .chapter--quality {
-  display: flex;
-  min-height: clamp(30rem, 64svh, 44rem);
-  flex-direction: column;
+  min-width: 0;
 }
 
-.chapter--quality .section-head {
-  flex: 0 0 auto;
-  margin-bottom: clamp(2rem, 4vw, 3rem);
+.quality__body {
+  min-width: 0;
 }
 
-/* 空档案外框：纸面与中央纸章共用同一块定位区域。 */
-.quality-blank-frame {
+.quality__body > * + * {
+  margin-top: clamp(2.3rem, 4.6vw, 3.6rem);
+}
+
+/* ============================================================
+   引言
+   ============================================================ */
+
+.quality-intro {
   position: relative;
-  display: flex;
-  flex: 1 1 auto;
-  width: min(100%, var(--content-max));
+  width: min(100%, 58rem);
   margin-inline: auto;
-}
-
-/* 极简空档案：一张有折角、打孔与横线的空白卷宗纸。 */
-.quality-blank {
-  position: relative;
-  flex: 1 1 auto;
-  width: 100%;
-  min-height: clamp(13rem, 30svh, 22rem);
-  border: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
-  border-radius: var(--radius-card);
+  padding: clamp(1.15rem, 2.6vw, 1.7rem) clamp(1.1rem, 3vw, 2rem);
+  border: 1px solid color-mix(in srgb, var(--line-strong) 60%, transparent);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--radius-md);
   background:
-    repeating-linear-gradient(
-      180deg,
-      transparent 0 2.55rem,
-      color-mix(in srgb, var(--line) 34%, transparent) 2.55rem calc(2.55rem + 1px)
-    ),
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--paper) 68%, transparent),
-      color-mix(in srgb, var(--paper-2) 24%, transparent)
-    );
+    radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--gold) 10%, transparent), transparent 58%),
+    color-mix(in srgb, var(--paper) 52%, transparent);
   box-shadow: var(--shadow-1);
-  opacity: 0.86;
 }
 
-.quality-blank__pin {
-  z-index: 4;
-}
-
-/* 左上角的档案页签 */
-.quality-blank::before {
+.quality-intro::after {
   content: "";
   position: absolute;
-  top: -1px;
-  left: clamp(1.5rem, 4vw, 3rem);
-  width: clamp(3.5rem, 8vw, 5.5rem);
-  height: clamp(0.9rem, 1.8vw, 1.2rem);
-  border: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
-  border-bottom: 0;
-  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
-  background: var(--paper);
-}
-
-/* 左侧打孔 */
-.quality-blank::after {
-  content: "";
-  position: absolute;
-  top: 1.6rem;
-  bottom: 1.6rem;
-  left: clamp(0.8rem, 2vw, 1.25rem);
-  width: 0.55rem;
-  background: radial-gradient(
-      circle,
-      var(--bg) 0 0.16rem,
-      transparent 0.17rem
-    )
-    0 0 / 0.55rem 1.9rem repeat-y;
-  opacity: 0.72;
-}
-
-.quality-blank__fold {
-  position: absolute;
-  top: -1px;
-  right: -1px;
-  width: clamp(1.1rem, 2.4vw, 1.6rem);
-  height: clamp(1.1rem, 2.4vw, 1.6rem);
-  border-radius: 0 var(--radius-card) 0 0;
-  background: linear-gradient(
-    225deg,
-    var(--bg) 0 47%,
-    color-mix(in srgb, var(--line) 80%, transparent) 47% 50%,
-    transparent 50%
-  );
-}
-
-.quality-blank__rule {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: color-mix(in srgb, var(--line) 46%, transparent);
-}
-
-.quality-blank__rule--left {
-  left: 22%;
-}
-
-.quality-blank__rule--right {
-  right: 14%;
-}
-
-/* 「证据待上传」纸章：空档案中央略偏下。
-   独立于 aria-hidden 的纸面，也不继承其 0.86 透明度，
-   暗/亮主题下都保持足够对比。 */
-.quality-blank__status {
-  position: absolute;
-  top: 54%;
-  right: clamp(0.75rem, 5%, 2.5rem);
-  left: clamp(0.75rem, 5%, 2.5rem);
-  z-index: 3;
-  display: flex;
-  justify-content: center;
-  transform: translateY(-50%);
+  top: 0.6rem;
+  right: 0.6rem;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-top: 1px solid color-mix(in srgb, var(--gold) 42%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--gold) 42%, transparent);
+  opacity: 0.7;
   pointer-events: none;
 }
 
-.quality-blank-frame .quality-blank__stamp {
-  max-width: 100%;
-  color: color-mix(in srgb, var(--seal-red) 45%, var(--ink) 55%);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--paper) 94%, #fff 6%),
-      color-mix(in srgb, var(--paper) 96%, var(--bg) 4%)
-    );
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--paper) 58%, transparent),
-    0 3px 0 color-mix(in srgb, var(--line) 58%, transparent),
-    0 10px 22px -12px rgba(0, 0, 0, 0.6);
-  font-size: clamp(1.15rem, 0.8rem + 1.2vw, 1.5rem);
-  letter-spacing: 0.12em;
-  text-indent: 0.12em;
+.quality-lead {
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.02rem, 0.96rem + 0.38vw, 1.22rem);
+  letter-spacing: 0.015em;
+  line-height: 2.02;
+  overflow-wrap: anywhere;
+  text-align: justify;
+  text-justify: inter-ideograph;
 }
+
+/* ============================================================
+   留存分析
+   ============================================================ */
+
+.quality-retention {
+  width: min(100%, 71rem);
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.quality-retention__head {
+  max-width: 58rem;
+  margin-inline: auto;
+}
+
+.quality-retention__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: color-mix(in srgb, var(--gold) 86%, var(--ink));
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.2em;
+  line-height: 1.5;
+}
+
+.quality-retention__kicker::before {
+  content: "";
+  width: 0.42rem;
+  height: 0.42rem;
+  flex: 0 0 auto;
+  background: var(--gold);
+  transform: rotate(45deg);
+}
+
+.quality-retention__title {
+  max-width: 52rem;
+  margin-top: 0.65rem;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.3rem, 1.08rem + 1vw, 1.86rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.quality-retention__legend {
+  max-width: 50rem;
+  margin-top: clamp(0.75rem, 1.8vw, 1rem);
+  padding-left: 0.9rem;
+  border-left: 2px solid color-mix(in srgb, var(--gold) 46%, transparent);
+  color: var(--ink-dim);
+  font-size: var(--text-sm);
+  letter-spacing: 0.015em;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+
+.quality-retention__panel {
+  position: relative;
+  margin-top: clamp(1.3rem, 3vw, 2rem);
+  padding: clamp(1.25rem, 3vw, 2rem) clamp(0.9rem, 3vw, 1.9rem)
+    clamp(0.95rem, 2.5vw, 1.4rem);
+}
+
+.quality-retention__pin {
+  z-index: 4;
+}
+
+.quality-retention__chart {
+  position: relative;
+  min-width: 0;
+  margin-top: clamp(0.9rem, 2vw, 1.25rem);
+  padding: clamp(0.35rem, 1.2vw, 0.7rem);
+  border: 1px solid color-mix(in srgb, var(--gold) 16%, var(--line));
+  border-radius: var(--radius-md);
+  background:
+    radial-gradient(ellipse at 22% 0%, color-mix(in srgb, var(--gold) 5%, transparent), transparent 58%),
+    color-mix(in srgb, var(--bg-2) 22%, transparent);
+  overflow: hidden;
+}
+
+/* ============================================================
+   口径 / 读图提示 / 来源
+   ============================================================ */
+
+.quality-retention__caption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: clamp(0.9rem, 2vw, 1.2rem);
+  padding-top: clamp(0.8rem, 2vw, 1rem);
+  border-top: 1px dashed color-mix(in srgb, var(--gold) 24%, var(--line));
+}
+
+.quality-retention__note {
+  color: var(--ink);
+  font-size: var(--text-sm);
+  letter-spacing: 0.01em;
+  line-height: 1.95;
+  overflow-wrap: anywhere;
+}
+
+.quality-retention__hint {
+  padding: 0.55rem 0.75rem;
+  border-left: 2px solid color-mix(in srgb, var(--gold) 48%, transparent);
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+  background: color-mix(in srgb, var(--gold) 5%, transparent);
+  color: var(--ink-dim);
+  font-size: 0.72rem;
+  letter-spacing: 0.01em;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+
+.quality-retention__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.4rem;
+  margin-top: 0.15rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid color-mix(in srgb, var(--line) 62%, transparent);
+}
+
+.quality-retention__source,
+.quality-retention__sample {
+  color: var(--ink-dim);
+  font-family: var(--font-mono);
+  font-size: 0.63rem;
+  letter-spacing: 0.03em;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.quality-retention__source {
+  flex: 1 1 28rem;
+  min-width: 0;
+}
+
+.quality-retention__sample {
+  flex: 0 1 auto;
+}
+
+/* ============================================================
+   响应式
+   ============================================================ */
 
 @media (max-width: 899px) {
   html[data-scene-mode="1"] .chapter--quality {
     padding-top: clamp(2.25rem, 6vh, 3.5rem);
     padding-bottom: clamp(2rem, 6vh, 3rem);
   }
+
+  .quality__body > * + * {
+    margin-top: clamp(1.9rem, 4.5vw, 2.6rem);
+  }
+
+  .quality-retention__panel {
+    padding-inline: clamp(0.75rem, 3.5vw, 1.2rem);
+  }
 }
 
 @media (max-width: 640px) {
-  .chapter--quality {
-    min-height: 33rem;
+  .quality-intro {
+    padding: 1rem 0.95rem 1.05rem;
   }
 
-  .quality-blank__rule--left {
-    left: 16%;
+  .quality-lead {
+    font-size: 1rem;
+    line-height: 1.96;
   }
 
-  .quality-blank__rule--right {
-    right: 11%;
+  .quality-retention__title {
+    font-size: 1.24rem;
+    line-height: 1.55;
+  }
+
+  .quality-retention__legend {
+    font-size: 0.8rem;
+    line-height: 1.8;
+  }
+
+  .quality-retention__panel {
+    padding: 1.1rem 0.7rem 0.95rem;
+  }
+
+  .quality-retention__chart {
+    padding: 0.25rem;
+  }
+
+  .quality-retention__note {
+    font-size: 0.8rem;
+    line-height: 1.9;
+  }
+
+  .quality-retention__hint {
+    font-size: 0.69rem;
+  }
+
+  .quality-retention__source,
+  .quality-retention__sample {
+    font-size: 0.6rem;
+    line-height: 1.7;
   }
 }
 </style>
