@@ -6,15 +6,23 @@ import Pin3D from '@/components/design/Pin3D.vue'
 import SalaryBars from '@/components/charts/SalaryBars.vue'
 import JobsChart from '@/components/charts/JobsChart.vue'
 import RichText from '@/components/chapters/spring/RichText.vue'
+import IndustryScaleChart from '@/components/chapters/spring/IndustryScaleChart.vue'
+import ScriptQuoteChart from '@/components/chapters/spring/ScriptQuoteChart.vue'
+import ScriptGuaranteeChart from '@/components/chapters/spring/ScriptGuaranteeChart.vue'
+import JobPriceComparison from '@/components/chapters/spring/JobPriceComparison.vue'
+import EditorQuoteChart from '@/components/chapters/spring/EditorQuoteChart.vue'
+import ScriptRangeChart from '@/components/chapters/spring/ScriptRangeChart.vue'
+import HiringSkillsChart from '@/components/chapters/spring/HiringSkillsChart.vue'
 import { CREATOR, META } from '@/data/chapters/spring.js'
 
 /**
  * 04 · 子幕一：被挤压的创作者（原 ch4）。
  *
  * 作为独立主幕渲染：原 H2 降为 H3；人证李楠 → 证物 3-1 工资条 →
- * 证物 3-2 行业两极 → calligraphy。旧 pinbar / next-lead 只在静态阅读
- * 中保留，幕式舞台由 SceneFooter 统一接管（creator → capacity），
- * 本组件不创建 ScrollTrigger / pin。
+ * 过渡段 → 3-2 行业扩容 → 3-3 行业两极 → 3-4 剧本报价 →
+ * 3-5 剧本保底 → 3-6 ~ 3-9（C2 自包含图表）→ calligraphy。
+ * 旧 pinbar / next-lead 只在静态阅读中保留，幕式舞台由 SceneFooter
+ * 统一接管（creator → capacity），本组件不创建 ScrollTrigger / pin。
  */
 
 const nextHref = computed(() =>
@@ -60,6 +68,19 @@ const nextHref = computed(() =>
           <Pin3D class="salary-sheet__pin pin-3d--pin-top" size="sm" />
           <SalaryBars />
         </div>
+        <RichText class="viz__note" :html="CREATOR.salary.noteHtml" />
+      </div>
+
+      <RichText class="act-bridge" :html="CREATOR.bridge.html" />
+
+      <div :id="CREATOR.industryScale.anchor" class="viz">
+        <span
+          :id="CREATOR.industryScale.alias"
+          class="anchor-alias"
+          aria-hidden="true"
+        ></span>
+        <h4 class="viz__title">{{ CREATOR.industryScale.title }}</h4>
+        <IndustryScaleChart />
       </div>
 
       <div :id="CREATOR.jobs.anchor" class="viz">
@@ -68,6 +89,64 @@ const nextHref = computed(() =>
           <JobsChart />
         </div>
         <RichText class="viz__note" :html="CREATOR.jobs.noteHtml" />
+      </div>
+
+      <div :id="CREATOR.scriptQuote.anchor" class="viz">
+        <span
+          :id="CREATOR.scriptQuote.alias"
+          class="anchor-alias"
+          aria-hidden="true"
+        ></span>
+        <h4 class="viz__title">{{ CREATOR.scriptQuote.title }}</h4>
+        <ScriptQuoteChart />
+      </div>
+
+      <div :id="CREATOR.scriptGuarantee.anchor" class="viz">
+        <span
+          :id="CREATOR.scriptGuarantee.alias"
+          class="anchor-alias"
+          aria-hidden="true"
+        ></span>
+        <h4 class="viz__title">{{ CREATOR.scriptGuarantee.title }}</h4>
+        <ScriptGuaranteeChart />
+        <RichText class="viz__note" :html="CREATOR.scriptGuarantee.noteHtml" />
+        <p class="viz__source">{{ CREATOR.scriptGuarantee.source }}</p>
+      </div>
+
+      <div :id="CREATOR.jobPrices.anchor" class="viz">
+        <span :id="CREATOR.jobPrices.alias" class="anchor-alias" aria-hidden="true"></span>
+        <h4 class="viz__title">{{ CREATOR.jobPrices.title }}</h4>
+        <JobPriceComparison />
+      </div>
+
+      <div :id="CREATOR.editorQuote.anchor" class="viz">
+        <span
+          :id="CREATOR.editorQuote.alias"
+          class="anchor-alias"
+          aria-hidden="true"
+        ></span>
+        <h4 class="viz__title">{{ CREATOR.editorQuote.title }}</h4>
+        <EditorQuoteChart />
+      </div>
+
+      <div :id="CREATOR.scriptRange.anchor" class="viz">
+        <span
+          :id="CREATOR.scriptRange.alias"
+          class="anchor-alias"
+          aria-hidden="true"
+        ></span>
+        <h4 class="viz__title">{{ CREATOR.scriptRange.title }}</h4>
+        <ScriptRangeChart />
+      </div>
+
+      <div :id="CREATOR.hiringSkills.anchor" class="viz">
+        <span
+          :id="CREATOR.hiringSkills.alias"
+          class="anchor-alias"
+          aria-hidden="true"
+        ></span>
+        <h4 class="viz__title">{{ CREATOR.hiringSkills.title }}</h4>
+        <HiringSkillsChart />
       </div>
 
       <div class="calligraphy">
@@ -191,6 +270,26 @@ html[data-scene-mode="1"] .creator-act {
 }
 
 /* ============================================================
+   子幕过渡：从个体创作者转向整个行业
+   ============================================================ */
+
+.act-bridge {
+  max-width: 46rem;
+  padding-left: clamp(0.95rem, 2.4vw, 1.4rem);
+  border-left: 2px solid color-mix(in srgb, var(--gold) 58%, transparent);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.02rem, 0.96rem + 0.22vw, 1.12rem);
+  line-height: 2.05;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.act-bridge :deep(b) {
+  color: color-mix(in srgb, var(--gold) 82%, var(--ink));
+}
+
+/* ============================================================
    人证 · 立体档案卡
    ============================================================ */
 
@@ -246,10 +345,23 @@ html[data-scene-mode="1"] .creator-act {
    ============================================================ */
 
 .viz {
+  position: relative;
   display: flex;
   min-width: 0;
   flex-direction: column;
   gap: 0.85rem;
+}
+
+/* 证据块的语义锚点：ev4x 之外再保留一个稳定的英文别名锚点。 */
+.anchor-alias {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  scroll-margin-top: 2.5rem;
+  pointer-events: none;
 }
 
 .viz__title {
@@ -359,6 +471,32 @@ html[data-scene-mode="1"] .creator-act {
 
 .viz__note :deep(b) {
   color: var(--ink);
+}
+
+.viz__source {
+  max-width: 52rem;
+  margin-top: -0.1rem;
+  color: color-mix(in srgb, var(--ink-faint) 92%, var(--ink-dim));
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.03em;
+  line-height: 1.8;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+/* ============================================================
+   C2 自包含图表的集成
+   3-6 ~ 3-9 的编号标题由本幕统一渲染；C2 组件内部自带的同名
+   h4 在这里隐藏，避免同一张图出现两行标题。若 C2 后续自行
+   移除内部标题，以下选择器自然失效，不影响布局。
+   ============================================================ */
+
+.act-inner .viz :deep(.job-price__head),
+.act-inner .viz :deep(.editor-quote__head),
+.act-inner .viz :deep(.script-range__head),
+.act-inner .viz :deep(.hiring-skills__title) {
+  display: none;
 }
 
 /* ============================================================
@@ -512,7 +650,8 @@ html[data-scene-mode="1"] .creator-act {
   }
 
   .testimony,
-  .viz {
+  .viz,
+  .anchor-alias {
     scroll-margin-top: calc(var(--mobile-bar-height) + 1rem);
   }
 }

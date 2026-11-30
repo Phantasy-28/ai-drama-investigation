@@ -2,7 +2,11 @@
  * 06 边界与归途 —— 纯数据
  * 来源：_analysis/html/boundary.html（证物 5-1 / 5-2 / pinbar）
  *       _analysis/js/script-2.js（1550–1641 行，规则追赶图事件与旁白）
- * 证物 5-2 只保留（壹）（贰）两张有背面的卡片。
+ *
+ * 6.1：治理线替换为五条政策节点（timeline.js CHASE.nodes），
+ *      图表下方改用一句固定解释，不再逐段旁白。
+ * 6.2：旧两张翻转卡（就业 / 授权）改为「平台治理 / 规范授权」两块静态内容，
+ *      旧翻转卡组件保留但页面不再使用。
  */
 
 import { CHASE } from '../timeline.js';
@@ -14,8 +18,8 @@ export const META = {
   title: '边界与归途：在狂奔中锚定方向',
   originalTitle: null,
   leadHtml:
-    '四条线索查完了。结案前最后一页：<b>规则这三年做了什么，追上了多少，还差多少。</b>',
-  leadText: '四条线索查完了。结案前最后一页：规则这三年做了什么，追上了多少，还差多少。',
+    '技术不断拓展创作的可能，规则也在为行业建立更加清晰的秩序。',
+  leadText: '技术不断拓展创作的可能，规则也在为行业建立更加清晰的秩序。',
 };
 
 export const INTRO = {
@@ -29,43 +33,32 @@ export const EVIDENCE_51 = {
   type: 'chaseBlock',
   id: 'ev5',
   anchor: 'ev5',
-  title: '规则一直在追赶',
+  title: '证物6.1 规则渐明：为狂奔的技术划定边界',
   chase: CHASE,
 };
 
 export const EVIDENCE_52 = {
-  type: 'flipCards',
+  type: 'governanceBlocks',
   id: 'ev52',
   anchor: 'ev52',
-  title: '证物 5-2 ｜ 结案时才能翻开的一页',
-  leadHtml:
-    '查到结尾，还有两张卡片没翻开——它们记的是这条流水线的另一种可能。<b>逐一点开</b>。',
-  leadText: '查到结尾，还有两张卡片没翻开——它们记的是这条流水线的另一种可能。逐一点开。',
-  frontSeal: '结案前 · 勿拆',
-  cards: [
+  title: '证物6.2 归途渐显：从侵权争议到规范实践',
+  leadHtml: '规则逐步明晰，行业也在探索新的治理与合作模式。',
+  leadText: '规则逐步明晰，行业也在探索新的治理与合作模式。',
+  // 两块并列静态板块：桌面两列、移动端单列，不需要点击展开
+  blocks: [
     {
-      id: 'employment',
-      front: '证物 5-2（壹）',
-      back: {
-        k: '就业',
-        big: '200 万+ 人',
-        html:
-          '2025 年微短剧行业直接吸纳就业约 69 万人，加上产业链乘数效应，总体贡献预计超 200 万人。岗位没有消失，而是在向头部与精品集中。',
-        text:
-          '2025 年微短剧行业直接吸纳就业约 69 万人，加上产业链乘数效应，总体贡献预计超 200 万人。岗位没有消失，而是在向头部与精品集中。',
-      },
+      id: 'platform',
+      kicker: '平台治理',
+      title: '红果短剧：治理肖像侵权作品超4.3万部',
+      body:
+        '红果短剧发布《关于肖像侵权专项治理的公告》，围绕平台自审、制作预检、侵权投诉三个环节推出相应措施，对肖像侵权问题开展专项治理，截至2026年10月，平台累计拦截、下架、整改疑似存在肖像侵权问题的作品43992部，其中99%由平台主动前置拦截。',
     },
     {
       id: 'license',
-      front: '证物 5-2（贰）',
-      back: {
-        k: '授权',
-        big: '戚薇 ×《末日盛夏》',
-        html:
-          '2026 年 8 月，演员戚薇推出官方授权 AI 数字分身「韩清夏」，主演 AI 漫剧《末日盛夏》——有限授权而非买断肖像权，成为艺人规范化授权的先例。',
-        text:
-          '2026 年 8 月，演员戚薇推出官方授权 AI 数字分身「韩清夏」，主演 AI 漫剧《末日盛夏》——有限授权而非买断肖像权，成为艺人规范化授权的先例。',
-      },
+      kicker: '规范授权',
+      title: '戚薇×《末日盛夏》形象授权',
+      body:
+        '2026年8月，演员戚薇推出官方授权AI数字分身「韩清夏」，主演AI漫剧《末日盛夏》——有限授权而非买断肖像权，成为艺人规范化授权的先例。',
     },
   ],
 };
@@ -73,14 +66,16 @@ export const EVIDENCE_52 = {
 export const PINBAR = {
   group: 'boundary',
   kicker: '本章结案证据',
-  value: '证物 5-1 · 边界与归途',
+  value: '证物6.1 · 边界与归途',
   button: '把本章证据贴上线索板',
 };
 
-export const CONCLUSION = {
-  html: '规则晚了三年才到齐——<b>但它到了。</b>',
-  text: CHASE.conclusion,
-  from: 'chase-note',
+// 章末结语：替换旧结论，逐字使用定稿文案
+export const CLOSING = {
+  html:
+    '技术拓展创作的可能，规则守护创作的价值。<br>当生产效率不再是唯一的竞争优势，如何讲好一个故事，将成为AI短剧新的发展命题。',
+  text:
+    '技术拓展创作的可能，规则守护创作的价值。当生产效率不再是唯一的竞争优势，如何讲好一个故事，将成为AI短剧新的发展命题。',
 };
 
 const BOUNDARY = {
@@ -89,6 +84,7 @@ const BOUNDARY = {
     { type: 'paragraph', ...INTRO },
     EVIDENCE_51,
     EVIDENCE_52,
+    { type: 'calligraphy', ...CLOSING },
     { type: 'pinbar', ...PINBAR },
   ],
   interactions: {
@@ -97,16 +93,13 @@ const BOUNDARY = {
       range: CHASE.range,
       play: CHASE.play,
     },
-    flipCards: {
-      frontSeal: EVIDENCE_52.frontSeal,
-    },
   },
   evidence: {
     group: 'boundary',
     pinbar: PINBAR,
     anchors: ['ev5', 'ev52'],
   },
-  conclusion: CONCLUSION,
+  conclusion: CLOSING,
 };
 
 export default BOUNDARY;

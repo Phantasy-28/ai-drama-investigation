@@ -5,24 +5,22 @@ import PinBar from '@/components/layout/PinBar.vue'
 import PaperCard from '@/components/design/PaperCard.vue'
 import Pin3D from '@/components/design/Pin3D.vue'
 import ChaseTimeline from './ChaseTimeline.vue'
-import FlipEvidenceCards from './FlipEvidenceCards.vue'
+import GovernanceBlocks from './GovernanceBlocks.vue'
 import { sanitizeRich } from './richText.js'
-import { EVIDENCE_51, EVIDENCE_52, INTRO, META, PINBAR } from '@/data/chapters/boundary.js'
+import { EVIDENCE_51, INTRO, META, PINBAR } from '@/data/chapters/boundary.js'
 
 /**
  * 06 边界与归途 · 在狂奔中锚定方向 —— 幕式舞台的主内容。
  *
- * 结构：H2 / lead → 纸页 intro → 证物 5-1 规则追赶图（CHASE）
- *       → 证物 5-2 两张翻转卡。
+ * 结构：H2 / lead → 纸页 intro → 证物6.1 规则渐明（CHASE 五节点）
+ *       → 证物6.2 归途渐显（平台治理 / 规范授权两块静态内容 + 结语）。
+ * 旧翻转卡组件不再渲染（文件保留）。
  *
  * 幕式约束：
  * - 不创建 ScrollTrigger、pin、scrub 或长滚动依赖；滚动由 A 的 .scene-scroll 负责；
  * - boundary → board 由 A 的 SceneFooter「把边界证据贴上线索板」推进并 pinGroup；
  * - 旧 PinBar 只在静态阅读中保留（scene 下 A 也会 CSS 隐藏），不参与幕式推进；
- * - 正文、引文、结论未改写；5-2（叁）空卡删除，导语数量词同步；纸卡层次只用 E 的 PaperCard / Pin3D 补。
- *
- * 062 边界证据保留：CHASE 的 9 个事件 / 两条轨道 / 旁白控制，
- * 以及 5-2 两张翻转卡（原页面（叁）为空卡，已删除）。
+ * - 纸卡层次只用 E 的 PaperCard / Pin3D 补；6.2 改成两块静态卡 + 结语后不再有翻转交互。
  */
 
 const sceneMode =
@@ -56,7 +54,7 @@ const introHtml = computed(() => sanitizeRich(INTRO.html))
 
       <ChaseTimeline :chase="EVIDENCE_51.chase" class="boundary__chase" />
 
-      <FlipEvidenceCards :evidence="EVIDENCE_52" class="boundary__flip" />
+      <GovernanceBlocks class="boundary__gov" />
 
       <!-- 静态阅读保留旧推进件；scene 下由 A 的 SceneFooter 推进，A 也会隐藏它 -->
       <PinBar
@@ -113,10 +111,10 @@ html[data-scene-mode="1"] .boundary {
   overflow-wrap: anywhere;
 }
 
-/* ---------------- 证物 5-1 / 5-2 的纸卡间距 ---------------- */
+/* ---------------- 证物 6.1 / 6.2 的纸卡间距 ---------------- */
 
 .boundary__chase,
-.boundary__flip {
+.boundary__gov {
   min-width: 0;
 }
 

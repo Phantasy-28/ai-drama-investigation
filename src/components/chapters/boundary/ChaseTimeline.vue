@@ -1,19 +1,22 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import BoundaryEvidence from './BoundaryEvidence.vue'
-import { sanitizeRich } from './richText.js'
 import { CHASE } from '@/data/timeline.js'
 import { useReducedMotion } from '@/composables/useReducedMotion.js'
 
 /**
- * 证物 5-1 · 规则追赶图（CHASE）
+ * 证物6.1 · 规则渐明（CHASE）
  *
- * 还原 3.0 HTML「规则一直在追赶」的折线 / 台阶图：
- * - SVG viewBox 900 × 375；X0 = 70，X1 = 860，Y0 = 310，Y1 = 62；
- * - 红色技术曲线 = 原始两段 cubic；墨色规则线 = 原始 steps 台阶；
- * - 事件点按 CHASE.events 的 p 落在 path.getPointAtLength 上，
- *   dy / anchor 决定圆点旁文字的位置，与原文一致；
- * - 年份、事件、图例、旁白、按钮文案全部来自 CHASE，不在组件里改写。
+ * 折线 / 阶梯图，SVG viewBox 900 × 580：
+ * - 红线 = 技术 / 乱象（原始 cubic 曲线），墨线 = 规则 / 治理（五级台阶）；
+ * - 五个治理节点是墨线台阶的转折点：圆点 + 垂直铅垂线 + 一张小纸卡
+ *   （日期 / 政策名两行 / 小标签）；卡片横排挂在图下方，
+ *   末两个节点日期过近时，后一张卡片自动挂到墨线上方，避免重叠；
+ * - 墨线与五张卡片常驻可见（自动推演只推进红线与事件标签），
+ *   保证任何时刻五个政策节点都读得到；
+ * - 技术事件的文字位置由 CHASE.events 的 p / dy / anchor 决定，
+ *   落在 path.getPointAtLength 的真实坐标上；
+ * - 年份刻度在图底，滑杆与自动推演保留，旁白换成 CHASE.note 一句固定解释。
  *
  * 自动推演：挂载约 500ms 后开始，90ms / 步；拖 range 或按暂停即由用户接管。
  * reduced / static 初始化 100%，不自动播放；timer 与测量 rAF 在卸载时清理。
@@ -29,66 +32,95 @@ const data = computed(() => props.chase || CHASE)
 const { isReducedMotion } = useReducedMotion()
 
 /* ------------------------------------------------------------------ */
-/* 几何：与 3.0 HTML 的 xOf / techPath / rulePath 完全对应            */
+/* 几何                                                               */
 /* ------------------------------------------------------------------ */
 
 const X0 = 70
 const X1 = 860
-const Y0 = 310
-const Y1 = 62
+const AXIS_Y = 540
 const YEAR_START = 2023
-const YEAR_SPAN = 3
+// 2023.00 → X0，2026.99 → X1；2026 年 9 月的节点落在图内而不是被裁掉
+const YEAR_SPAN = 3.99
+
+// 墨线起点与五级台阶（台阶高度固定，保证五张卡片都能放下）
+const RULE_BASE_Y = 440
+const RULE_LEVELS = [420, 400, 380, 360, 340]
+
+// 节点卡片（用户坐标，随 viewBox 等比缩放）
+const CARD_W = 132
+const CARD_H = 66
+const CARD_ROW_Y = 456
+const CARD_ABOVE_GAP = 16
 
 const STEP_MS = 90
 const AUTO_DELAY = 500
 
-const RULE_STEPS = [
-  [2024.45, Y0 - 70],
-  [2026.0, Y0 - 110],
-  [2026.4, Y0 - 150],
-  [2026.66, Y0 - 190],
-]
-
-function xOf(year, frac = 0) {
-  return X0 + ((year - YEAR_START + frac) / YEAR_SPAN) * (X1 - X0)
-}
+const TECH_PATH =
+  'M 70 440 C 108.5 426.7, 150.4 416.7, 185.5 400 ' +
+  'C 220.6 383.3, 281.8 373.3, 350.5 340 ' +
+  'C 419.3 306.7, 513.1 242, 598 200 ' +
+  'C 682.9 158, 772.7 101.3, 860 88'
 
 function round2(value) {
   return Math.round(value * 100) / 100
 }
 
-const techPath = computed(() => {
-  const startY = Y0
-  return [
-    `M ${round2(xOf(2023))} ${startY}`,
-    `C ${round2(xOf(2024))} ${Y0 - 40}, ${round2(xOf(2024, 0.6))} ${Y0 - 70}, ${round2(xOf(2025))} ${Y0 - 160}`,
-    `C ${round2(xOf(2025, 0.6))} ${Y0 - 230}, ${round2(xOf(2026))} ${Y0 - 250}, ${round2(xOf(2026))} ${Y1 + 10}`,
-  ].join(' ')
+function xOf(year) {
+  const ratio = (Number(year) - YEAR_START) / YEAR_SPAN
+  return round2(X0 + Math.min(1, Math.max(0, ratio)) * (X1 - X0))
+}
+
+/* ------------------------------------------------------------------ */
+/* 规则 / 治理线：五级台阶 + 每个节点的卡片位置                        */
+/* ------------------------------------------------------------------ */
+
+const ruleGeometry = computed(() => {
+  const source = data.value.nodes || []
+  const parts = [`M ${X0} ${RULE_BASE_Y}`]
+  const points = []
+  let py = RULE_BASE_Y
+
+  source.forEach((node, index) => {
+    const x = xOf(node.year)
+    const level = RULE_LEVELS[Math.min(index, RULE_LEVELS.length - 1)]
+    parts.push(`L ${x} ${py}`, `L ${x} ${level}`)
+    points.push({ ...node, index, x, y: level })
+    py = level
+  })
+
+  parts.push(`L ${X1} ${py}`)
+
+  // 卡片横向居中挂在节点正下方；与前一张横排卡片重叠时改挂墨线上方。
+  let previousRight = Number.NEGATIVE_INFINITY
+  const nodes = points.map((point) => {
+    const cardX = round2(point.x - CARD_W / 2)
+    const above = cardX < previousRight + 8
+    const cardY = above ? round2(point.y - CARD_H - CARD_ABOVE_GAP) : CARD_ROW_Y
+    if (!above) previousRight = cardX + CARD_W
+    return {
+      ...point,
+      cardX,
+      cardY,
+      above,
+      plumbY2: above ? cardY + CARD_H : cardY,
+    }
+  })
+
+  return { d: parts.join(' '), nodes }
 })
 
-const rulePath = computed(() => {
-  let d = `M ${round2(xOf(2023))} ${Y0} L ${round2(xOf(2024.45))} ${Y0}`
-  RULE_STEPS.forEach((step, index) => {
-    const prevY = index === 0 ? Y0 : RULE_STEPS[index - 1][1]
-    d += ` L ${round2(xOf(step[0]))} ${prevY} L ${round2(xOf(step[0]))} ${step[1]}`
-  })
-  const last = RULE_STEPS[RULE_STEPS.length - 1]
-  d += ` L ${round2(xOf(2026.99))} ${last[1]}`
-  return d
-})
+const ruleNodes = computed(() => ruleGeometry.value.nodes)
 
 /* ------------------------------------------------------------------ */
 /* 状态                                                               */
 /* ------------------------------------------------------------------ */
 
 const techPathEl = ref(null)
-const rulePathEl = ref(null)
 
 const pct = ref(isReducedMotion.value ? 100 : 0)
 const playing = ref(false)
 const techLength = ref(0)
-const ruleLength = ref(0)
-const eventPoints = ref([])
+const techPoints = ref([])
 
 let ticker = 0
 let autoTimer = 0
@@ -96,24 +128,14 @@ let measureFrame = 0
 let disposed = false
 
 const progress = computed(() => Math.min(1, Math.max(0, pct.value / 100)))
-const ruleProgress = computed(() =>
-  Math.min(1, Math.max(0, (progress.value - 0.28) / 0.72)),
-)
 
-const events = computed(() =>
-  (data.value.events || []).map((event, index) => ({
-    ...event,
-    index,
-    // 规则事件沿墨线出现，阈值与 3.0 HTML 的 data-p 一致
-    threshold: event.line === 'r' ? 0.28 + event.p * 0.72 : event.p,
-  })),
-)
+const techEvents = computed(() => data.value.events || [])
 
 const renderedEvents = computed(() => {
-  const points = eventPoints.value
-  if (points.length !== events.value.length) return []
-  return events.value
-    .map((event, index) => ({ ...event, point: points[index] }))
+  const points = techPoints.value
+  if (points.length !== techEvents.value.length) return []
+  return techEvents.value
+    .map((event, index) => ({ ...event, index, point: points[index] }))
     .filter((event) => event.point)
 })
 
@@ -125,18 +147,13 @@ const techDashStyle = computed(() => {
   }
 })
 
-const ruleDashStyle = computed(() => {
-  if (!ruleLength.value) return {}
-  return {
-    strokeDasharray: `${ruleLength.value}`,
-    strokeDashoffset: `${ruleLength.value * (1 - ruleProgress.value)}`,
-  }
-})
-
 const svgTitleId = computed(() => `${data.value.anchor || 'ev5'}-svg-title`)
+const showHead = computed(
+  () => Boolean(data.value.head) && data.value.head !== data.value.title,
+)
 
 function isEventVisible(event) {
-  return progress.value + 1e-6 >= event.threshold
+  return progress.value + 1e-6 >= event.p
 }
 
 function labelDy(event) {
@@ -147,21 +164,16 @@ function labelDy(event) {
 /* 旁白 / 按钮文案                                                     */
 /* ------------------------------------------------------------------ */
 
-const currentNote = computed(() => {
-  const notes = data.value.notes || []
-  if (!notes.length) return { html: '', text: '' }
-  let picked = notes[0]
-  for (const note of notes) {
-    // 最后一条旁白的 p 为 1.01（原文数据），range 最大 100 时必须能到达；
-    // 这里只把阈值夹到 [0, 1]，不改写旁白文本。
-    const threshold = Math.min(1, Math.max(0, note.p))
-    if (progress.value + 0.001 >= threshold) picked = note
-  }
-  return picked
-})
+const noteText = computed(() => data.value.note?.text || '')
+const rangeText = computed(() => `${Math.round(progress.value * 100)}%`)
 
-const noteHtml = computed(() => sanitizeRich(currentNote.value.html))
-const noteText = computed(() => currentNote.value.text || '')
+// 图内文字是 SVG 且 aria-hidden，这里给读屏保留一份完整节点摘要
+const techSummary = computed(() => techEvents.value.map((event) => event.txt).join('；'))
+const ruleSummary = computed(() =>
+  ruleNodes.value
+    .map((node) => `${node.date}${node.name.join('')} · ${node.tag}`)
+    .join('；'),
+)
 
 const playLabel = computed(() => {
   if (playing.value) return data.value.play.playing
@@ -170,46 +182,32 @@ const playLabel = computed(() => {
 })
 
 /* ------------------------------------------------------------------ */
-/* 路径测量：事件点必须落在真实 path 上                                 */
+/* 红线路径测量：技术事件必须落在真实 path 上                          */
 /* ------------------------------------------------------------------ */
 
 function measurePaths() {
   const tech = techPathEl.value
-  const rule = rulePathEl.value
-  if (!tech || !rule) return false
+  if (!tech) return false
   if (
     typeof tech.getTotalLength !== 'function' ||
-    typeof rule.getTotalLength !== 'function'
+    typeof tech.getPointAtLength !== 'function'
   ) {
     return false
   }
 
   try {
-    const techTotal = tech.getTotalLength()
-    const ruleTotal = rule.getTotalLength()
-    if (
-      !Number.isFinite(techTotal) ||
-      techTotal <= 0 ||
-      !Number.isFinite(ruleTotal) ||
-      ruleTotal <= 0
-    ) {
-      return false
-    }
+    const total = tech.getTotalLength()
+    if (!Number.isFinite(total) || total <= 0) return false
 
-    const points = events.value.map((event) => {
-      const node = event.line === 'r' ? rule : tech
-      const total = event.line === 'r' ? ruleTotal : techTotal
+    techLength.value = total
+    techPoints.value = techEvents.value.map((event) => {
       const at = Math.min(1, Math.max(0, event.p)) * total
-      const point = node.getPointAtLength(at)
+      const point = tech.getPointAtLength(at)
       return { x: point.x, y: point.y }
     })
-
-    techLength.value = techTotal
-    ruleLength.value = ruleTotal
-    eventPoints.value = points
     return true
   } catch (error) {
-    // 无布局环境（如预渲染）下 getTotalLength 不可用：保留轴线与年份，
+    // 无布局环境（如预渲染）下 getTotalLength 不可用：保留轴线与五张治理卡，
     // 不阻断页面渲染。
     return false
   }
@@ -319,8 +317,8 @@ onBeforeUnmount(() => {
     class="chase-evidence"
   >
     <div class="chase">
-      <div class="chase__head">
-        <b class="chase__title">{{ data.head }}</b>
+      <div class="chase__head" :class="{ 'chase__head--legend': !showHead }">
+        <b v-if="showHead" class="chase__title">{{ data.head }}</b>
         <span class="chase__legend">
           <span
             v-for="item in data.legend"
@@ -346,7 +344,7 @@ onBeforeUnmount(() => {
         <div class="chase__canvas">
           <svg
             class="chase__svg"
-            viewBox="0 0 900 375"
+            viewBox="0 0 900 580"
             preserveAspectRatio="xMidYMid meet"
             role="img"
             :aria-labelledby="svgTitleId"
@@ -354,59 +352,133 @@ onBeforeUnmount(() => {
             <title :id="svgTitleId">{{ data.title }}</title>
             <desc>{{ data.leadText }}</desc>
 
+            <!-- 年份刻度 -->
             <g aria-hidden="true">
               <line
-                class="chase__baseline"
+                class="chase__axis"
                 :x1="X0"
-                :y1="Y0 + 6"
                 :x2="X1"
-                :y2="Y0 + 6"
+                :y1="AXIS_Y"
+                :y2="AXIS_Y"
               />
+              <g v-for="year in data.years" :key="`year-${year}`">
+                <line
+                  class="chase__tick"
+                  :x1="xOf(year)"
+                  :x2="xOf(year)"
+                  :y1="AXIS_Y"
+                  :y2="AXIS_Y + 6"
+                />
+                <text
+                  class="chase__year"
+                  :x="xOf(year)"
+                  :y="AXIS_Y + 24"
+                  text-anchor="middle"
+                >
+                  {{ year }}
+                </text>
+              </g>
+            </g>
 
-              <text
-                v-for="year in data.years"
-                :key="`year-${year}`"
-                class="chase__year"
-                :x="xOf(year)"
-                :y="Y0 + 26"
-                text-anchor="middle"
-              >
-                {{ year }}
-              </text>
-
+            <!-- 红线（技术 / 乱象）与墨线（规则 / 治理） -->
+            <g aria-hidden="true">
               <path
                 ref="techPathEl"
                 class="chase__line chase__line--tech"
-                :d="techPath"
+                :d="TECH_PATH"
                 :style="techDashStyle"
               />
               <path
-                ref="rulePathEl"
                 class="chase__line chase__line--rule"
-                :d="rulePath"
-                :style="ruleDashStyle"
+                :d="ruleGeometry.d"
               />
             </g>
 
+            <!-- 五个规则 / 治理节点：圆点 + 铅垂线 + 纸卡（常驻可见） -->
+            <g
+              v-for="node in ruleNodes"
+              :key="node.id"
+              class="chase__node"
+              :style="{ '--node-i': node.index }"
+              aria-hidden="true"
+            >
+              <line
+                class="chase__plumb"
+                :x1="node.x"
+                :x2="node.x"
+                :y1="node.y"
+                :y2="node.plumbY2"
+              />
+              <circle
+                class="chase__dot chase__dot--rule"
+                :cx="node.x"
+                :cy="node.y"
+                r="5"
+              />
+              <g class="chase__card">
+                <rect
+                  class="chase__card-bg"
+                  :x="node.cardX"
+                  :y="node.cardY"
+                  :width="CARD_W"
+                  :height="CARD_H"
+                  rx="4"
+                />
+                <text
+                  class="chase__card-date"
+                  :x="node.cardX + 9"
+                  :y="node.cardY + 14"
+                >
+                  {{ node.date }}
+                </text>
+                <text
+                  class="chase__card-name"
+                  :x="node.cardX + 9"
+                  :y="node.cardY + 29"
+                >
+                  {{ node.name[0] }}
+                </text>
+                <text
+                  class="chase__card-name"
+                  :x="node.cardX + 9"
+                  :y="node.cardY + 42"
+                >
+                  {{ node.name[1] }}
+                </text>
+                <line
+                  class="chase__card-bar"
+                  :x1="node.cardX + 9"
+                  :x2="node.cardX + 9"
+                  :y1="node.cardY + 50"
+                  :y2="node.cardY + 59"
+                />
+                <text
+                  class="chase__card-tag"
+                  :x="node.cardX + 15"
+                  :y="node.cardY + 58"
+                >
+                  {{ node.tag }}
+                </text>
+              </g>
+            </g>
+
+            <!-- 技术 / 乱象事件 -->
             <g
               v-for="event in renderedEvents"
               :key="`event-${event.index}`"
               class="chase__event"
-              :class="[
-                `chase__event--${event.line}`,
-                { 'is-visible': isEventVisible(event) },
-              ]"
+              :class="{ 'is-visible': isEventVisible(event) }"
               aria-hidden="true"
             >
               <circle
-                class="chase__dot"
+                class="chase__dot chase__dot--tech"
                 :cx="event.point.x"
                 :cy="event.point.y"
                 r="5.5"
               />
               <text
                 class="chase__label"
-                :class="`chase__label--${event.line}`"
+                :class="`chase__label--${event.line || 't'}`"
                 :x="event.point.x"
                 :y="event.point.y + labelDy(event)"
                 :text-anchor="event.anchor || 'middle'"
@@ -427,7 +499,7 @@ onBeforeUnmount(() => {
           :step="data.range.step"
           :value="pct"
           :aria-label="data.range.ariaLabel"
-          :aria-valuetext="noteText"
+          :aria-valuetext="rangeText"
           :style="{ '--pct': `${pct}%` }"
           @input="onRangeInput"
         />
@@ -441,8 +513,11 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <!-- eslint-disable-next-line vue/no-v-html -->
-      <p class="chase__note" v-html="noteHtml"></p>
+      <p class="chase__note">{{ noteText }}</p>
+
+      <p class="sr-only">
+        技术节点：{{ techSummary }}。治理节点：{{ ruleSummary }}。
+      </p>
     </div>
   </BoundaryEvidence>
 </template>
@@ -454,6 +529,7 @@ onBeforeUnmount(() => {
   --chase-ink: #2b241b;
   --chase-paper: color-mix(in srgb, var(--book-page) 84%, #fffdf5);
   --chase-dim: color-mix(in srgb, var(--chase-ink) 70%, var(--chase-paper));
+  --chase-card: color-mix(in srgb, var(--chase-paper) 90%, #fff);
 
   position: relative;
   min-width: 0;
@@ -485,6 +561,11 @@ onBeforeUnmount(() => {
   gap: 0.4rem 1rem;
   min-width: 0;
   margin-bottom: 0.7rem;
+}
+
+/* 图表标题与证物标题同源时只在证物头上出现一次，这里只留图例 */
+.chase__head--legend {
+  justify-content: flex-end;
 }
 
 .chase__title {
@@ -553,13 +634,16 @@ onBeforeUnmount(() => {
   display: block;
   width: 100%;
   height: auto;
-  /* 与原图一致：超出 900×375 画布的末端台阶与标签被裁掉，不撑开页面 */
-  overflow: hidden;
 }
 
-.chase__baseline {
-  stroke: color-mix(in srgb, var(--chase-ink) 22%, var(--chase-paper));
-  stroke-width: 1.5;
+.chase__axis {
+  stroke: color-mix(in srgb, var(--chase-ink) 26%, var(--chase-paper));
+  stroke-width: 1.4;
+}
+
+.chase__tick {
+  stroke: color-mix(in srgb, var(--chase-ink) 30%, var(--chase-paper));
+  stroke-width: 1.4;
 }
 
 .chase__year {
@@ -571,7 +655,7 @@ onBeforeUnmount(() => {
 
 .chase__line {
   fill: none;
-  stroke-width: 3.5;
+  stroke-width: 3.2;
   stroke-linecap: round;
   transition: stroke-dashoffset 120ms linear;
 }
@@ -584,6 +668,30 @@ onBeforeUnmount(() => {
   stroke: var(--chase-ink);
 }
 
+/* ---------------- 规则节点卡片 ---------------- */
+
+/* 五个治理节点常驻可见：只做一次错峰入场，不随推演逐个出现 */
+.chase__node {
+  opacity: 1;
+}
+
+html[data-motion="full"] .chase__node {
+  animation: chase-node-in 0.5s var(--ease-out) both;
+  animation-delay: calc(var(--node-i, 0) * 90ms + 180ms);
+}
+
+@keyframes chase-node-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .chase__event {
   opacity: 0;
   transition: opacity 0.45s ease-out;
@@ -593,12 +701,53 @@ onBeforeUnmount(() => {
   opacity: 1;
 }
 
+.chase__plumb {
+  stroke: color-mix(in srgb, var(--chase-ink) 52%, var(--chase-paper));
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
 .chase__dot {
   fill: var(--chase-red);
 }
 
-.chase__event--r .chase__dot {
+.chase__dot--rule {
   fill: var(--chase-ink);
+  stroke: var(--chase-card);
+  stroke-width: 2;
+}
+
+.chase__card-bg {
+  fill: var(--chase-card);
+  stroke: color-mix(in srgb, var(--chase-ink) 22%, transparent);
+  stroke-width: 1;
+}
+
+.chase__card-date {
+  fill: color-mix(in srgb, var(--chase-ink) 62%, var(--chase-paper));
+  font-family: var(--font-serif);
+  font-size: 9.5px;
+  letter-spacing: 0.02em;
+}
+
+.chase__card-name {
+  fill: var(--chase-ink);
+  font-family: var(--font-serif);
+  font-size: 10px;
+  letter-spacing: 0.01em;
+}
+
+.chase__card-bar {
+  stroke: var(--chase-red);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.chase__card-tag {
+  fill: var(--chase-red);
+  font-family: var(--font-serif);
+  font-size: 9.5px;
+  letter-spacing: 0.02em;
 }
 
 .chase__label {
@@ -606,14 +755,15 @@ onBeforeUnmount(() => {
   font-family: var(--font-serif);
   font-size: 13.5px;
   letter-spacing: 0.01em;
+  /* 红线穿过文字时用纸色描边压住线，避免字与线叠在一起 */
+  paint-order: stroke fill;
+  stroke: var(--chase-paper);
+  stroke-width: 2.6px;
+  stroke-linejoin: round;
 }
 
 .chase__label--t {
   fill: var(--chase-red);
-}
-
-.chase__label--r {
-  fill: color-mix(in srgb, var(--chase-ink) 86%, var(--chase-paper));
 }
 
 /* ------------------------------------------------------------------ */
@@ -724,7 +874,7 @@ onBeforeUnmount(() => {
 }
 
 .chase__note {
-  min-height: 3.2em;
+  min-height: 2.2em;
   margin-top: 0.6rem;
   color: color-mix(in srgb, var(--chase-ink) 76%, var(--chase-paper));
   font-size: clamp(0.86rem, 0.2vw + 0.8rem, 0.96rem);
@@ -732,16 +882,10 @@ onBeforeUnmount(() => {
   overflow-wrap: anywhere;
 }
 
-/* 提高一级特异性，压过 interactions.css 里按主题切换的 .chase__note b；
-   纸卡在深浅主题下都是浅底，红字必须固定为 #9e2f27。 */
-.chase .chase__note :deep(b),
-.chase .chase__note :deep(strong) {
-  color: var(--chase-red);
-}
-
 @media (max-width: 899px) {
+  /* 五张卡片的画面需要横向空间：窄屏保留可横向滑动的画布 */
   .chase__canvas {
-    min-width: 640px;
+    min-width: 860px;
   }
 }
 

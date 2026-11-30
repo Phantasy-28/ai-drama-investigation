@@ -20,8 +20,8 @@ export const CREATOR = {
   eyebrow: 'CHAPTER 03 · 线索三',
   title: '被挤压的创作者：技术红利下的劳动困境',
   leadHtml:
-    '流水线的账单，最后是人付的。这一章只问两件事：<b>谁正在被挤出局？他们过得怎么样？</b>',
-  leadText: '流水线的账单，最后是人付的。这一章只问两件事：谁正在被挤出局？他们过得怎么样？',
+    '当AI进入短剧生产流水线，对身处生产一线的创作者而言，正面临怎样的生存处境？',
+  leadText: '当AI进入短剧生产流水线，对身处生产一线的创作者而言，正面临怎样的生存处境？',
   testimony: {
     id: 'evidenceG',
     anchor: 'evidenceG',
@@ -42,21 +42,83 @@ export const CREATOR = {
       { label: 'AI 普及前', value: 10000, valueText: '10,000 元', height: 120, cls: 'up', cap: '原创剧本卖出 3 万元', delta: '' },
       { label: '现在', value: 7000, valueText: '7,000 元', height: 84, cls: 'down', cap: '只雇人改提示词', delta: '▼30%' },
     ],
+    noteHtml: '从原创剧本到AI文本润色，镜头之外创作者的劳动处境在悄然改变。',
+    noteText: '从原创剧本到AI文本润色，镜头之外创作者的劳动处境在悄然改变。',
+  },
+  bridge: {
+    html:
+      '将视线从个体移向整个行业，AI短剧正吸引越来越多的创作者入局。然而流水线下，呈现的是行业的两级：头部创作者用AI放大产能，大量依赖流水线的底层从业者被直接淘汰。',
+    text:
+      '将视线从个体移向整个行业，AI短剧正吸引越来越多的创作者入局。然而流水线下，呈现的是行业的两级：头部创作者用AI放大产能，大量依赖流水线的底层从业者被直接淘汰。',
+  },
+  industryScale: {
+    type: 'chartBlock',
+    id: 'ev43',
+    anchor: 'ev43',
+    alias: 'industryScale',
+    title: '证物 3-2 ｜ 行业的扩容：机会与竞争并存',
   },
   jobs: {
     type: 'chartBlock',
     id: 'ev42',
     anchor: 'ev42',
-    title: '证物 3-2 ｜ 行业的两极：有人被替代，有人在超负荷',
+    title: '证物 3-3 ｜ 行业的两极：有人被替代，有人在超负荷',
     chartId: 'chartJobs',
     noteHtml:
       '· 但 AI 并没有真正降低创作门槛，它降低的只是<b>生产门槛</b>：头部创作者用 AI 放大产能，大量依赖流水线的底层从业者被直接淘汰。',
     noteText:
       '· 但 AI 并没有真正降低创作门槛，它降低的只是生产门槛：头部创作者用 AI 放大产能，大量依赖流水线的底层从业者被直接淘汰。',
   },
+  scriptQuote: {
+    type: 'chartBlock',
+    id: 'ev44',
+    anchor: 'ev44',
+    alias: 'scriptQuote',
+    title: '证物 3-4 ｜ 创作报酬：被重新定价的剧本',
+  },
+  scriptGuarantee: {
+    type: 'chartBlock',
+    id: 'ev45',
+    anchor: 'ev45',
+    alias: 'scriptGuarantee',
+    title: '证物 3-5 ｜ 剧本保底金额：2026年8月版',
+    noteHtml: '随着部分制作方转向AI短剧，剧本的收购方式与报价也出现了调整。',
+    noteText: '随着部分制作方转向AI短剧，剧本的收购方式与报价也出现了调整。',
+    source:
+      '剧本报价数据源自：《真人短剧降薪大调查》——娱乐资本论，新浪科技转载，2026年3月',
+  },
+  jobPrices: {
+    type: 'chartBlock',
+    id: 'ev46',
+    anchor: 'ev46',
+    alias: 'jobPrices',
+    title: '证物 3-6 ｜ 真人短剧行业价格前后对比',
+  },
+  editorQuote: {
+    type: 'chartBlock',
+    id: 'ev47',
+    anchor: 'ev47',
+    alias: 'editorQuote',
+    title: '证物 3-7 ｜ 一位短剧编辑的剧本收购报价变化',
+  },
+  scriptRange: {
+    type: 'chartBlock',
+    id: 'ev48',
+    anchor: 'ev48',
+    alias: 'scriptRange',
+    title: '证物 3-8 ｜ 剧本保底费用区间',
+  },
+  hiringSkills: {
+    type: 'chartBlock',
+    id: 'ev49',
+    anchor: 'ev49',
+    alias: 'hiringSkills',
+    title: '证物 3-9 ｜ 正在改变的职业门槛',
+  },
   calligraphy: {
-    html: 'AI 降低的只是生产门槛，<br>被淘汰的，永远是离流水线最近的人。',
-    text: 'AI 降低的只是生产门槛，被淘汰的，永远是离流水线最近的人。',
+    html: 'AI技术的普惠降低了生产的门槛，同时也重新衡量了创作者的劳动价值。<br>争议与困境仍在显现，但行业扩张的脚步从未停止。<br>这场产能狂飙，究竟有多快？',
+    text:
+      'AI技术的普惠降低了生产的门槛，同时也重新衡量了创作者的劳动价值。争议与困境仍在显现，但行业扩张的脚步从未停止。这场产能狂飙，究竟有多快？',
   },
   pinbar: {
     group: 'creator',
@@ -82,12 +144,13 @@ export const CAPACITY = {
   chapter: '04',
   eyebrow: 'CHAPTER 04 · 线索四',
   title: '狂飙的产能：被 AI 改写的生产逻辑',
-  leadHtml: '<b>为什么 AI 短剧如此多产？</b><br>让我们把三条生产指标并排摆开，答案一目了然。',
-  leadText: '为什么 AI 短剧如此多产？让我们把三条生产指标并排摆开，答案一目了然。',
+  leadHtml: '当剧本、分镜、画面与配音进入AI辅助生产流程，一部短剧的诞生由此加速。',
+  leadText: '当剧本、分镜、画面与配音进入AI辅助生产流程，一部短剧的诞生由此加速。',
   live: {
     type: 'liveCounter',
     id: 'liveCounter',
     tag: 'LIVE · 产能实况',
+    bridge: '为什么AI短剧行业如此高产？',
     line1Prefix: '你打开本章至今：',
     clockInitial: '0 分 00 秒',
     line2Prefix: '这段时间里，全国新上线 AI 短剧约 ',
@@ -100,7 +163,7 @@ export const CAPACITY = {
     type: 'speedSteps',
     id: 'ev10',
     anchor: 'ev10',
-    title: '证物 4-1 ｜ 增速：一年 6 万部，到一天 1300 部',
+    title: '证物 4-2 ｜ 产量加速：从一年6万部到一天1300部',
     steps: [
       { count: 6, unit: '万部', valueText: '6万部', label: '2024 年 · AI 微短剧年产量约' },
       { count: 20, unit: '万部', valueText: '20万部', label: '2025 年 · 年产量约' },
@@ -113,7 +176,7 @@ export const CAPACITY = {
     type: 'waffle',
     id: 'ev11',
     anchor: 'ev11',
-    title: '证物 4-2 ｜ 每 100 部新微短剧，超过 95 部来自 AI',
+    title: '证物 4-3 ｜ 结构重塑：每100部新微短剧，超过95部来自AI',
     total: 100,
     ai: 95,
     real: 5,
@@ -133,7 +196,7 @@ export const CAPACITY = {
     type: 'metricsTable',
     id: 'ev12',
     anchor: 'ev12',
-    title: '证物 4-3 ｜ 三项生产指标对照：成本 · 周期 · 团队',
+    title: '证物 4-1 ｜ 三项生产指标对照：成本 · 周期 · 团队',
     headers: ['', '真人短剧', 'AI 短剧', '降至（真人 → AI）'],
     rows: [
       {
@@ -158,14 +221,13 @@ export const CAPACITY = {
         fraction: '约 1/10',
       },
     ],
-    note:
-      '团队规模从四五十人的剧组，精简到几个人的小工作室——甚至个人创作者就能完成从剧本到成片的全流程。',
+    note: '成本、时间与人力投入的压缩，使短剧生产走向规模化。',
   },
   market: {
     type: 'chartBlock',
     id: 'ev13',
     anchor: 'ev13',
-    title: '证物 4-4 ｜ 市场规模对标：2024 年起，微短剧超过了电影票房',
+    title: '证物 4-4 ｜ 市场潜力：2024年起，微短剧超过了电影票房',
     chartId: 'chartMarket',
   },
   conclusion: {
@@ -175,8 +237,8 @@ export const CAPACITY = {
       '市场大（千亿，超电影）、成本低（二十分之一）、速度快（一天 1300 部）。这三者就是这条流水线停不下来的全部原因。我们已查明完整动机。',
   },
   calligraphy: {
-    html: '当生产不再受人力、成本、时间的严格限制，<br>版权、质量与伦理的边界，也在速度中被悄悄稀释。',
-    text: '当生产不再受人力、成本、时间的严格限制，版权、质量与伦理的边界，也在速度中被悄悄稀释。',
+    html: '生产门槛的降低，为内容创作打开了更广阔的空间。<br>如何让高速发展的产业走向更加成熟的创作生态？',
+    text: '生产门槛的降低，为内容创作打开了更广阔的空间。如何让高速发展的产业走向更加成熟的创作生态？',
   },
   pinbar: {
     group: 'capacity',
@@ -211,7 +273,22 @@ const SPRING = {
   evidence: {
     groups: ['creator', 'capacity'],
     pinbars: [CREATOR.pinbar, CAPACITY.pinbar],
-    anchors: ['evidenceG', 'ev41', 'ev42', 'ev10', 'ev11', 'ev12', 'ev13'],
+    anchors: [
+      'evidenceG',
+      'ev41',
+      'ev42',
+      'ev43',
+      'ev44',
+      'ev45',
+      'ev46',
+      'ev47',
+      'ev48',
+      'ev49',
+      'ev10',
+      'ev11',
+      'ev12',
+      'ev13',
+    ],
   },
 };
 

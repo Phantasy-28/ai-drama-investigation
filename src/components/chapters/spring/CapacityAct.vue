@@ -16,12 +16,16 @@ import { useSessionClock } from '@/composables/useSessionClock.js'
  * setInterval / IntersectionObserver，也不再创建 ScrollTrigger pin。
  *
  * LIVE 舞台完全位于场景内部滚动流中，控制台首屏完整可见；
- * 证物 4-1 speed steps → 4-2 waffle 95/5 → 4-3 指标表 → 4-4 市场图；
+ * 计时器后接过渡句，再按 证物 4-1 指标表 → 4-2 speed steps →
+ * 4-3 waffle 95/5 → 4-4 市场图 的顺序展开（锚点仍为 ev12/ev10/ev11/ev13）；
  * 结论 → calligraphy。旧 pinbar / next-lead 只在静态阅读中保留，
  * 幕式舞台由 SceneFooter 接管。
  */
 
 const inPast = ref(false)
+
+// 优先读取 CAPACITY.lead；旧数据仍可能只提供 leadHtml，保留兜底避免空引言。
+const leadHtml = computed(() => CAPACITY.lead || CAPACITY.leadHtml || '')
 
 const nextHref = computed(() =>
   CAPACITY.nextLead.anchor ? `#${CAPACITY.nextLead.anchor}` : CAPACITY.nextLead.href,
@@ -83,7 +87,7 @@ function toggleWaffle() {
         <h2 class="act-umbrella">{{ META.title }}</h2>
         <p class="act-head__eyebrow">{{ CAPACITY.eyebrow }}</p>
         <h3 id="capacity-title" class="act-head__title">{{ CAPACITY.title }}</h3>
-        <RichText class="act-head__lead" :html="CAPACITY.leadHtml" />
+        <RichText class="act-head__lead" :html="leadHtml" />
       </header>
 
       <!-- 产能实况舞台：在场景内部滚动流中，不再 pin -->
@@ -116,63 +120,10 @@ function toggleWaffle() {
         <div class="live-ticks" aria-hidden="true"></div>
       </section>
 
-      <!-- 证物 4-1：增速 -->
-      <div :id="CAPACITY.speed.anchor" class="viz">
-        <h4 class="viz__title">{{ CAPACITY.speed.title }}</h4>
-        <div class="speed">
-          <template v-for="(step, index) in CAPACITY.speed.steps" :key="step.valueText">
-            <div class="speed__step" :class="{ 'is-hot': step.hot }">
-              <b class="speed__value">{{ step.valueText }}</b>
-              <span class="speed__label">{{ step.label }}</span>
-            </div>
-            <span
-              v-if="index < CAPACITY.speed.steps.length - 1"
-              class="speed__arrow"
-              aria-hidden="true"
-            >→</span>
-          </template>
-        </div>
-      </div>
+      <!-- 过渡：从实时产能转向三项生产指标 -->
+      <p v-if="CAPACITY.live.bridge" class="live-bridge">{{ CAPACITY.live.bridge }}</p>
 
-      <!-- 证物 4-2：waffle 95 / 5 -->
-      <div :id="CAPACITY.waffle.anchor" class="viz">
-        <h4 class="viz__title">{{ CAPACITY.waffle.title }}</h4>
-
-        <PaperCard as="div" tone="paper" class="waffle-panel">
-          <p class="waffle-year" aria-live="polite">{{ waffleYear }}</p>
-
-          <div class="waffle" role="img" :aria-label="CAPACITY.waffle.title">
-            <i
-              v-for="(isAi, index) in waffleCells"
-              :key="index"
-              :class="isAi ? 'is-ai' : 'is-real'"
-              aria-hidden="true"
-            ></i>
-          </div>
-
-          <p class="waffle-legend">
-            <span class="waffle-legend__item">
-              <i class="waffle-legend__dot waffle-legend__dot--ai" aria-hidden="true"></i>
-              {{ waffleLegendAi }}
-            </span>
-            <span class="waffle-legend__item">
-              <i class="waffle-legend__dot waffle-legend__dot--real" aria-hidden="true"></i>
-              {{ waffleLegendReal }}
-            </span>
-          </p>
-
-          <button
-            type="button"
-            class="waffle-flash"
-            :aria-pressed="inPast"
-            @click="toggleWaffle"
-          >
-            {{ waffleButton }}
-          </button>
-        </PaperCard>
-      </div>
-
-      <!-- 证物 4-3：三项生产指标 -->
+      <!-- 证物 4-1：三项生产指标 -->
       <div :id="CAPACITY.metrics.anchor" class="viz">
         <h4 class="viz__title">{{ CAPACITY.metrics.title }}</h4>
 
@@ -209,6 +160,62 @@ function toggleWaffle() {
         </PaperCard>
 
         <p class="viz__note">{{ CAPACITY.metrics.note }}</p>
+      </div>
+
+      <!-- 证物 4-2：增速 -->
+      <div :id="CAPACITY.speed.anchor" class="viz">
+        <h4 class="viz__title">{{ CAPACITY.speed.title }}</h4>
+        <div class="speed">
+          <template v-for="(step, index) in CAPACITY.speed.steps" :key="step.valueText">
+            <div class="speed__step" :class="{ 'is-hot': step.hot }">
+              <b class="speed__value">{{ step.valueText }}</b>
+              <span class="speed__label">{{ step.label }}</span>
+            </div>
+            <span
+              v-if="index < CAPACITY.speed.steps.length - 1"
+              class="speed__arrow"
+              aria-hidden="true"
+            >→</span>
+          </template>
+        </div>
+      </div>
+
+      <!-- 证物 4-3：waffle 95 / 5 -->
+      <div :id="CAPACITY.waffle.anchor" class="viz">
+        <h4 class="viz__title">{{ CAPACITY.waffle.title }}</h4>
+
+        <PaperCard as="div" tone="paper" class="waffle-panel">
+          <p class="waffle-year" aria-live="polite">{{ waffleYear }}</p>
+
+          <div class="waffle" role="img" :aria-label="CAPACITY.waffle.title">
+            <i
+              v-for="(isAi, index) in waffleCells"
+              :key="index"
+              :class="isAi ? 'is-ai' : 'is-real'"
+              aria-hidden="true"
+            ></i>
+          </div>
+
+          <p class="waffle-legend">
+            <span class="waffle-legend__item">
+              <i class="waffle-legend__dot waffle-legend__dot--ai" aria-hidden="true"></i>
+              {{ waffleLegendAi }}
+            </span>
+            <span class="waffle-legend__item">
+              <i class="waffle-legend__dot waffle-legend__dot--real" aria-hidden="true"></i>
+              {{ waffleLegendReal }}
+            </span>
+          </p>
+
+          <button
+            type="button"
+            class="waffle-flash"
+            :aria-pressed="inPast"
+            @click="toggleWaffle"
+          >
+            {{ waffleButton }}
+          </button>
+        </PaperCard>
       </div>
 
       <!-- 证物 4-4：市场规模 -->
@@ -545,6 +552,52 @@ html[data-scene-mode="1"] .capacity-act {
 }
 
 /* ============================================================
+   计时器下的过渡句（由实时计数转向三项生产指标）
+   ============================================================ */
+
+.live-bridge {
+  position: relative;
+  width: min(100%, 46rem);
+  margin-inline: auto;
+  padding: clamp(1.05rem, 2.7vw, 1.5rem) clamp(1.2rem, 4vw, 2.4rem);
+  border-block: 1px solid color-mix(in srgb, var(--gold) 34%, var(--line));
+  background:
+    radial-gradient(
+      ellipse 64% 120% at 50% 50%,
+      color-mix(in srgb, var(--alert-soft) 54%, transparent),
+      transparent 72%
+    ),
+    linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--paper) 46%, transparent) 16% 84%,
+      transparent
+    );
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.15rem, 0.98rem + 0.85vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1.85;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.live-bridge::before {
+  content: "";
+  position: absolute;
+  top: -0.23rem;
+  left: 50%;
+  width: 0.46rem;
+  height: 0.46rem;
+  margin-left: -0.23rem;
+  border: 1px solid color-mix(in srgb, var(--gold) 72%, transparent);
+  background: var(--bg);
+  transform: rotate(45deg);
+}
+
+/* ============================================================
    通用数据块
    ============================================================ */
 
@@ -584,7 +637,7 @@ html[data-scene-mode="1"] .capacity-act {
 }
 
 /* ============================================================
-   证物 4-1：增速阶梯
+   证物 4-2：增速阶梯
    ============================================================ */
 
 .speed {
@@ -643,7 +696,7 @@ html[data-scene-mode="1"] .capacity-act {
 }
 
 /* ============================================================
-   证物 4-2：waffle（立体纸卡）
+   证物 4-3：waffle（立体纸卡）
    ============================================================ */
 
 .waffle-panel {
@@ -755,7 +808,7 @@ html[data-scene-mode="1"] .capacity-act {
 }
 
 /* ============================================================
-   证物 4-3：指标表（立体纸卡）
+   证物 4-1：指标表（立体纸卡）
    ============================================================ */
 
 .metrics-panel {
