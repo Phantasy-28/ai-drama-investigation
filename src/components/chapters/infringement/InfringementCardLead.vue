@@ -42,8 +42,15 @@ function sanitizeRich(html) {
   return template.innerHTML
 }
 
+/**
+ * 段落统一成 { html, emphasis }：html 为清洗后的富文本，emphasis 标记需要加重的
+ * 关键段（wash 第 3 段由 infringement.js 显式给出）。缺省一律按普通段渲染。
+ */
 const paragraphs = computed(() =>
-  (props.card.paragraphs || []).map((item) => sanitizeRich(item.html)),
+  (props.card.paragraphs || []).map((item) => ({
+    html: sanitizeRich(item?.html),
+    emphasis: Boolean(item?.emphasis),
+  })),
 )
 
 const caseFile = computed(() => props.card.caseFile || null)
@@ -58,10 +65,11 @@ const caseParagraphs = computed(() => {
   <div class="card-lead">
     <!-- eslint-disable-next-line vue/no-v-html -->
     <p
-      v-for="(html, index) in paragraphs"
+      v-for="(item, index) in paragraphs"
       :key="`lead-${index}`"
       class="card-lead__para"
-      v-html="html"
+      :class="{ 'card-lead__para--emphasis': item.emphasis }"
+      v-html="item.html"
     ></p>
 
     <section v-if="caseFile" class="card-lead__case">
@@ -92,6 +100,14 @@ const caseParagraphs = computed(() => {
   color: var(--ink-dim);
   font-size: var(--text-base);
   line-height: var(--leading-normal);
+}
+
+/* wash 第 3 段：只把这一段抬成「重点句」，其余段落维持正文观感。 */
+.card-lead__para--emphasis {
+  color: var(--ink);
+  font-size: clamp(1.05rem, 0.98rem + 0.35vw, 1.18rem);
+  font-weight: 600;
+  line-height: calc(var(--leading-normal) + 0.12);
 }
 
 .card-lead__para :deep(b),

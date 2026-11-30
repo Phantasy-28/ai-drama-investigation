@@ -73,7 +73,7 @@ export const chapters = [
     no: '01',
     kicker: 'CHAPTER 01 · 线索一',
     title: 'AI 短剧的侵权温床 · 同质化内容',
-    lead: '隐形的侵权：看不见的「偷盗」路径',
+    lead: '除了你的面容，你的声音，甚至你的创意都岌岌可危......',
     alt: true,
     groups: ['infringement'],
   },

@@ -84,6 +84,10 @@ function sanitizeRichText(value) {
 }
 
 const prompt2Html = sanitizeRichText(copy.prompt2Html || copy.prompt2)
+const prompt3Text = copy.prompt3 == null ? '' : String(copy.prompt3)
+// 数据侧可能只留 prompt1 一句话，第 2、3 句没有内容时不再输出空段落。
+const hasPrompt2 = prompt2Html.trim().length > 0
+const hasPrompt3 = prompt3Text.trim().length > 0
 
 /* ---------------- 音频 ---------------- */
 
@@ -307,8 +311,8 @@ onBeforeUnmount(() => {
 
       <div class="vt-copy">
         <p class="vt-prompt">{{ copy.prompt1 }}</p>
-        <p class="vt-prompt vt-ask" v-html="prompt2Html"></p>
-        <p class="vt-prompt">{{ copy.prompt3 }}</p>
+        <p v-if="hasPrompt2" class="vt-prompt vt-ask" v-html="prompt2Html"></p>
+        <p v-if="hasPrompt3" class="vt-prompt">{{ prompt3Text }}</p>
       </div>
 
       <div class="vt-tracks">

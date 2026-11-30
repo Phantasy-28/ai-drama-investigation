@@ -1,12 +1,12 @@
 <script setup>
 /**
- * 证物 1-4 · 洗稿鉴定台（五组检材）
+ * 证物 1-4 · 洗稿鉴定台（四组检材）
  *
- * 数据：src/data/wash.js（检材、比对要点、选项、答案、法院结论章）。
- * 交互沿用原页面：逐组判定 → 五组判完才可提交 → 法院结论章 + 得分；
+ * 数据：src/data/wash.js（检材、比对要点、选项、答案、法院结论与最终引问）。
+ * 交互沿用原页面：逐组判定 → 四组判完才可提交 → 法院结论 + 得分；
  * 判定后不可改判，提交后 complete 只发一次。
  * active=false，或 reduced/static（HUB 静态降级仍传 active=true）时，
- * 五组默认全部展开，不播放入场时间线。
+ * 四组默认全部展开，不播放入场时间线。
  */
 import { computed, nextTick, onBeforeUnmount, reactive, ref, useId, watch } from 'vue'
 import { WASH_COPY, WASH_GROUPS } from '@/data/wash.js'
@@ -35,7 +35,7 @@ const resultRef = ref(null)
 const picks = reactive(groups.map(() => null))
 const judged = reactive(groups.map(() => false))
 // HUB 的静态降级页同样传 active=true（靠 data-motion 关闭动画），
-// 因此 reduced / static 时五组直接全部展开，不能只依赖 active。
+// 因此 reduced / static 时四组直接全部展开，不能只依赖 active。
 const open = reactive(
   groups.map((_, index) => isReducedMotion.value || !props.active || index === 0),
 )
@@ -320,7 +320,7 @@ onBeforeUnmount(() => {
         role="status"
         aria-live="polite"
       >
-        <p class="wt-stamp">{{ copy.stamp }}</p>
+        <p class="wt-final-question">{{ copy.verdictQuestion }}</p>
         <p class="wt-verdict" v-html="verdictHtml"></p>
         <p class="wt-score" v-html="scoreHtml"></p>
       </div>
@@ -802,36 +802,19 @@ onBeforeUnmount(() => {
   outline-offset: 6px;
 }
 
-.wt-stamp {
-  display: inline-block;
-  max-width: 100%;
-  padding: 0.5rem 1.35rem;
-  border: 2px solid var(--wt-wine);
-  border-radius: var(--radius-stamp);
-  box-shadow:
-    inset 0 0 0 2px var(--paper),
-    inset 0 0 0 3px var(--wt-wine);
-  color: var(--wt-wine);
-  font-family: var(--font-kai);
-  font-size: clamp(1.5rem, 1.05rem + 2.2vw, 2.35rem);
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  line-height: 1.35;
-  transform: rotate(-4deg);
-  animation: wt-stamp-drop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.12) both;
+/* 结论区的引问：只做衬线加重的小标题，不再是旧红印章。 */
+.wt-final-question {
+  max-width: 46rem;
+  margin: 0 auto 0.55rem;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.05rem, 0.98rem + 0.4vw, 1.25rem);
+  font-weight: 600;
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+  text-align: center;
+  text-wrap: balance;
   overflow-wrap: anywhere;
-}
-
-@keyframes wt-stamp-drop {
-  from {
-    opacity: 0;
-    transform: rotate(-4deg) scale(1.35);
-  }
-
-  to {
-    opacity: 1;
-    transform: rotate(-4deg) scale(1);
-  }
 }
 
 .wt-verdict {
@@ -944,10 +927,6 @@ onBeforeUnmount(() => {
     flex: 1 1 0;
     min-width: 0;
     text-align: center;
-  }
-
-  .wt-stamp {
-    letter-spacing: 0.08em;
   }
 }
 </style>

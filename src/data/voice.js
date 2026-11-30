@@ -30,12 +30,12 @@ export const VOICE_TRACKS = [
 ];
 
 export const VOICE_COPY = {
-  evidenceTitle: '证物 1-3 ｜ 互动实验 · 「你能听出哪一个是真的？」声音盲测',
+  evidenceTitle: '互动实验 · 「你能听出哪一个是真声吗？」',
   stamp: '证 物 袋 · 双 音 轨 对 照',
-  prompt1: '下面两段，是同一句台词的两次演绎，但只有一段出自演员本人。',
-  prompt2: '请听音辨别',
-  prompt2Html: '<b>请听音辨别</b>',
-  prompt3: '真声是 A，B 是 AI 语音克隆。同一句台词、同样的停顿，音色几可乱真。',
+  prompt1: '以下两段音频：一段是由AI克隆而来，一段是演员本人的演绎，你能辨别出来吗？',
+  prompt2: '',
+  prompt2Html: '',
+  prompt3: '',
   guessLabel: '我认为真声是：',
   resultRight: '✔ 答对了！',
   resultWrong: '✘ 猜错了——',

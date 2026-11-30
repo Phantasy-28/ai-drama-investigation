@@ -1,5 +1,5 @@
 /**
- * 证物 1-2 · 「同一张脸，九个剧本」—— 纯数据
+ * 证物 1-2 · 「千篇一律的面孔」—— 纯数据
  * 来源：_analysis/js/script-2.js（OF 数组，1174–1242 行）
  *       _analysis/html/homogeneous.html（实验说明与判词）
  * 图片只写 media key（src/assets/media.js 对接），不出现 URL。
@@ -24,17 +24,17 @@ export const OF = [
 ];
 
 export const FACE_COPY = {
-  evidenceTitle: '证物 1-2 ｜ 互动实验 · 「同一张脸，九个剧本」：热门 AI 短剧主角面孔趋同实验',
+  evidenceTitle: '证物 1-2 ｜ 互动实验 · 「千篇一律的面孔」：热门 AI 短剧主角面孔趋同实验',
   lead:
-    '左边这张素颜脸，是 9 部热门 AI 短剧共用的「底模」。逐个点击右侧设定卡：它会先「上妆」成该剧主角，再当场卸妆——看看换剧之后，脸到底换没换。',
+    '左边这张素颜面孔，是九部热门 AI 短剧共用的模版。你可以挨个点开右边的设定卡片：它会先换上妆容，变成这部剧里的主角，请你看看换了剧集之后，这张脸到底有没有变化？',
   note:
-    '实验说明：9 张剧照均由同一张 AI 生成示意肖像（非真实人物）变换妆造与服饰而来，卸妆后露出的是同一张素颜底模。',
-  stamp: '同一张脸',
+    '我们发现：9 张剧照均由同一张 AI 生成示意肖像（非真实人物）变换妆造与服饰而来，卸妆后露出的是同一张素颜底模。',
+  stamp: '千篇一律的面孔',
   tagInitial: '素颜底模 · 尚未定妆',
   tagRoleTemplate: '{drama} · {role}',
   tagCleanTemplate: '{drama} · 卸妆后：仍是这张脸',
   verdictInitial:
-    '请依次点击以上九个选项\n▸ 先记住这张素颜脸，再看它被 9 部剧轮流「借用」。',
+    '等待点击 ▸ 左侧这张脸已经被用到了另外9部剧中',
   verdictProgressTemplate: '已比对 {n} / 9 部 —— {tail}',
   verdictTailEarly: '记住这张脸，接着点下一部。',
   verdictTailThree: '妆造换了一套又一套，底下的脸始终没动。',
