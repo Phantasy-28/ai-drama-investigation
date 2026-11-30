@@ -1,79 +1,146 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { QUALITY_PLATFORMS } from '@/data/chapters/qualityCases.js'
 import { CAROUSEL } from '@/data/chapters/quality.js'
 import { useReducedMotion } from '@/composables/useReducedMotion.js'
 
 /**
- * 05 高质量内容 · 爆款案例轮播
+ * 06 高质量内容 · 爆款案例轮播（全自动跨平台）
  *
- * - 平台 tabs（红果短剧 / 抖音）各自收录 8 部，16 部全部可达；
- * - 桌面 3 / 平板 2 / 移动 1 张视口宽，横向 scroll-snap 分页；
- * - 悬停、键盘 focus 或移动端点按，卡片浮层显示完整简介；
- * - 上一组 / 下一组、页码与圆点、左右方向键均可翻页。
+ * - 红果短剧 8 部 + 抖音 8 部，全部进入同一条自动播放轨道，无需手动切页；
+ * - 约 4s 自动推进一组；桌面 3 / 平板 2 / 移动 1 张一组；
+ * - 鼠标进入任意卡片或键盘聚焦时暂停，并显示该卡完整简介浮层；
+ * - 离开卡片 / 失焦后恢复；页面不可见或 prefers-reduced-motion 时暂停；
+ * - 减弱动效模式下 16 部全部平铺展开，避免只能看到第一组；
+ * - 平台名称只作非交互分组标识，不提供箭头、页码点或可点击 tab；
+ * - 移动端不依赖手动切页，点按卡片可暂停阅读完整简介。
  *
  * 简介只在浮层中显示，不在页面正文铺开；案例标题与简介不改写。
  */
 
+const AUTO_INTERVAL = 4000
+
 const { isReducedMotion } = useReducedMotion()
 
 const tabs = QUALITY_PLATFORMS
-const activeTabId = ref(tabs[0]?.id || '')
-const activeTab = computed(
-  () => tabs.find((tab) => tab.id === activeTabId.value) || tabs[0] || null,
-)
-const cases = computed(() => activeTab.value?.cases || [])
-
 const perView = ref(1)
 const page = ref(0)
-const pages = computed(() => {
-  const size = Math.max(1, perView.value)
-  const list = cases.value
-  if (!list.length) return [[]]
-  const grouped = []
-  for (let index = 0; index < list.length; index += size) {
-    grouped.push(list.slice(index, index + size))
-  }
-  return grouped
-})
-const pageCount = computed(() => pages.value.length)
-const pageNumber = computed(() => Math.min(page.value + 1, pageCount.value))
+const documentVisible = ref(true)
+const canHover = ref(true)
+
+const hoveredId = ref(0)
+const focusedId = ref(0)
+const pinnedId = ref(0)
 
 const rootRef = ref(null)
 const viewportRef = ref(null)
 
-const hoveredId = ref('')
-const focusedId = ref('')
-const pinnedId = ref('')
-const canHover = ref(true)
-
-const panelId = 'quality-carousel-panel'
-const tabDomId = (id) => `quality-tab-${id}`
-const cardPanelId = (item) => `quality-case-${activeTabId.value}-${item.index}`
-
-const tabEls = []
 let mqWide = null
 let mqMid = null
+let mqHover = null
 let resizeObserver = null
-let scrollFrame = 0
 let resizeFrame = 0
 let lastWidth = 0
+let autoTimer = 0
+let mounted = false
 let onWideChange = null
 let onMidChange = null
+let onHoverChange = null
 
 function pad2(value) {
   return String(value).padStart(2, '0')
 }
 
-function setTabEl(el, index) {
-  tabEls[index] = el
+const slides = computed(() => {
+  const size = Math.max(1, perView.value)
+  const list = []
+
+  for (const platform of tabs) {
+    const cases = platform.cases || []
+    const groupCount = Math.ceil(cases.length / size)
+    for (let start = 0; start < cases.length; start += size) {
+      const group = cases.slice(start, start + size)
+      list.push({
+        key: `${platform.id}-${start}`,
+        platformId: platform.id,
+        platformLabel: platform.label,
+        groupIndex: Math.floor(start / size) + 1,
+        groupCount,
+        cases: group,
+      })
+    }
+  }
+
+  return list
+})
+
+const pageCount = computed(() => slides.value.length)
+const currentSlide = computed(
+  () => slides.value[Math.min(page.value, Math.max(0, pageCount.value - 1))] || null,
+)
+const activeGroupId = computed(
+  () => currentSlide.value?.platformId || tabs[0]?.id || '',
+)
+const totalCases = computed(() =>
+  tabs.reduce((sum, platform) => sum + (platform.cases?.length || 0), 0),
+)
+const platformSummary = computed(() =>
+  tabs.map((platform) => `${platform.label} ${pad2(platform.cases?.length || 0)}`).join(' · '),
+)
+
+const autoPaused = computed(
+  () =>
+    isReducedMotion.value ||
+    !documentVisible.value ||
+    Boolean(hoveredId.value) ||
+    Boolean(focusedId.value) ||
+    Boolean(pinnedId.value) ||
+    pageCount.value <= 1,
+)
+
+const openId = computed(
+  () => hoveredId.value || focusedId.value || pinnedId.value || 0,
+)
+
+function isOpen(item) {
+  return openId.value === item.index
 }
 
-function scrollToPage(index, behavior = '') {
+function cardPanelId(item) {
+  return `quality-case-${item.index}`
+}
+
+function closeOverlay() {
+  hoveredId.value = 0
+  focusedId.value = 0
+  pinnedId.value = 0
+}
+
+function clearAutoTimer() {
+  if (!autoTimer) return
+  clearTimeout(autoTimer)
+  autoTimer = 0
+}
+
+function scheduleAuto() {
+  clearAutoTimer()
+  if (!mounted || autoPaused.value) return
+  autoTimer = window.setTimeout(() => {
+    autoTimer = 0
+    if (!mounted || autoPaused.value) return
+    const total = pageCount.value
+    if (total <= 1) return
+    setPage((page.value + 1) % total, 'auto')
+    scheduleAuto()
+  }, AUTO_INTERVAL)
+}
+
+function scrollToPage(index, behavior = 'smooth') {
+  if (isReducedMotion.value) return
   const viewport = viewportRef.value
   if (!viewport) return
   const left = index * viewport.clientWidth
-  const mode = behavior || (isReducedMotion.value ? 'auto' : 'smooth')
+  const mode = behavior || 'smooth'
   try {
     viewport.scrollTo({ left, behavior: mode })
   } catch (error) {
@@ -81,66 +148,16 @@ function scrollToPage(index, behavior = '') {
   }
 }
 
-function focusCardAt(index) {
-  const cards = viewportRef.value?.querySelectorAll('[data-quality-card]')
-  if (!cards?.length) return
-  const target = cards[Math.max(0, Math.min(index, cards.length - 1))]
-  if (target && typeof target.focus === 'function') {
-    target.focus({ preventScroll: true })
-  }
-}
-
-function closeOverlay() {
-  hoveredId.value = ''
-  focusedId.value = ''
-  pinnedId.value = ''
-}
-
-function goToPage(index, options = {}) {
+function setPage(index, behavior = 'smooth') {
   const total = pageCount.value
   if (!total) return
-  let next = index
-  if (next < 0) next = total - 1
-  if (next >= total) next = 0
+  const next = ((index % total) + total) % total
+  const wrapped =
+    (page.value === total - 1 && next === 0) ||
+    (page.value === 0 && next === total - 1)
   page.value = next
-  closeOverlay()
-  scrollToPage(next)
-  if (options.focusCard) {
-    nextTick(() => focusCardAt(next * perView.value))
-  }
-}
-
-function handleScroll() {
-  if (scrollFrame) return
-  scrollFrame = requestAnimationFrame(() => {
-    scrollFrame = 0
-    const viewport = viewportRef.value
-    if (!viewport || !viewport.clientWidth) return
-    const next = Math.max(
-      0,
-      Math.min(
-        Math.round(viewport.scrollLeft / viewport.clientWidth),
-        pageCount.value - 1,
-      ),
-    )
-    if (next !== page.value) {
-      page.value = next
-      const active = document.activeElement
-      const focusInCard = Boolean(
-        active &&
-          rootRef.value?.contains(active) &&
-          active.closest?.('[data-quality-card]'),
-      )
-      if (!focusInCard) closeOverlay()
-    }
-  })
-}
-
-function isOpen(item) {
-  if (hoveredId.value) return hoveredId.value === item.index
-  if (focusedId.value) return focusedId.value === item.index
-  if (pinnedId.value) return pinnedId.value === item.index
-  return false
+  const mode = behavior === 'auto' || wrapped ? 'auto' : behavior
+  scrollToPage(next, mode)
 }
 
 function handleCardEnter(item) {
@@ -150,92 +167,89 @@ function handleCardEnter(item) {
 
 function handleCardLeave(item) {
   if (!canHover.value) return
-  if (hoveredId.value === item.index) hoveredId.value = ''
+  if (hoveredId.value === item.index) hoveredId.value = 0
 }
 
 function handleCardFocusIn(item) {
-  hoveredId.value = ''
+  hoveredId.value = 0
   focusedId.value = item.index
+
+  if (isReducedMotion.value) return
+  const target = slides.value.findIndex((slide) =>
+    slide.cases.some((entry) => entry.index === item.index),
+  )
+  if (target < 0 || target === page.value) return
+  page.value = target
+  nextTick(() => scrollToPage(target, 'auto'))
 }
 
 function handleCardFocusOut(item, event) {
   if (event.relatedTarget && event.currentTarget?.contains(event.relatedTarget)) return
-  if (focusedId.value === item.index) focusedId.value = ''
-  if (pinnedId.value === item.index) pinnedId.value = ''
+  if (focusedId.value === item.index) focusedId.value = 0
+  if (pinnedId.value === item.index) pinnedId.value = 0
 }
 
-function toggleCard(item) {
-  const closing = pinnedId.value === item.index
-  hoveredId.value = ''
-  focusedId.value = ''
-  pinnedId.value = closing ? '' : item.index
-}
+function handleCardClick(item) {
+  if (canHover.value) return
 
-function handleCardKeydown(event, item) {
-  if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
-    event.preventDefault()
-    toggleCard(item)
+  if (pinnedId.value === item.index) {
+    pinnedId.value = 0
+    focusedId.value = 0
+    const active = document.activeElement
+    if (active?.closest?.('[data-quality-card]')) active.blur()
     return
   }
-  if (event.key === 'Escape') {
-    closeOverlay()
+
+  pinnedId.value = item.index
+}
+
+function handleRootPointerDown(event) {
+  if (event.target?.closest?.('[data-quality-card]')) return
+  if (!pinnedId.value) return
+
+  pinnedId.value = 0
+  const active = document.activeElement
+  if (rootRef.value?.contains(active) && active?.closest?.('[data-quality-card]')) {
+    active.blur()
+  }
+}
+
+function handleDocumentPointerDown(event) {
+  if (!rootRef.value) return
+  if (rootRef.value.contains(event.target)) return
+  closeOverlay()
+  const active = document.activeElement
+  if (rootRef.value.contains(active) && active?.closest?.('[data-quality-card]')) {
+    active.blur()
   }
 }
 
 function handleKeydown(event) {
-  if (event.key === 'Escape') {
-    closeOverlay()
-    return
+  if (event.key !== 'Escape') return
+  const active = document.activeElement
+  if (rootRef.value?.contains(active) && active?.closest?.('[data-quality-card]')) {
+    active.blur()
   }
-  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
-  if (event.target?.closest?.('[role="tab"]')) return
-
-  event.preventDefault()
-  const direction = event.key === 'ArrowRight' ? 1 : -1
-  const fromCard = Boolean(event.target?.closest?.('[data-quality-card]'))
-  const fromViewport = event.target === viewportRef.value
-  goToPage(page.value + direction, { focusCard: fromCard || fromViewport })
-}
-
-function selectTab(id) {
-  if (!id || id === activeTabId.value) return
-  activeTabId.value = id
-  page.value = 0
   closeOverlay()
-  nextTick(() => scrollToPage(0, 'auto'))
-}
-
-function handleTabKeydown(event, index) {
-  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
-  event.preventDefault()
-
-  let next = index
-  if (event.key === 'ArrowLeft') next = index === 0 ? tabs.length - 1 : index - 1
-  if (event.key === 'ArrowRight') next = index === tabs.length - 1 ? 0 : index + 1
-  if (event.key === 'Home') next = 0
-  if (event.key === 'End') next = tabs.length - 1
-
-  const tab = tabs[next]
-  if (!tab) return
-  selectTab(tab.id)
-  nextTick(() => tabEls[next]?.focus())
 }
 
 function syncPerView() {
   const next = mqWide?.matches ? 3 : mqMid?.matches ? 2 : 1
   if (!next || next === perView.value) return
 
-  const oldPerView = perView.value
-  const anchorIndex = page.value * oldPerView
+  const anchor = slides.value[page.value]?.cases?.[0]?.index || 0
   perView.value = next
 
   nextTick(() => {
     const target = Math.max(
       0,
-      Math.min(Math.floor(anchorIndex / next), pageCount.value - 1),
+      slides.value.findIndex((slide) =>
+        slide.cases.some((entry) => entry.index === anchor),
+      ),
     )
     page.value = target
     scrollToPage(target, 'auto')
+    scheduleAuto()
   })
 }
 
@@ -249,41 +263,61 @@ function handleResize(entries) {
   if (Math.abs(width - lastWidth) < 2) return
   lastWidth = width
 
+  if (isReducedMotion.value) return
   if (resizeFrame) cancelAnimationFrame(resizeFrame)
   resizeFrame = requestAnimationFrame(() => {
     resizeFrame = 0
-    const viewport = viewportRef.value
-    if (!viewport) return
-    viewport.scrollTo({ left: page.value * viewport.clientWidth, behavior: 'auto' })
+    scrollToPage(page.value, 'auto')
   })
 }
 
-function handleDocumentPointerDown(event) {
-  if (!rootRef.value) return
-  if (rootRef.value.contains(event.target)) return
-  closeOverlay()
+function handleVisibilityChange() {
+  documentVisible.value = document.visibilityState !== 'hidden'
 }
 
-function handleRootPointerDown(event) {
-  if (event.target?.closest?.('[data-quality-card]')) return
-  closeOverlay()
-}
+watch(
+  [hoveredId, focusedId, pinnedId, documentVisible, isReducedMotion, pageCount],
+  () => scheduleAuto(),
+  { flush: 'sync' },
+)
+
+watch(isReducedMotion, (reduced) => {
+  const viewport = viewportRef.value
+  if (!viewport) return
+  nextTick(() => {
+    if (reduced) {
+      viewport.scrollLeft = 0
+    } else {
+      scrollToPage(page.value, 'auto')
+    }
+    scheduleAuto()
+  })
+})
 
 onMounted(() => {
+  mounted = true
   mqWide = window.matchMedia('(min-width: 1280px)')
   mqMid = window.matchMedia('(min-width: 700px)')
-  canHover.value = window.matchMedia('(hover: hover) and (pointer: fine)').matches
-  syncPerView()
+  mqHover = window.matchMedia('(hover: hover) and (pointer: fine)')
+
+  canHover.value = mqHover.matches
+  documentVisible.value = document.visibilityState !== 'hidden'
+  perView.value = mqWide.matches ? 3 : mqMid.matches ? 2 : 1
 
   onWideChange = () => syncPerView()
   onMidChange = () => syncPerView()
+  onHoverChange = () => {
+    canHover.value = mqHover.matches
+  }
 
   if (typeof mqWide.addEventListener === 'function') {
     mqWide.addEventListener('change', onWideChange)
     mqMid.addEventListener('change', onMidChange)
+    mqHover.addEventListener('change', onHoverChange)
   } else {
     mqWide.addListener(onWideChange)
     mqMid.addListener(onMidChange)
+    mqHover.addListener(onHoverChange)
   }
 
   if (typeof ResizeObserver === 'function' && viewportRef.value) {
@@ -292,28 +326,34 @@ onMounted(() => {
   }
 
   document.addEventListener('pointerdown', handleDocumentPointerDown)
+  document.addEventListener('visibilitychange', handleVisibilityChange)
+
+  scheduleAuto()
 })
 
 onBeforeUnmount(() => {
+  mounted = false
+  clearAutoTimer()
+
   if (typeof mqWide?.removeEventListener === 'function') {
     mqWide.removeEventListener('change', onWideChange)
     mqMid.removeEventListener('change', onMidChange)
+    mqHover.removeEventListener('change', onHoverChange)
   } else {
     mqWide?.removeListener?.(onWideChange)
     mqMid?.removeListener?.(onMidChange)
+    mqHover?.removeListener?.(onHoverChange)
   }
   onWideChange = null
   onMidChange = null
+  onHoverChange = null
 
   document.removeEventListener('pointerdown', handleDocumentPointerDown)
+  document.removeEventListener('visibilitychange', handleVisibilityChange)
 
   resizeObserver?.disconnect()
   resizeObserver = null
 
-  if (scrollFrame) {
-    cancelAnimationFrame(scrollFrame)
-    scrollFrame = 0
-  }
   if (resizeFrame) {
     cancelAnimationFrame(resizeFrame)
     resizeFrame = 0
@@ -325,7 +365,9 @@ onBeforeUnmount(() => {
   <section
     ref="rootRef"
     class="quality-carousel"
+    :class="{ 'is-static': isReducedMotion }"
     aria-labelledby="quality-cases-title"
+    aria-describedby="quality-carousel-hint"
     @pointerdown="handleRootPointerDown"
     @keydown="handleKeydown"
   >
@@ -335,79 +377,50 @@ onBeforeUnmount(() => {
         <h3 id="quality-cases-title" class="quality-carousel__title">{{ CAROUSEL.title }}</h3>
       </div>
 
-      <div class="quality-carousel__controls">
-        <span class="quality-carousel__count" aria-hidden="true">
-          <b>{{ pad2(pageNumber) }}</b>
-          <span class="quality-carousel__count-sep">/</span>
-          {{ pad2(pageCount) }}
-        </span>
-        <button
-          type="button"
-          class="quality-carousel__arrow"
-          :aria-label="CAROUSEL.prev"
-          @click="goToPage(page - 1)"
-        >
-          <span aria-hidden="true">←</span>
-        </button>
-        <button
-          type="button"
-          class="quality-carousel__arrow"
-          :aria-label="CAROUSEL.next"
-          @click="goToPage(page + 1)"
-        >
-          <span aria-hidden="true">→</span>
-        </button>
+      <div class="quality-platforms" role="group" aria-label="平台分组">
+        <template v-for="(platform, index) in tabs" :key="platform.id">
+          <span
+            class="quality-platforms__item"
+            :class="{
+              'is-current': !isReducedMotion && platform.id === activeGroupId,
+            }"
+          >
+            <span class="quality-platforms__marker" aria-hidden="true"></span>
+            <span class="quality-platforms__label">{{ platform.label }}</span>
+            <span class="quality-platforms__count" aria-hidden="true">
+              {{ pad2(platform.cases.length) }}
+            </span>
+          </span>
+          <span
+            v-if="index < tabs.length - 1"
+            class="quality-platforms__sep"
+            aria-hidden="true"
+          >
+            /
+          </span>
+        </template>
       </div>
     </header>
 
     <div class="quality-carousel__bar">
-      <div class="quality-tabs" role="tablist" :aria-label="CAROUSEL.tablistLabel">
-        <button
-          v-for="(tab, index) in tabs"
-          :id="tabDomId(tab.id)"
-          :key="tab.id"
-          :ref="(el) => setTabEl(el, index)"
-          type="button"
-          class="quality-tabs__tab"
-          role="tab"
-          :aria-selected="activeTabId === tab.id ? 'true' : 'false'"
-          :aria-controls="panelId"
-          :tabindex="activeTabId === tab.id ? 0 : -1"
-          @click="selectTab(tab.id)"
-          @keydown.stop="handleTabKeydown($event, index)"
-        >
-          <span class="quality-tabs__label">{{ tab.label }}</span>
-          <span class="quality-tabs__count" aria-hidden="true">{{ pad2(tab.cases.length) }}</span>
-        </button>
-      </div>
-
-      <p class="quality-carousel__hint">{{ CAROUSEL.hint }}</p>
+      <p id="quality-carousel-hint" class="quality-carousel__hint">
+        {{ isReducedMotion ? CAROUSEL.staticHint : CAROUSEL.hint }}
+      </p>
     </div>
 
-    <div
-      :id="panelId"
-      class="quality-carousel__panel"
-      role="tabpanel"
-      :aria-labelledby="tabDomId(activeTabId)"
-    >
-      <div
-        ref="viewportRef"
-        class="quality-carousel__viewport"
-        tabindex="0"
-        :aria-label="`${activeTab?.label || ''}案例轮播，使用左右方向键切换`"
-        @scroll.passive="handleScroll"
-      >
+    <div class="quality-carousel__panel">
+      <div ref="viewportRef" class="quality-carousel__viewport">
         <div class="quality-carousel__track" :style="{ '--per-view': perView }">
           <div
-            v-for="(group, pageIndex) in pages"
-            :key="`${activeTabId}-${pageIndex}`"
+            v-for="(slide, pageIndex) in slides"
+            :key="slide.key"
             class="quality-carousel__page"
             role="group"
-            aria-roledescription="幻灯片"
-            :aria-label="`第 ${pageIndex + 1} 页，共 ${pages.length} 页`"
+            :aria-roledescription="isReducedMotion ? undefined : '幻灯片'"
+            :aria-label="`${slide.platformLabel}第 ${slide.groupIndex} 组，共 ${slide.groupCount} 组`"
           >
             <article
-              v-for="item in group"
+              v-for="item in slide.cases"
               :key="item.index"
               class="quality-card"
               :class="{ 'is-open': isOpen(item) }"
@@ -421,8 +434,7 @@ onBeforeUnmount(() => {
               @mouseleave="handleCardLeave(item)"
               @focusin="handleCardFocusIn(item)"
               @focusout="handleCardFocusOut(item, $event)"
-              @click="toggleCard(item)"
-              @keydown="handleCardKeydown($event, item)"
+              @click="handleCardClick(item)"
             >
               <div class="quality-card__poster">
                 <img
@@ -443,7 +455,12 @@ onBeforeUnmount(() => {
                   {{ isOpen(item) ? '收起' : '简介' }}
                 </span>
 
-                <div :id="cardPanelId(item)" class="quality-card__synopsis" role="group" aria-label="完整剧情简介">
+                <div
+                  :id="cardPanelId(item)"
+                  class="quality-card__synopsis"
+                  role="group"
+                  aria-label="完整剧情简介"
+                >
                   <div class="quality-card__synopsis-head">
                     <p class="quality-card__synopsis-kicker">
                       {{ CAROUSEL.synopsisKicker }} · {{ item.platform }}
@@ -465,30 +482,15 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div class="quality-carousel__foot">
-        <div class="quality-dots" role="group" :aria-label="CAROUSEL.pageLabel">
-          <button
-            v-for="n in pageCount"
-            :key="n"
-            type="button"
-            class="quality-dot"
-            :class="{ 'is-active': page === n - 1 }"
-            :aria-label="`第 ${n} 页`"
-            :aria-current="page === n - 1 ? 'true' : undefined"
-            @click="goToPage(n - 1)"
-          >
-            <span aria-hidden="true"></span>
-          </button>
-        </div>
-
-        <p class="quality-carousel__foot-meta" aria-hidden="true">
-          {{ activeTab?.label }} · {{ pad2(cases.length) }} 部
+      <footer class="quality-carousel__foot">
+        <p class="quality-carousel__auto">
+          <span class="quality-carousel__auto-dot" aria-hidden="true"></span>
+          {{ isReducedMotion ? CAROUSEL.staticNote : CAROUSEL.autoNote }}
         </p>
-      </div>
-
-      <p class="sr-only" aria-live="polite">
-        {{ activeTab?.label }}：第 {{ pageNumber }} 页，共 {{ pageCount }} 页，共 {{ cases.length }} 部案例
-      </p>
+        <p class="quality-carousel__foot-meta">
+          {{ CAROUSEL.totalLabel }} · {{ platformSummary }}
+        </p>
+      </footer>
     </div>
   </section>
 </template>
@@ -542,7 +544,7 @@ onBeforeUnmount(() => {
 }
 
 /* ============================================================
-   标题 / 翻页控制
+   标题 / 平台分组标识
    ============================================================ */
 
 .quality-carousel__head {
@@ -579,145 +581,70 @@ onBeforeUnmount(() => {
   overflow-wrap: anywhere;
 }
 
-.quality-carousel__controls {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 0.42rem;
-}
-
-.quality-carousel__count {
-  min-width: 4.1rem;
-  color: var(--ink-dim);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.1em;
-  line-height: 1;
-  text-align: right;
-  white-space: nowrap;
-}
-
-.quality-carousel__count b {
-  color: var(--gold);
-  font-size: 1.08rem;
-  font-weight: 700;
-}
-
-.quality-carousel__count-sep {
-  padding-inline: 0.16rem;
-  opacity: 0.55;
-}
-
-.quality-carousel__arrow {
-  display: grid;
-  width: 2.35rem;
-  height: 2.35rem;
-  place-items: center;
-  padding: 0;
-  border: 1px solid color-mix(in srgb, var(--gold) 34%, var(--line));
-  border-radius: 50%;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--paper) 88%, transparent), var(--paper-2));
-  color: color-mix(in srgb, var(--gold) 84%, var(--ink));
-  font-family: var(--font-mono);
-  font-size: 0.98rem;
-  line-height: 1;
-  cursor: pointer;
-  transition:
-    transform var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out),
-    background-color var(--duration-fast) var(--ease-out);
-}
-
-.quality-carousel__arrow:hover {
-  border-color: var(--gold);
-  color: var(--gold);
-  transform: translateY(-1px);
-}
-
-.quality-carousel__arrow:active {
-  transform: translateY(0);
-}
-
-.quality-carousel__arrow:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 3px;
-}
-
-/* ============================================================
-   平台 tabs / 提示
-   ============================================================ */
-
-.quality-carousel__bar {
+.quality-platforms {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.55rem 1rem;
-  margin-top: clamp(0.75rem, 1.8vw, 1.05rem);
-}
-
-.quality-tabs {
-  display: inline-flex;
-  flex: 0 1 auto;
-  padding: 0.22rem;
-  border: 1px solid color-mix(in srgb, var(--line-strong) 68%, transparent);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--bg) 52%, transparent);
-  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--shadow-color) 38%, transparent);
-}
-
-.quality-tabs__tab {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.42rem;
-  padding: 0.38rem 0.9rem;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
+  gap: 0.3rem 0.55rem;
+  padding-bottom: 0.1rem;
   color: var(--ink-dim);
   font-family: var(--font-serif);
-  font-size: 0.88rem;
-  letter-spacing: 0.05em;
-  line-height: 1.4;
-  cursor: pointer;
+  font-size: clamp(0.8rem, 0.76rem + 0.16vw, 0.9rem);
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+}
+
+.quality-platforms__item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  color: var(--ink-dim);
+  transition: color var(--duration-base) var(--ease-out);
+}
+
+.quality-platforms__marker {
+  width: 0.34rem;
+  height: 0.34rem;
+  flex: 0 0 auto;
+  align-self: center;
+  background: color-mix(in srgb, var(--ink-dim) 52%, transparent);
+  transform: rotate(45deg);
   transition:
-    color var(--duration-fast) var(--ease-out),
-    background-color var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out);
+    background-color var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
 }
 
-.quality-tabs__tab:hover {
+.quality-platforms__item.is-current {
   color: var(--ink);
 }
 
-.quality-tabs__tab[aria-selected="true"] {
-  background:
-    radial-gradient(ellipse at 50% 0%, var(--gold-soft), transparent 70%),
-    var(--paper);
-  color: var(--ink);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--gold) 46%, transparent),
-    0 2px 7px -5px var(--shadow-color);
+.quality-platforms__item.is-current .quality-platforms__marker {
+  background: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-soft);
 }
 
-.quality-tabs__tab:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
-.quality-tabs__count {
-  color: var(--gold);
+.quality-platforms__count {
+  color: color-mix(in srgb, var(--gold) 74%, var(--ink-dim));
   font-family: var(--font-mono);
   font-size: 0.6rem;
-  letter-spacing: 0.08em;
-  opacity: 0.78;
+  letter-spacing: 0.06em;
+}
+
+.quality-platforms__sep {
+  color: color-mix(in srgb, var(--ink-dim) 52%, transparent);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+}
+
+.quality-carousel__bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.55rem 1rem;
+  margin-top: clamp(0.65rem, 1.6vw, 0.95rem);
 }
 
 .quality-carousel__hint {
-  flex: 0 1 auto;
   color: var(--ink-dim);
   font-size: 0.7rem;
   letter-spacing: 0.02em;
@@ -726,35 +653,23 @@ onBeforeUnmount(() => {
 }
 
 /* ============================================================
-   横向 scroll-snap 视口
+   自动轨道
    ============================================================ */
 
 .quality-carousel__panel {
   position: relative;
   min-width: 0;
-  margin-top: clamp(0.75rem, 1.8vw, 1rem);
+  margin-top: clamp(0.55rem, 1.4vw, 0.8rem);
 }
 
 .quality-carousel__viewport {
   position: relative;
   min-width: 0;
   padding: 0.65rem 0 0.85rem;
-  overflow-x: auto;
+  overflow-x: hidden;
   overflow-y: hidden;
   border-radius: var(--radius-md);
-  scrollbar-width: none;
-  scroll-snap-type: x mandatory;
   overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch;
-}
-
-.quality-carousel__viewport::-webkit-scrollbar {
-  display: none;
-}
-
-.quality-carousel__viewport:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 4px;
 }
 
 .quality-carousel__track {
@@ -771,8 +686,22 @@ onBeforeUnmount(() => {
   grid-template-columns: repeat(var(--per-view, 1), minmax(0, 1fr));
   align-items: start;
   gap: var(--quality-gap);
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
+}
+
+/* 减弱动效：16 部全部平铺展开，不依赖自动轮播也能看全 */
+.quality-carousel.is-static .quality-carousel__viewport {
+  overflow: visible;
+  padding-bottom: 0.4rem;
+}
+
+.quality-carousel.is-static .quality-carousel__track {
+  display: grid;
+  grid-template-columns: repeat(var(--per-view, 1), minmax(0, 1fr));
+  gap: var(--quality-gap);
+}
+
+.quality-carousel.is-static .quality-carousel__page {
+  display: contents;
 }
 
 /* ============================================================
@@ -1040,62 +969,43 @@ onBeforeUnmount(() => {
 }
 
 /* ============================================================
-   圆点 / 页脚
+   自动播放状态
    ============================================================ */
 
 .quality-carousel__foot {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-top: 0.15rem;
-}
-
-.quality-dots {
-  display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.02rem;
+  justify-content: space-between;
+  gap: 0.4rem 0.9rem;
+  margin-top: 0.15rem;
+  padding-top: 0.55rem;
+  border-top: 1px dashed color-mix(in srgb, var(--gold) 18%, var(--line));
 }
 
-.quality-dot {
-  display: grid;
-  width: 1.5rem;
-  height: 1.5rem;
-  place-items: center;
-  padding: 0;
-  border: 0;
+.quality-carousel__auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  color: var(--ink-dim);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  line-height: 1.6;
+}
+
+.quality-carousel__auto-dot {
+  width: 0.38rem;
+  height: 0.38rem;
+  flex: 0 0 auto;
   border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
-}
-
-.quality-dot span {
-  display: block;
-  width: 0.4rem;
-  height: 0.4rem;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--ink-dim) 42%, transparent);
-  transition:
-    width var(--duration-base) var(--ease-out),
-    background-color var(--duration-base) var(--ease-out),
-    box-shadow var(--duration-base) var(--ease-out);
-}
-
-.quality-dot:hover span {
-  background: color-mix(in srgb, var(--gold) 68%, var(--ink-dim));
-}
-
-.quality-dot.is-active span {
-  width: 1.05rem;
-  border-radius: var(--radius-pill);
   background: var(--gold);
   box-shadow: 0 0 0 3px var(--gold-soft);
 }
 
-.quality-dot:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 1px;
+.quality-carousel.is-static .quality-carousel__auto-dot {
+  background: color-mix(in srgb, var(--ink-dim) 72%, transparent);
+  box-shadow: none;
 }
 
 .quality-carousel__foot-meta {
@@ -1104,7 +1014,6 @@ onBeforeUnmount(() => {
   font-size: 0.6rem;
   letter-spacing: 0.12em;
   line-height: 1.5;
-  white-space: nowrap;
 }
 
 /* ============================================================
@@ -1112,8 +1021,12 @@ onBeforeUnmount(() => {
    ============================================================ */
 
 @media (max-width: 900px) {
+  .quality-carousel__bar {
+    justify-content: flex-start;
+  }
+
   .quality-carousel__hint {
-    max-width: 34rem;
+    max-width: 38rem;
     text-align: left;
   }
 }
@@ -1128,28 +1041,13 @@ onBeforeUnmount(() => {
     align-items: flex-start;
   }
 
-  .quality-carousel__controls {
+  .quality-platforms {
     width: 100%;
-    justify-content: flex-end;
-  }
-
-  .quality-carousel__count {
-    margin-right: auto;
-    text-align: left;
+    font-size: 0.82rem;
   }
 
   .quality-carousel__bar {
-    align-items: flex-start;
-  }
-
-  .quality-tabs {
-    width: 100%;
-  }
-
-  .quality-tabs__tab {
-    flex: 1 1 0;
-    justify-content: center;
-    padding-inline: 0.6rem;
+    margin-top: 0.55rem;
   }
 
   .quality-carousel__hint {
@@ -1170,10 +1068,14 @@ onBeforeUnmount(() => {
 
   .quality-carousel__foot {
     align-items: flex-start;
+    flex-direction: column;
+    gap: 0.22rem;
   }
 
-  .quality-dots {
-    max-width: 70%;
+  .quality-carousel__auto,
+  .quality-carousel__foot-meta {
+    font-size: 0.57rem;
+    line-height: 1.65;
   }
 }
 
@@ -1184,11 +1086,7 @@ onBeforeUnmount(() => {
   }
 
   .quality-carousel__foot-meta {
-    display: none;
-  }
-
-  .quality-dots {
-    max-width: 100%;
+    font-size: 0.53rem;
   }
 }
 
@@ -1196,7 +1094,8 @@ onBeforeUnmount(() => {
   .quality-card,
   .quality-card__image,
   .quality-card__synopsis,
-  .quality-dot span {
+  .quality-platforms__item,
+  .quality-platforms__marker {
     transition: none;
   }
 
@@ -1214,11 +1113,13 @@ onBeforeUnmount(() => {
 html[data-motion="reduced"] .quality-card,
 html[data-motion="reduced"] .quality-card__image,
 html[data-motion="reduced"] .quality-card__synopsis,
-html[data-motion="reduced"] .quality-dot span,
+html[data-motion="reduced"] .quality-platforms__item,
+html[data-motion="reduced"] .quality-platforms__marker,
 html[data-motion="static"] .quality-card,
 html[data-motion="static"] .quality-card__image,
 html[data-motion="static"] .quality-card__synopsis,
-html[data-motion="static"] .quality-dot span {
+html[data-motion="static"] .quality-platforms__item,
+html[data-motion="static"] .quality-platforms__marker {
   transition: none;
 }
 

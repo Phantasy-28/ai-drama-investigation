@@ -4,7 +4,7 @@
  */
 
 export const VERDICT = {
-  ornament: '—— 结 案 陈 词 · 写 在 最 后 ——',
+  ornament: '—— 结 案 陈 词 ——',
   lines: [
     { text: 'AI 从来不是洪水猛兽。' },
     { text: '乱象的根源，是技术的滥用与规则的滞后。' },

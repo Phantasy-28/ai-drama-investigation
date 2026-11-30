@@ -342,13 +342,174 @@ export const SOURCE_CATEGORIES = [
       },
     ],
   },
+  {
+    id: 'supplement-industry',
+    title: '四、补充：行业报告与市场观察',
+    declaredCount: 5,
+    items: [
+      {
+        id: 'sup-01',
+        html:
+          '<a href="https://www.sgpjbg.com.cn/baogao/1310721.html" target="_blank" rel="noopener">Holywater Tech 与 Owl &amp; Co《2026 微短剧行业现状报告：AI 生成与真人实拍微短剧受众洞察》</a>（三个皮匠报告收录）：报告原名 The State of Microdrama 2026，英文版 55 页；页面为摘要与下载入口，聚焦 AI 生成与真人实拍两类微短剧的受众洞察',
+        text:
+          'Holywater Tech 与 Owl & Co《2026 微短剧行业现状报告：AI 生成与真人实拍微短剧受众洞察》（三个皮匠报告收录）：报告原名 The State of Microdrama 2026，英文版 55 页；页面为摘要与下载入口，聚焦 AI 生成与真人实拍两类微短剧的受众洞察',
+        links: [
+          { label: 'Holywater Tech 与 Owl & Co《2026 微短剧行业现状报告：AI 生成与真人实拍微短剧受众洞察》', url: 'https://www.sgpjbg.com.cn/baogao/1310721.html' },
+        ],
+      },
+      {
+        id: 'sup-02',
+        html:
+          '<a href="https://www.chinanews.com.cn/cul/2026/03-27/10593599.shtml" target="_blank" rel="noopener">AI 短剧低成本撬动大流量，真人短剧的「寒冬」来了吗？</a>（央视网微信公众号，中新网转载 2026-03-27）：《斩仙台真人 AI 版》上线 6 天播放破亿、12 人团队 10 万元算力成本、制作约一个月；AI 仿真人短剧单集成本数千元、较同体量真人剧降 70%–80%，周期由约两个月缩至两周内；DataEye：1 月漫剧百强榜 AI 仿真人占比由 7% 升至 38%',
+        text:
+          'AI 短剧低成本撬动大流量，真人短剧的「寒冬」来了吗？（央视网微信公众号，中新网转载 2026-03-27）：《斩仙台真人 AI 版》上线 6 天播放破亿、12 人团队 10 万元算力成本、制作约一个月；AI 仿真人短剧单集成本数千元、较同体量真人剧降 70%–80%，周期由约两个月缩至两周内；DataEye：1 月漫剧百强榜 AI 仿真人占比由 7% 升至 38%',
+        links: [
+          { label: 'AI 短剧低成本撬动大流量，真人短剧的「寒冬」来了吗？（央视网微信公众号，中新网转载 2026-03-27）', url: 'https://www.chinanews.com.cn/cul/2026/03-27/10593599.shtml' },
+        ],
+      },
+      {
+        id: 'sup-03',
+        html:
+          '<a href="https://www.thepaper.cn/newsDetail_forward_32860560" target="_blank" rel="noopener">月薪最高 7 万+！Q1 AI 漫剧抢人潮：技术开发岗最高薪、1–3 年经验最吃香</a>（DataEye 研究院，澎湃号·湃客 2026-03-30）：梳理超 1000 条短剧 / 漫剧招聘信息，「熟练使用 1–2 种 AI 工具」出现 300+ 次；AI 漫剧、AI 仿真人岗位需求同比增长近七成，真人短剧岗位下降 18%',
+        text:
+          '月薪最高 7 万+！Q1 AI 漫剧抢人潮：技术开发岗最高薪、1–3 年经验最吃香（DataEye 研究院，澎湃号·湃客 2026-03-30）：梳理超 1000 条短剧 / 漫剧招聘信息，「熟练使用 1–2 种 AI 工具」出现 300+ 次；AI 漫剧、AI 仿真人岗位需求同比增长近七成，真人短剧岗位下降 18%',
+        links: [
+          { label: '月薪最高 7 万+！Q1 AI 漫剧抢人潮：技术开发岗最高薪、1–3 年经验最吃香（DataEye 研究院，澎湃号·湃客 2026-03-30）', url: 'https://www.thepaper.cn/newsDetail_forward_32860560' },
+        ],
+      },
+      {
+        id: 'sup-04',
+        html:
+          '<a href="https://news.qq.com/rain/a/20260414A06UBA00" target="_blank" rel="noopener">Q1 AI 漫剧抢人潮：70K 高薪疯抢 AI 人才，大厂跨界布局？</a>（腾讯新闻 2026-04-14）：DataEye 研究院 Q1 招聘观察的同题报道版本，聚焦 70K 月薪抢 AI 漫剧人才与大厂跨界布局',
+        text:
+          'Q1 AI 漫剧抢人潮：70K 高薪疯抢 AI 人才，大厂跨界布局？（腾讯新闻 2026-04-14）：DataEye 研究院 Q1 招聘观察的同题报道版本，聚焦 70K 月薪抢 AI 漫剧人才与大厂跨界布局',
+        links: [
+          { label: 'Q1 AI 漫剧抢人潮：70K 高薪疯抢 AI 人才，大厂跨界布局？（腾讯新闻 2026-04-14）', url: 'https://news.qq.com/rain/a/20260414A06UBA00' },
+        ],
+      },
+      {
+        id: 'sup-05',
+        html:
+          '<a href="https://www.cnii.com.cn/rmydb/202611/t20261105_768005.html" target="_blank" rel="noopener">AI 短剧的「红」与「问」——从「红果为什么红了」说起</a>（人民邮电报 2026-11-05）：以红果为切口，讨论 AI 短剧的规模化扩张与待解问题',
+        text:
+          'AI 短剧的「红」与「问」——从「红果为什么红了」说起（人民邮电报 2026-11-05）：以红果为切口，讨论 AI 短剧的规模化扩张与待解问题',
+        links: [
+          { label: 'AI 短剧的「红」与「问」——从「红果为什么红了」说起（人民邮电报 2026-11-05）', url: 'https://www.cnii.com.cn/rmydb/202611/t20261105_768005.html' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'supplement-governance',
+    title: '五、补充：平台治理与规范授权',
+    declaredCount: 5,
+    items: [
+      {
+        id: 'sup-06',
+        html:
+          '<a href="https://finance.sina.com.cn/tech/roll/2026-09-03/doc-iniqpzpu2027947.shtml" target="_blank" rel="noopener">剧本保底大降，红果对 AI 短剧进行供给侧改革</a>（三易生活，新浪科技转载 2026-09-03）：红果 8 月 25 日通知、8 月 27 日起执行新剧本政策，S+ 级保底 1 万元、S 级 5000 元，A+/A 级取消保底（此前 S+ 4 万元、S 级 2 万元）；2026 年上半年抖音端原生新上线 AI 短剧超 22.19 万部，一季度 AI 微短剧产量占比超 95%、播放量约 4%',
+        text:
+          '剧本保底大降，红果对 AI 短剧进行供给侧改革（三易生活，新浪科技转载 2026-09-03）：红果 8 月 25 日通知、8 月 27 日起执行新剧本政策，S+ 级保底 1 万元、S 级 5000 元，A+/A 级取消保底（此前 S+ 4 万元、S 级 2 万元）；2026 年上半年抖音端原生新上线 AI 短剧超 22.19 万部，一季度 AI 微短剧产量占比超 95%、播放量约 4%',
+        links: [
+          { label: '剧本保底大降，红果对 AI 短剧进行供给侧改革（三易生活，新浪科技转载 2026-09-03）', url: 'https://finance.sina.com.cn/tech/roll/2026-09-03/doc-iniqpzpu2027947.shtml' },
+        ],
+      },
+      {
+        id: 'sup-07',
+        html:
+          '<a href="https://www.thepaper.cn/newsDetail_forward_34454434" target="_blank" rel="noopener">红果更新 AI 剧剧本政策：S 级保底涨至 1.5 万元，A 级无保底、B 级不予合作</a>（澎湃号·湃客 2026-11-12）：红果《【AI 剧】编剧和剧本合作政策（2026 年 11 月版）》调整剧本保底与分级合作方式',
+        text:
+          '红果更新 AI 剧剧本政策：S 级保底涨至 1.5 万元，A 级无保底、B 级不予合作（澎湃号·湃客 2026-11-12）：红果《【AI 剧】编剧和剧本合作政策（2026 年 11 月版）》调整剧本保底与分级合作方式',
+        links: [
+          { label: '红果更新 AI 剧剧本政策：S 级保底涨至 1.5 万元，A 级无保底、B 级不予合作（澎湃号·湃客 2026-11-12）', url: 'https://www.thepaper.cn/newsDetail_forward_34454434' },
+        ],
+      },
+      {
+        id: 'sup-08',
+        html:
+          '<a href="https://www.thepaper.cn/newsDetail_forward_27891619" target="_blank" rel="noopener">强化审核机制 微短剧行业再出新规</a>（澎湃号·媒体 2024-06-28）：2024 年 6 月 1 日起微短剧按投资额分类分层审核——100 万元以上由广电总局审核、30 万–100 万元由省级广电审核、30 万元以下由平台履行内容管理责任，未经审核备案不得上网；截至 6 月 1 日 3309 部、约 22.7 万集完成备案',
+        text:
+          '强化审核机制 微短剧行业再出新规（澎湃号·媒体 2024-06-28）：2024 年 6 月 1 日起微短剧按投资额分类分层审核——100 万元以上由广电总局审核、30 万–100 万元由省级广电审核、30 万元以下由平台履行内容管理责任，未经审核备案不得上网；截至 6 月 1 日 3309 部、约 22.7 万集完成备案',
+        links: [
+          { label: '强化审核机制 微短剧行业再出新规（澎湃号·媒体 2024-06-28）', url: 'https://www.thepaper.cn/newsDetail_forward_27891619' },
+        ],
+      },
+      {
+        id: 'sup-09',
+        html:
+          '<a href="https://www.thepaper.cn/newsDetail_forward_34492069" target="_blank" rel="noopener">红果短剧：截至 10 月累计治理肖像侵权作品超 4.3 万部</a>（澎湃新闻 2026-11-17）：《关于肖像侵权专项治理的公告》显示累计拦截、下架、整改疑似侵权作品 43,992 部，其中 99% 为平台主动前置拦截；8 月上线免费预检工具，累计检测物料近 80 万例、提前拦截不合格素材 9 万余例',
+        text:
+          '红果短剧：截至 10 月累计治理肖像侵权作品超 4.3 万部（澎湃新闻 2026-11-17）：《关于肖像侵权专项治理的公告》显示累计拦截、下架、整改疑似侵权作品 43,992 部，其中 99% 为平台主动前置拦截；8 月上线免费预检工具，累计检测物料近 80 万例、提前拦截不合格素材 9 万余例',
+        links: [
+          { label: '红果短剧：截至 10 月累计治理肖像侵权作品超 4.3 万部（澎湃新闻 2026-11-17）', url: 'https://www.thepaper.cn/newsDetail_forward_34492069' },
+        ],
+      },
+      {
+        id: 'sup-10',
+        html:
+          '<a href="https://news.sina.cn/bignews/insight/2026-11-28/detail-inkahvme4832573.d.html?vt=4" target="_blank" rel="noopener">邵阳人演邵阳故事，戚薇授权 AI 分身，素人卖脸每集 99 元——当「买脸」取代「偷脸」，AI 短剧正在重构怎样的创作契约？</a>（新浪新闻 BigNews 2026-11-28）：梳理戚薇对《末日盛夏》数字分身的有限授权（不买断、保留审核与否决权）、素人肖像 200 元 / 年与演员 800–1000 元 / 部的报价口径，并提示「每集 99 元」暂无可靠报道对应、AI 短剧回本率不足 1.3%；<em>页面标注内容由 AI 生成</em>',
+        text:
+          '邵阳人演邵阳故事，戚薇授权 AI 分身，素人卖脸每集 99 元——当「买脸」取代「偷脸」，AI 短剧正在重构怎样的创作契约？（新浪新闻 BigNews 2026-11-28）：梳理戚薇对《末日盛夏》数字分身的有限授权（不买断、保留审核与否决权）、素人肖像 200 元 / 年与演员 800–1000 元 / 部的报价口径，并提示「每集 99 元」暂无可靠报道对应、AI 短剧回本率不足 1.3%；页面标注内容由 AI 生成',
+        links: [
+          { label: '当「买脸」取代「偷脸」：戚薇授权 AI 分身与素人卖脸报价（新浪新闻 BigNews 2026-11-28）', url: 'https://news.sina.cn/bignews/insight/2026-11-28/detail-inkahvme4832573.d.html?vt=4' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'supplement-creators',
+    title: '六、补充：创作者与 AI 生产',
+    declaredCount: 4,
+    items: [
+      {
+        id: 'sup-11',
+        html:
+          '<a href="https://www.36kr.com/p/3725670666828417" target="_blank" rel="noopener">真人短剧降薪大调查</a>（娱乐资本论，36 氪 2026-03-17）：编剧剧本收购价从 3 万元跌至 1 万元，配音从 140 元 / 小时压到 45 元，群演日薪从 150 元腰斩至 80 元；西安多家头部承制公司节后裁员或转做 AI，AI 抽卡师底薪降至 2000–3000 元',
+        text:
+          '真人短剧降薪大调查（娱乐资本论，36 氪 2026-03-17）：编剧剧本收购价从 3 万元跌至 1 万元，配音从 140 元 / 小时压到 45 元，群演日薪从 150 元腰斩至 80 元；西安多家头部承制公司节后裁员或转做 AI，AI 抽卡师底薪降至 2000–3000 元',
+        links: [
+          { label: '真人短剧降薪大调查（娱乐资本论，36 氪 2026-03-17）', url: 'https://www.36kr.com/p/3725670666828417' },
+        ],
+      },
+      {
+        id: 'sup-12',
+        html:
+          '<a href="https://www.inewsweek.cn/people/2026-09-02/31863.shtml" target="_blank" rel="noopener">戚薇回应「卖脸」争议</a>（中国新闻周刊 2026-09-02）：戚薇就 AI 短剧使用其数字分身引发的「卖脸」争议接受采访并作出回应',
+        text:
+          '戚薇回应「卖脸」争议（中国新闻周刊 2026-09-02）：戚薇就 AI 短剧使用其数字分身引发的「卖脸」争议接受采访并作出回应',
+        links: [
+          { label: '戚薇回应「卖脸」争议（中国新闻周刊 2026-09-02）', url: 'https://www.inewsweek.cn/people/2026-09-02/31863.shtml' },
+        ],
+      },
+      {
+        id: 'sup-13',
+        html:
+          '<a href="https://news.qq.com/rain/a/20260728A064YH00" target="_blank" rel="noopener">女星虞书欣疑似被 AI 融脸和声音，工作室发布声明：即刻全面下架并永久删除</a>（红网，腾讯新闻 2026-07-28）：工作室称从未开放肖像与声音的 AI 使用授权，相关 AI 短剧、AI 漫剧及短视频均属侵权，已全面取证并将诉诸法律',
+        text:
+          '女星虞书欣疑似被 AI 融脸和声音，工作室发布声明：即刻全面下架并永久删除（红网，腾讯新闻 2026-07-28）：工作室称从未开放肖像与声音的 AI 使用授权，相关 AI 短剧、AI 漫剧及短视频均属侵权，已全面取证并将诉诸法律',
+        links: [
+          { label: '女星虞书欣疑似被 AI 融脸和声音，工作室发布声明（红网，腾讯新闻 2026-07-28）', url: 'https://news.qq.com/rain/a/20260728A064YH00' },
+        ],
+      },
+      {
+        id: 'sup-14',
+        html:
+          '<a href="https://www.sohu.com/a/1045362117_121345914" target="_blank" rel="noopener">1.98 元、40 秒，一个明星的声音就被「偷」走了</a>（大众网，搜狐 2026-07-03）：转引中新网《民生调查局》调查——70–100 元可定制 1 分钟内的明星 AI 推广视频，1.98 元可永久克隆音色、上传 10 秒原声约 40 秒生成；律师指其涉肖像权、声音权侵权及虚假宣传',
+        text:
+          '1.98 元、40 秒，一个明星的声音就被「偷」走了（大众网，搜狐 2026-07-03）：转引中新网《民生调查局》调查——70–100 元可定制 1 分钟内的明星 AI 推广视频，1.98 元可永久克隆音色、上传 10 秒原声约 40 秒生成；律师指其涉肖像权、声音权侵权及虚假宣传',
+        links: [
+          { label: '1.98 元、40 秒，一个明星的声音就被「偷」走了（大众网，搜狐 2026-07-03）', url: 'https://www.sohu.com/a/1045362117_121345914' },
+        ],
+      },
+    ],
+  },
 ];
 
 export const SOURCE_STRUCTURE = {
-  headHtml: '信源结构 · 共 <b>40</b> 条来源，其中 <b>36</b> 条附原文链接',
-  headText: '信源结构 · 共 40 条来源，其中 36 条附原文链接',
-  total: 40,
-  linked: 36,
+  headHtml: '信源结构 · 共 <b>54</b> 条来源，其中 <b>50</b> 条附原文链接',
+  headText: '信源结构 · 共 54 条来源，其中 50 条附原文链接',
+  total: 54,
+  linked: 50,
   items: [
     {
       count: 13,
@@ -369,6 +530,21 @@ export const SOURCE_STRUCTURE = {
       count: 3,
       label: '采访与自有调研',
       desc: '编剧与观众访谈、产业链价格与平台观察（当事人均按要求化名），不附公开链接',
+    },
+    {
+      count: 5,
+      label: '补充：行业报告与市场观察',
+      desc: '三个皮匠报告（Holywater Tech 与 Owl & Co 受众洞察）、央视网 / 中新网、DataEye 研究院、腾讯新闻、人民邮电报',
+    },
+    {
+      count: 5,
+      label: '补充：平台治理与规范授权',
+      desc: '红果剧本保底与剧本合作政策、微短剧备案新规、红果肖像侵权专项治理、戚薇 AI 分身授权与创作契约观察',
+    },
+    {
+      count: 4,
+      label: '补充：创作者与 AI 生产',
+      desc: '娱乐资本论 / 36 氪降薪调查、中国新闻周刊戚薇访谈、红网虞书欣工作室声明、大众网声音克隆调查',
     },
   ],
 };
@@ -392,9 +568,9 @@ export const SOURCE_NOTES = [
 
 export const SOURCE_CREDIT = '数据新闻 · 探案特辑 ｜ 2026 年 11 月 ｜ 本作品由 AIGC 技术辅助创作';
 
-export const SOURCE_LINK_COUNT = 38;
-export const SOURCE_UNIQUE_LINK_COUNT = 36;
-export const SOURCE_ENTRY_COUNT = 32;
+export const SOURCE_LINK_COUNT = 52;
+export const SOURCE_UNIQUE_LINK_COUNT = 50;
+export const SOURCE_ENTRY_COUNT = 46;
 
 const SOURCES = {
   title: SOURCES_TITLE,

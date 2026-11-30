@@ -2,7 +2,8 @@
  * 04 内容春天 · 产能的狂飙 —— 纯数据
  * 来源：_analysis/html/creator.html、_analysis/html/capacity.html
  *       _analysis/js/script-2.js（工资条 511–528 行；LIVE 计数器 609–628 行）
- * 两个子幕眉题保留原「CHAPTER 03 · 线索三 / CHAPTER 04 · 线索四」。
+ * 全站编号统一为 01–07 后，两个子幕眉题为
+ * 「CHAPTER 04 · 线索三 / CHAPTER 05 · 线索四」。
  */
 
 export const META = {
@@ -17,7 +18,7 @@ export const META = {
 export const CREATOR = {
   id: 'creator',
   chapter: '04',
-  eyebrow: 'CHAPTER 03 · 线索三',
+  eyebrow: 'CHAPTER 04 · 线索三',
   title: '被挤压的创作者：技术红利下的劳动困境',
   leadHtml:
     '当AI进入短剧生产流水线，对身处生产一线的创作者而言，正面临怎样的生存处境？',
@@ -82,10 +83,6 @@ export const CREATOR = {
     anchor: 'ev45',
     alias: 'scriptGuarantee',
     title: '证物 3-5 ｜ 剧本保底金额：2026年8月版',
-    noteHtml: '随着部分制作方转向AI短剧，剧本的收购方式与报价也出现了调整。',
-    noteText: '随着部分制作方转向AI短剧，剧本的收购方式与报价也出现了调整。',
-    source:
-      '剧本报价数据源自：《真人短剧降薪大调查》——娱乐资本论，新浪科技转载，2026年3月',
   },
   jobPrices: {
     type: 'chartBlock',
@@ -93,6 +90,10 @@ export const CREATOR = {
     anchor: 'ev46',
     alias: 'jobPrices',
     title: '证物 3-6 ｜ 真人短剧行业价格前后对比',
+    noteHtml: '随着部分制作方转向AI短剧，剧本的收购方式与报价也出现了调整。',
+    noteText: '随着部分制作方转向AI短剧，剧本的收购方式与报价也出现了调整。',
+    source:
+      '剧本报价数据源自：《真人短剧降薪大调查》——娱乐资本论，新浪科技转载，2026年3月',
   },
   editorQuote: {
     type: 'chartBlock',
@@ -141,8 +142,8 @@ export const CREATOR = {
 
 export const CAPACITY = {
   id: 'capacity',
-  chapter: '04',
-  eyebrow: 'CHAPTER 04 · 线索四',
+  chapter: '05',
+  eyebrow: 'CHAPTER 05 · 线索四',
   title: '狂飙的产能：被 AI 改写的生产逻辑',
   leadHtml: '当剧本、分镜、画面与配音进入AI辅助生产流程，一部短剧的诞生由此加速。',
   leadText: '当剧本、分镜、画面与配音进入AI辅助生产流程，一部短剧的诞生由此加速。',

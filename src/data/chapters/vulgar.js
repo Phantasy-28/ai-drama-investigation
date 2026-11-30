@@ -8,7 +8,7 @@
 export const META = {
   id: 'vulgar',
   chapter: '02',
-  eyebrow: 'CHAPTER 02 · 侵权温床',
+  eyebrow: 'CHAPTER 02 · 低俗化内容',
   title: 'AI 短剧的侵权温床 · 低俗化内容',
   originalTitle: null,
   leadHtml: '同质化之外，还有低俗化。',

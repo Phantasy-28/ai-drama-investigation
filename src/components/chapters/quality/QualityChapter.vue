@@ -7,10 +7,10 @@ import RetentionChart from '@/components/chapters/quality/RetentionChart.vue'
 import { META, RETENTION } from '@/data/chapters/quality.js'
 
 /**
- * 05 高质量内容 —— 破亿突围：AI短剧的高质量时代
+ * 06 高质量内容 —— 破亿突围：AI短剧的高质量时代
  *
- * 结构：章节头 → 逐字引言 → 16 部爆款案例轮播（红果 / 抖音 tabs）
- * → 留存分析（自定义 SVG）→ 口径 / 读图提示 / 来源 / 样本。
+ * 结构：章节头 → 逐字引言（提示单独成行）→ 16 部爆款案例全自动轮播
+ * → 留存分析（自定义 SVG）→ 脚注 / 读图提示 / 来源 / 样本。
  *
  * 本章只呈现任务给定的案例与留存事实；不新增解读或来源。
  * 页脚推进由 SceneStage 的 SceneFooter 接管（quality → boundary）。
@@ -32,8 +32,11 @@ import { META, RETENTION } from '@/data/chapters/quality.js'
     />
 
     <div class="chapter-body quality__body">
-      <div class="quality-intro">
-        <p class="quality-lead">{{ META.lead }}</p>
+      <div class="quality-lede">
+        <div class="quality-intro">
+          <p class="quality-lead">{{ META.lead }}</p>
+        </div>
+        <p v-if="META.leadHint" class="quality-lead-hint">{{ META.leadHint }}</p>
       </div>
 
       <QualityCarousel />
@@ -48,7 +51,6 @@ import { META, RETENTION } from '@/data/chapters/quality.js'
           <h3 id="quality-retention-title" class="quality-retention__title">
             {{ RETENTION.title }}
           </h3>
-          <p class="quality-retention__legend">{{ RETENTION.legend }}</p>
         </header>
 
         <PaperCard as="figure" tone="kraft" class="quality-retention__panel">
@@ -95,10 +97,13 @@ html[data-scene-mode="1"] .chapter--quality {
    引言
    ============================================================ */
 
-.quality-intro {
-  position: relative;
+.quality-lede {
   width: min(100%, 58rem);
   margin-inline: auto;
+}
+
+.quality-intro {
+  position: relative;
   padding: clamp(1.15rem, 2.6vw, 1.7rem) clamp(1.1rem, 3vw, 2rem);
   border: 1px solid color-mix(in srgb, var(--line-strong) 60%, transparent);
   border-left: 3px solid var(--gold);
@@ -131,6 +136,18 @@ html[data-scene-mode="1"] .chapter--quality {
   overflow-wrap: anywhere;
   text-align: justify;
   text-justify: inter-ideograph;
+}
+
+/* 引言框外、下方单独一行；不与 lead 同框。 */
+.quality-lead-hint {
+  margin-top: 0.62rem;
+  padding-right: 0.15rem;
+  color: color-mix(in srgb, var(--gold) 84%, var(--ink-dim));
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.11em;
+  line-height: 1.65;
+  text-align: right;
 }
 
 /* ============================================================
@@ -177,18 +194,6 @@ html[data-scene-mode="1"] .chapter--quality {
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.quality-retention__legend {
-  max-width: 50rem;
-  margin-top: clamp(0.75rem, 1.8vw, 1rem);
-  padding-left: 0.9rem;
-  border-left: 2px solid color-mix(in srgb, var(--gold) 46%, transparent);
-  color: var(--ink-dim);
-  font-size: var(--text-sm);
-  letter-spacing: 0.015em;
-  line-height: 1.85;
   overflow-wrap: anywhere;
 }
 

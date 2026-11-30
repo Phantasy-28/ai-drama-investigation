@@ -74,12 +74,21 @@ let revealFrame = 0
 
 const groupIds = BOARD_GROUPS.map((group) => group.id)
 
+/**
+ * 数据里的 imageKey 是素材文件名（board-ev21），media.clues 的键是 ev21。
+ * 兼容旧命名 clue-*；找不到素材时组件静默降级，不阻塞整板渲染。
+ */
+function clueAsset(key) {
+  return media.clues[String(key || '').replace(/^(?:clue|board)-/, '')] || null
+}
+
 const cards = CLUES.map((clue, index) => ({
   ...clue,
-  // 数据 key 为 clue-ev21 之类，media.clues 的键是 ev21。
-  asset: media.clues[String(clue.imageKey || '').replace(/^clue-/, '')] || null,
+  asset: clueAsset(clue.imageKey),
   stagger: index + 1,
 }))
+
+const intakeAsset = clueAsset(INTAKE_CARD.imageKey)
 
 const leadParts = computed(() => splitBold(BOARD_COPY.leadHtml))
 const stampLines = computed(() => BOARD_COPY.stamp.split('<br>'))
@@ -128,7 +137,17 @@ const intakeStyle = {
   top: INTAKE_CARD.style.top,
   width: INTAKE_CARD.style.width,
   '--rot': INTAKE_CARD.style.rot,
+  '--ar': INTAKE_CARD.ar || '16 / 9',
   '--stagger': '0s',
+}
+
+/* 卡面比例优先用数据里的 ar，其次按素材实际宽高；不再用统一的 3 / 4 裁切。 */
+function clueAspect(card) {
+  if (card.ar) return card.ar
+  if (card.asset?.width && card.asset?.height) {
+    return `${card.asset.width} / ${card.asset.height}`
+  }
+  return '16 / 9'
 }
 
 function clueStyle(card) {
@@ -137,7 +156,7 @@ function clueStyle(card) {
     top: `${card.y}%`,
     width: `${card.w}%`,
     '--rot': `${card.rot}deg`,
-    '--ar': card.ar || '3 / 4',
+    '--ar': clueAspect(card),
     '--stagger': `${(card.stagger * 0.09).toFixed(2)}s`,
   }
 }
@@ -287,8 +306,21 @@ onBeforeUnmount(() => {
           @click="handleCardClick($event, isPinned(INTAKE_CARD.g))"
         >
           <Pin3D class="eb-card__pin pin-3d--pin-top" tone="brass" />
-          <span class="eb-intake__no">{{ INTAKE_CARD.no }}</span>
-          <span class="eb-intake__title">{{ INTAKE_CARD.title }}</span>
+          <!-- 名称就在右侧文字里，缩略图对读屏是重复信息，故 alt 留空。 -->
+          <img
+            v-if="intakeAsset"
+            class="eb-intake__thumb"
+            :src="intakeAsset.webp"
+            alt=""
+            :width="intakeAsset.width"
+            :height="intakeAsset.height"
+            loading="lazy"
+            decoding="async"
+          />
+          <span class="eb-intake__body">
+            <span class="eb-intake__no">{{ INTAKE_CARD.no }}</span>
+            <span class="eb-intake__title">{{ INTAKE_CARD.cap }}</span>
+          </span>
         </a>
 
         <a
@@ -312,19 +344,16 @@ onBeforeUnmount(() => {
             <span class="eb-person__stamp" aria-hidden="true">人证</span>
             <span class="eb-person__no">HUMAN EVIDENCE · {{ card.no }}</span>
             <span class="eb-person__photo">
-              <picture v-if="card.asset">
-                <source type="image/avif" :srcset="card.asset.avif" />
-                <source type="image/webp" :srcset="card.asset.webp" />
-                <img
-                  :src="card.asset.webp"
-                  :alt="card.asset.alt"
-                  :width="card.asset.width"
-                  :height="card.asset.height"
-                  :style="{ objectPosition: card.pos || '50% 20%' }"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </picture>
+              <img
+                v-if="card.asset"
+                :src="card.asset.webp"
+                :alt="card.asset.alt"
+                :width="card.asset.width"
+                :height="card.asset.height"
+                :style="{ objectPosition: card.pos || '50% 20%' }"
+                loading="lazy"
+                decoding="async"
+              />
             </span>
             <span class="eb-person__quote">{{ card.quote }}</span>
             <span class="eb-person__meta">{{ card.name }} ｜ {{ card.meta }}</span>
@@ -332,19 +361,16 @@ onBeforeUnmount(() => {
           </template>
 
           <template v-else>
-            <picture v-if="card.asset">
-              <source type="image/avif" :srcset="card.asset.avif" />
-              <source type="image/webp" :srcset="card.asset.webp" />
-              <img
-                class="eb-card__img"
-                :src="card.asset.webp"
-                :alt="card.asset.alt"
-                :width="card.asset.width"
-                :height="card.asset.height"
-                loading="lazy"
-                decoding="async"
-              />
-            </picture>
+            <img
+              v-if="card.asset"
+              class="eb-card__img"
+              :src="card.asset.webp"
+              :alt="card.asset.alt"
+              :width="card.asset.width"
+              :height="card.asset.height"
+              loading="lazy"
+              decoding="async"
+            />
             <span class="eb-card__cap" aria-hidden="true">{{ card.cap }}</span>
           </template>
         </a>
@@ -632,11 +658,11 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: var(--ar, 3 / 4);
+  aspect-ratio: var(--ar, 16 / 9);
   border: 1px solid var(--eb-card-rule);
   background: var(--eb-card-photo);
   object-fit: cover;
-  object-position: top;
+  object-position: center;
 }
 
 .eb-card__cap {
@@ -700,7 +726,7 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: var(--ar, 4 / 3);
   object-fit: cover;
 }
 
@@ -725,7 +751,7 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
   line-height: 1.4;
 }
 
-/* 导览文字卡 */
+/* 导览图卡：小图 + 名称，保持原位置与纸卡风格 */
 .eb-card--intake {
   z-index: 4;
   display: flex;
@@ -736,6 +762,26 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
   border: 1px solid color-mix(in srgb, var(--eb-card-red) 46%, transparent);
   background: linear-gradient(170deg, var(--eb-card-1), var(--eb-card-2));
   white-space: nowrap;
+}
+
+.eb-intake__thumb {
+  display: block;
+  flex: none;
+  width: clamp(64px, 6.4vw, 86px);
+  height: auto;
+  aspect-ratio: var(--ar, 16 / 9);
+  border: 1px solid var(--eb-card-rule);
+  border-radius: calc(var(--radius-md) - 8px);
+  background: var(--eb-card-photo);
+  object-fit: cover;
+  object-position: center;
+}
+
+.eb-intake__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .eb-intake__no {

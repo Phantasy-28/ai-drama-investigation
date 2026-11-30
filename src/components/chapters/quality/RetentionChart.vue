@@ -3,15 +3,16 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useReducedMotion } from '@/composables/useReducedMotion.js'
 
 /**
- * RetentionChart —— 付费订户追看留存对照（自定义 SVG）。
+ * RetentionChart —— 付费订户追看留存对照（自定义 SVG，按图片 9 重做）。
  *
- * - 数据：10 / 30 / 60 分钟；My Muse 98 / 95 / 93，My Drama 96 / 92 / 88；
- * - 纵轴自 85% 截断，只标 90 / 95 / 100，浅色带为 AI 领先区间；
- * - 进入视口后自左向右绘制，点、线、面积带随绘制出现；
- * - 悬停 / 键盘聚焦数据列显示两组数值与 AI 领先 pp。
+ * - y 轴标题：留存率 %；刻度 100 / 95 / 90 / 85，85 处画截断符号；
+ * - x 轴标题：累计观看时长；刻度 10 / 30 / 60 分钟；
+ * - My Muse 98 / 95 / 93（金色实线 + 实心点）；
+ * - My Drama 96 / 92 / 88（灰色虚线 + 空心点）；
+ * - AI 领先幅度 +2pp → +3pp → +5pp，写在 x 轴标题区；
+ * - 浅金色带为 AI 领先区间；悬停 / 聚焦数据列读值。
  *
- * 不直接复用原始数据截图，颜色与线型沿用全站图表 token：
- * AI 为金色实线 + 实心点，真人为暗色虚线 + 空心点。
+ * 不直接复用原始数据截图，颜色与线型沿用全站图表 token。
  */
 
 const props = defineProps({
@@ -26,6 +27,7 @@ const { isReducedMotion } = useReducedMotion()
 const rootRef = ref(null)
 const chartWidth = ref(720)
 const activeIndex = ref(-1)
+const focusActive = ref(false)
 const started = ref(false)
 const revealWidth = ref(0)
 
@@ -42,23 +44,37 @@ const aiValues = computed(() => props.data.ai?.values || [])
 const realValues = computed(() => props.data.real?.values || [])
 const leadValues = computed(() => props.data.lead || [])
 
-const compact = computed(() => chartWidth.value < 560)
-const chartHeight = computed(() => (compact.value ? 300 : 382))
+const legend = computed(() => ({
+  ai: props.data.legend?.ai || 'My Muse · AI 互动短剧（实线）',
+  real: props.data.legend?.real || 'My Drama · 真人短剧（虚线）',
+}))
+
+const xAxisTitle = computed(() => props.data.xAxisTitle || '累计观看时长')
+const yAxisTitle = computed(() => props.data.yAxisTitle || '留存率 %')
+
+const leadSequence = computed(() =>
+  leadValues.value.map((value) => `+${value}pp`).join(' → '),
+)
+const leadNote = computed(
+  () => `${props.data.leadLabel || 'AI 领先幅度'} ${leadSequence.value}`,
+)
+
+const compact = computed(() => chartWidth.value < 600)
+const chartHeight = computed(() => (compact.value ? 374 : 428))
 
 const layout = computed(() => {
-  const width = Math.max(260, chartWidth.value || FALLBACK_WIDTH)
+  const width = Math.max(280, chartWidth.value || FALLBACK_WIDTH)
   const height = chartHeight.value
   const margin = compact.value
-    ? { top: 66, right: 54, bottom: 46, left: 36 }
-    : { top: 64, right: 64, bottom: 50, left: 46 }
+    ? { top: 54, right: 42, bottom: 106, left: 48 }
+    : { top: 58, right: 68, bottom: 92, left: 64 }
   const plotW = Math.max(40, width - margin.left - margin.right)
   const plotH = Math.max(40, height - margin.top - margin.bottom)
   const [minY, maxY] = props.data.yDomain || [85, 100]
   const count = Math.max(1, categories.value.length)
 
   const xAt = (index) =>
-    margin.left +
-    (count <= 1 ? plotW / 2 : (index * plotW) / (count - 1))
+    margin.left + (count <= 1 ? plotW / 2 : (index * plotW) / (count - 1))
   const yAt = (value) =>
     margin.top + (1 - (value - minY) / (maxY - minY)) * plotH
 
@@ -80,20 +96,29 @@ const points = computed(() =>
 
 const aiPath = computed(() =>
   points.value
-    .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.aiY.toFixed(2)}`)
+    .map(
+      (point, index) =>
+        `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.aiY.toFixed(2)}`,
+    )
     .join(' '),
 )
 
 const realPath = computed(() =>
   points.value
-    .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.realY.toFixed(2)}`)
+    .map(
+      (point, index) =>
+        `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.realY.toFixed(2)}`,
+    )
     .join(' '),
 )
 
 const bandPath = computed(() => {
   if (!points.value.length) return ''
   const top = points.value
-    .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.aiY.toFixed(2)}`)
+    .map(
+      (point, index) =>
+        `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.aiY.toFixed(2)}`,
+    )
     .join(' ')
   const bottom = [...points.value]
     .reverse()
@@ -103,58 +128,40 @@ const bandPath = computed(() => {
 })
 
 const yTicks = computed(() =>
-  (props.data.yTicks || [90, 95, 100]).map((value) => ({
+  (props.data.yTicks || [100, 95, 90, 85]).map((value) => ({
     value,
     y: layout.value.yAt(value),
   })),
 )
 
 const axisY = computed(() => layout.value.yAt(layout.value.minY))
+const centerX = computed(() => layout.value.margin.left + layout.value.plotW / 2)
 
-const aiLabels = computed(() =>
-  points.value.map((point, index) => ({
-    ...point,
-    anchor:
-      index === 0 ? 'start' : index === points.value.length - 1 ? 'end' : 'middle',
-    dx: index === 0 ? 4 : index === points.value.length - 1 ? -4 : 0,
-    y: point.aiY - (compact.value ? 10 : 12),
-    text: `${point.ai}%`,
+const breakMark = computed(() => {
+  const x = layout.value.margin.left + 8
+  const y = axisY.value
+  return `M ${x} ${y + 4} L ${x + 6} ${y - 4} M ${x + 6} ${y + 4} L ${x + 12} ${y - 4}`
+})
+
+const pointLabels = computed(() =>
+  points.value.map((point) => ({
+    index: point.index,
+    aiX: point.x,
+    aiY: point.aiY - (compact.value ? 10 : 13),
+    realX: point.index === 0 ? point.x + 13 : point.x,
+    realY: point.realY + (compact.value ? 18 : 21),
+    realAnchor: point.index === 0 ? 'start' : 'middle',
+    aiText: `${point.ai}%`,
+    realText: `${point.real}%`,
   })),
 )
 
-const gapBadges = computed(() =>
-  points.value.map((point, index) => {
-    const offset =
-      index === 0
-        ? compact.value
-          ? 13
-          : 17
-        : index === points.value.length - 1
-          ? compact.value
-            ? -13
-            : -17
-          : 0
-    return {
-      index,
-      x: point.x + offset,
-      y: point.aiY + (point.realY - point.aiY) * 0.3,
-      width: compact.value ? 36 : 42,
-      height: compact.value ? 15 : 16,
-      text: `+${leadValues.value[index]}pp`,
-    }
-  }),
-)
-
 const activeReadout = computed(() => {
-  const index = activeIndex.value
-  const point = points.value[index]
+  const point = points.value[activeIndex.value]
   if (!point) return null
-  const width = compact.value ? 188 : 198
   return {
     ...point,
-    gap: leadValues.value[index],
-    width,
-    left: clamp(point.x, width / 2 + 4, layout.value.width - width / 2 - 4),
+    gap: leadValues.value[activeIndex.value],
   }
 })
 
@@ -162,15 +169,18 @@ const activeX = computed(() => points.value[activeIndex.value]?.x || 0)
 
 const hitAreas = computed(() => {
   const xs = points.value.map((point) => point.x)
+  const leftEdge = layout.value.margin.left
+  const rightEdge = layout.value.width - layout.value.margin.right
   return points.value.map((point, index) => {
-    const left = index === 0 ? 0 : (xs[index - 1] + point.x) / 2
+    const left =
+      index === 0 ? leftEdge : (xs[index - 1] + point.x) / 2
     const right =
       index === points.value.length - 1
-        ? layout.value.width
+        ? rightEdge
         : (point.x + xs[index + 1]) / 2
     return {
       ...point,
-      left,
+      left: clamp(left, 0, layout.value.width),
       width: Math.max(1, right - left),
       ariaLabel: `${point.label}：${props.data.ai?.name || 'My Muse'} ${point.ai}%，${props.data.real?.name || 'My Drama'} ${point.real}%，AI 领先 ${leadValues.value[index]} 个百分点`,
     }
@@ -182,16 +192,27 @@ const chartDescription = computed(() => {
     (point, index) =>
       `${point.label}：${props.data.ai?.name || 'My Muse'} ${point.ai}%，${props.data.real?.name || 'My Drama'} ${point.real}%，AI 领先 ${leadValues.value[index]} 个百分点`,
   )
-  return `付费订户追看留存对照。${parts.join('；')}。纵轴自 ${layout.value.minY}% 截断。`
+  return `付费订户追看留存对照。${parts.join('；')}。横轴${xAxisTitle.value}，纵轴${yAxisTitle.value}，自 ${layout.value.minY}% 截断。${leadNote.value}。`
 })
 
 function setActive(index) {
   activeIndex.value = index
 }
 
-function ensureDefaultActive() {
-  if (activeIndex.value >= 0) return
-  activeIndex.value = Math.max(0, categories.value.length - 1)
+function handleHitFocus(index) {
+  focusActive.value = true
+  activeIndex.value = index
+}
+
+function handleCanvasLeave() {
+  if (focusActive.value) return
+  activeIndex.value = -1
+}
+
+function handleFocusOut(event) {
+  if (rootRef.value?.contains(event.relatedTarget)) return
+  focusActive.value = false
+  activeIndex.value = -1
 }
 
 function stopReveal() {
@@ -205,7 +226,6 @@ function finishReveal() {
   stopReveal()
   started.value = true
   revealWidth.value = layout.value.width
-  ensureDefaultActive()
 }
 
 function tickReveal(now) {
@@ -219,7 +239,6 @@ function tickReveal(now) {
   } else {
     revealFrame = 0
     revealWidth.value = layout.value.width
-    ensureDefaultActive()
   }
 }
 
@@ -246,7 +265,6 @@ function applyWidth(width) {
   chartWidth.value = next
   if (started.value) {
     revealWidth.value = layout.value.width
-    ensureDefaultActive()
   }
 }
 
@@ -290,8 +308,19 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="rootRef" class="retention-chart">
-    <div class="retention-chart__canvas">
+  <div ref="rootRef" class="retention-chart" @focusout="handleFocusOut">
+    <div class="retention-chart__legend" aria-hidden="true">
+      <span class="retention-legend__item retention-legend__item--ai">
+        <i class="retention-legend__sample retention-legend__sample--ai"></i>
+        <span>{{ legend.ai }}</span>
+      </span>
+      <span class="retention-legend__item retention-legend__item--real">
+        <i class="retention-legend__sample retention-legend__sample--real"></i>
+        <span>{{ legend.real }}</span>
+      </span>
+    </div>
+
+    <div class="retention-chart__canvas" @mouseleave="handleCanvasLeave">
       <svg
         class="retention-chart__svg"
         :viewBox="`0 0 ${layout.width} ${layout.height}`"
@@ -305,7 +334,7 @@ onBeforeUnmount(() => {
 
         <defs>
           <linearGradient id="retention-band-gradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" style="stop-color: var(--gold); stop-opacity: 0.26" />
+            <stop offset="0%" style="stop-color: var(--gold); stop-opacity: 0.24" />
             <stop offset="100%" style="stop-color: var(--gold); stop-opacity: 0.05" />
           </linearGradient>
 
@@ -314,25 +343,15 @@ onBeforeUnmount(() => {
           </clipPath>
         </defs>
 
-        <!-- 轴与网格 -->
+        <!-- 轴、网格与坐标标签 -->
         <g class="retention-axis" aria-hidden="true">
-          <line
-            :x1="layout.margin.left"
-            :x2="layout.width - layout.margin.right"
-            :y1="axisY"
-            :y2="axisY"
-            class="retention-axis__line"
-          />
-          <line
-            :x1="layout.margin.left"
-            :x2="layout.margin.left"
-            :y1="layout.margin.top"
-            :y2="axisY"
-            class="retention-axis__line"
-          />
+          <text x="2" y="17" class="retention-axis__title retention-axis__title--y">
+            {{ yAxisTitle }}
+          </text>
 
           <g v-for="tick in yTicks" :key="`y-${tick.value}`">
             <line
+              v-if="tick.value !== layout.minY"
               :x1="layout.margin.left"
               :x2="layout.width - layout.margin.right"
               :y1="tick.y"
@@ -340,19 +359,19 @@ onBeforeUnmount(() => {
               class="retention-grid"
             />
             <line
-              :x1="layout.margin.left - 4"
+              :x1="layout.margin.left - 5"
               :x2="layout.margin.left"
               :y1="tick.y"
               :y2="tick.y"
               class="retention-axis__tick"
             />
             <text
-              :x="layout.margin.left - 8"
+              :x="layout.margin.left - 10"
               :y="tick.y + 4"
               class="retention-axis__label retention-axis__label--y"
               text-anchor="end"
             >
-              {{ tick.value }}%
+              {{ tick.value }}
             </text>
           </g>
 
@@ -372,7 +391,7 @@ onBeforeUnmount(() => {
             :x1="point.x"
             :x2="point.x"
             :y1="axisY"
-            :y2="axisY + 4"
+            :y2="axisY + 5"
             class="retention-axis__tick"
           />
 
@@ -380,7 +399,7 @@ onBeforeUnmount(() => {
             v-for="point in points"
             :key="`x-label-${point.index}`"
             :x="point.x"
-            :y="layout.height - layout.margin.bottom + (compact ? 20 : 23)"
+            :y="axisY + (compact ? 23 : 25)"
             class="retention-axis__label retention-axis__label--x"
             :text-anchor="
               point.index === 0
@@ -391,6 +410,48 @@ onBeforeUnmount(() => {
             "
           >
             {{ point.label }}
+          </text>
+
+          <!-- 85% 截断轴：基线断开 + 双斜线 -->
+          <line
+            :x1="layout.margin.left"
+            :x2="layout.margin.left + 5"
+            :y1="axisY"
+            :y2="axisY"
+            class="retention-axis__line"
+          />
+          <line
+            :x1="layout.margin.left + 19"
+            :x2="layout.width - layout.margin.right"
+            :y1="axisY"
+            :y2="axisY"
+            class="retention-axis__line"
+          />
+          <path :d="breakMark" class="retention-axis__break" />
+          <line
+            :x1="layout.margin.left"
+            :x2="layout.margin.left"
+            :y1="layout.margin.top"
+            :y2="axisY"
+            class="retention-axis__line"
+          />
+
+          <!-- x 轴标题 + AI 领先幅度：与图9一致，分两行 -->
+          <text
+            :x="centerX"
+            :y="axisY + (compact ? 50 : 52)"
+            class="retention-axis__title retention-axis__title--x"
+            text-anchor="middle"
+          >
+            {{ xAxisTitle }}
+          </text>
+          <text
+            :x="centerX"
+            :y="axisY + (compact ? 68 : 68)"
+            class="retention-axis__lead"
+            text-anchor="middle"
+          >
+            {{ leadNote }}
           </text>
         </g>
 
@@ -427,45 +488,33 @@ onBeforeUnmount(() => {
               class="retention-dot retention-dot--ai"
               :cx="point.x"
               :cy="point.aiY"
-              :r="compact ? 4.4 : 4.9"
+              :r="compact ? 4.4 : 5"
             />
             <circle
               class="retention-dot retention-dot--real"
               :cx="point.x"
               :cy="point.realY"
-              :r="compact ? 3.9 : 4.4"
+              :r="compact ? 4 : 4.6"
             />
           </g>
 
-          <g v-for="label in aiLabels" :key="`ai-label-${label.index}`">
+          <g v-for="label in pointLabels" :key="`label-${label.index}`">
             <text
-              :x="label.x + label.dx"
-              :y="label.y"
+              :x="label.aiX"
+              :y="label.aiY"
               class="retention-value retention-value--ai"
-              :text-anchor="label.anchor"
+              text-anchor="middle"
             >
-              {{ label.text }}
+              {{ label.aiText }}
             </text>
-          </g>
-
-          <g v-for="badge in gapBadges" :key="`gap-${badge.index}`" class="retention-gap">
-            <g :transform="`translate(${badge.x} ${badge.y})`">
-              <rect
-                :x="-badge.width / 2"
-                :y="-badge.height / 2"
-                :width="badge.width"
-                :height="badge.height"
-                :rx="badge.height / 2"
-                class="retention-gap__box"
-              />
-              <text
-                :y="badge.height / 2 - 3.6"
-                class="retention-gap__text"
-                text-anchor="middle"
-              >
-                {{ badge.text }}
-              </text>
-            </g>
+            <text
+              :x="label.realX"
+              :y="label.realY"
+              class="retention-value retention-value--real"
+              :text-anchor="label.realAnchor"
+            >
+              {{ label.realText }}
+            </text>
           </g>
         </g>
 
@@ -485,15 +534,16 @@ onBeforeUnmount(() => {
           v-for="area in hitAreas"
           :key="`hit-${area.index}`"
           :x="area.left"
-          :y="0"
+          :y="layout.margin.top - 6"
           :width="area.width"
-          :height="layout.height"
+          :height="layout.plotH + 12"
           class="retention-hit"
           role="button"
           tabindex="0"
           :aria-label="area.ariaLabel"
           @mouseenter="setActive(area.index)"
-          @focus="setActive(area.index)"
+          @focus="handleHitFocus(area.index)"
+          @click="setActive(area.index)"
           @keydown.enter.prevent="setActive(area.index)"
           @keydown.space.prevent="setActive(area.index)"
         />
@@ -502,7 +552,6 @@ onBeforeUnmount(() => {
       <div
         v-if="activeReadout && started"
         class="retention-readout"
-        :style="{ left: `${activeReadout.left}px`, width: `${activeReadout.width}px` }"
         aria-hidden="true"
       >
         <span class="retention-readout__time">{{ activeReadout.label }}</span>
@@ -531,6 +580,73 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 
+/* ============================================================
+   图例（图片 9 的两行式图例）
+   ============================================================ */
+
+.retention-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 2.1rem;
+  padding: 0.1rem 0.25rem clamp(0.55rem, 1.4vw, 0.8rem);
+}
+
+.retention-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.58rem;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(0.76rem, 0.72rem + 0.18vw, 0.88rem);
+  letter-spacing: 0.035em;
+  line-height: 1.6;
+}
+
+.retention-legend__item--real {
+  color: var(--ink-dim);
+}
+
+.retention-legend__sample {
+  position: relative;
+  display: inline-block;
+  width: 1.55rem;
+  height: 0.1rem;
+  flex: 0 0 auto;
+}
+
+.retention-legend__sample--ai {
+  background: var(--gold);
+}
+
+.retention-legend__sample--real {
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ink-dim) 94%, var(--ink)) 0 0.28rem,
+    transparent 0.28rem 0.46rem
+  );
+}
+
+.retention-legend__sample::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.46rem;
+  height: 0.46rem;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.retention-legend__sample--ai::after {
+  background: var(--gold);
+}
+
+.retention-legend__sample--real::after {
+  border: 1.5px solid color-mix(in srgb, var(--ink-dim) 94%, var(--ink));
+  background: var(--paper);
+}
+
 .retention-chart__canvas {
   position: relative;
   width: 100%;
@@ -550,12 +666,19 @@ onBeforeUnmount(() => {
    ============================================================ */
 
 .retention-axis__line {
-  stroke: color-mix(in srgb, var(--line-strong) 82%, transparent);
+  stroke: color-mix(in srgb, var(--line-strong) 88%, transparent);
   stroke-width: 1;
 }
 
+.retention-axis__break {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink-dim) 90%, var(--ink));
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
 .retention-grid {
-  stroke: color-mix(in srgb, var(--line) 78%, transparent);
+  stroke: color-mix(in srgb, var(--line) 82%, transparent);
   stroke-width: 1;
   stroke-dasharray: 2 5;
 }
@@ -565,7 +688,7 @@ onBeforeUnmount(() => {
 }
 
 .retention-axis__tick {
-  stroke: color-mix(in srgb, var(--line-strong) 82%, transparent);
+  stroke: color-mix(in srgb, var(--line-strong) 88%, transparent);
   stroke-width: 1;
 }
 
@@ -578,12 +701,36 @@ onBeforeUnmount(() => {
 }
 
 .retention-axis__label--y {
-  font-size: 10px;
+  font-size: 10.5px;
 }
 
 .retention-axis__label--x {
   fill: color-mix(in srgb, var(--ink-dim) 92%, var(--ink));
   font-size: 10.5px;
+}
+
+.retention-axis__title {
+  fill: color-mix(in srgb, var(--ink-dim) 92%, var(--ink));
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+}
+
+.retention-axis__title--y {
+  fill: var(--ink-dim);
+  font-size: 11px;
+}
+
+.retention-axis__title--x {
+  font-weight: 600;
+}
+
+.retention-axis__lead {
+  fill: color-mix(in srgb, var(--gold) 88%, var(--ink-dim));
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 /* ============================================================
@@ -614,12 +761,8 @@ onBeforeUnmount(() => {
 
 .retention-line--real {
   stroke: color-mix(in srgb, var(--ink-dim) 88%, var(--ink));
-  stroke-width: 1.7;
-  stroke-dasharray: 5 5;
-}
-
-.retention-point {
-  /* 动画落在每个点上，避免整组按 bbox 中心缩放导致点位漂移。 */
+  stroke-width: 1.8;
+  stroke-dasharray: 5.5 5.5;
 }
 
 .retention-dot {
@@ -637,14 +780,14 @@ onBeforeUnmount(() => {
 
 .retention-dot--ai {
   fill: var(--gold);
-  stroke: var(--paper);
-  stroke-width: 2;
+  stroke: color-mix(in srgb, var(--paper) 78%, transparent);
+  stroke-width: 1.2;
 }
 
 .retention-dot--real {
   fill: var(--paper);
-  stroke: color-mix(in srgb, var(--ink-dim) 92%, var(--ink));
-  stroke-width: 1.8;
+  stroke: color-mix(in srgb, var(--ink-dim) 94%, var(--ink));
+  stroke-width: 2;
 }
 
 .retention-ring {
@@ -684,23 +827,13 @@ onBeforeUnmount(() => {
 }
 
 .retention-value--ai {
-  fill: color-mix(in srgb, var(--gold) 88%, var(--ink));
-  font-size: 11.5px;
-}
-
-.retention-gap__box {
-  fill: color-mix(in srgb, var(--paper) 94%, transparent);
-  stroke: color-mix(in srgb, var(--gold) 48%, var(--line));
-  stroke-width: 1;
-}
-
-.retention-gap__text {
   fill: color-mix(in srgb, var(--gold) 90%, var(--ink));
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  font-size: 12px;
+}
+
+.retention-value--real {
+  fill: color-mix(in srgb, var(--ink-dim) 94%, var(--ink));
+  font-size: 11.5px;
 }
 
 .retention-guide {
@@ -718,7 +851,7 @@ onBeforeUnmount(() => {
 
 .retention-hit:focus-visible {
   fill: var(--gold-soft);
-  fill-opacity: 0.24;
+  fill-opacity: 0.2;
 }
 
 /* ============================================================
@@ -727,7 +860,8 @@ onBeforeUnmount(() => {
 
 .retention-readout {
   position: absolute;
-  top: 2px;
+  top: 0.1rem;
+  right: 0.1rem;
   z-index: 3;
   display: grid;
   grid-template-columns: minmax(0, auto) auto;
@@ -742,7 +876,6 @@ onBeforeUnmount(() => {
   font-family: var(--font-mono);
   font-size: 0.6rem;
   line-height: 1.5;
-  transform: translateX(-50%);
   pointer-events: none;
   backdrop-filter: blur(3px);
 }
@@ -812,8 +945,34 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 640px) {
-  .retention-chart__hint {
-    font-size: 0.55rem;
+  .retention-chart__legend {
+    gap: 0.35rem 1rem;
+  }
+
+  .retention-legend__item {
+    font-size: 0.73rem;
+  }
+
+  .retention-axis__label,
+  .retention-axis__label--y,
+  .retention-axis__label--x {
+    font-size: 9.5px;
+  }
+
+  .retention-axis__title {
+    font-size: 10.5px;
+  }
+
+  .retention-axis__lead {
+    font-size: 9.5px;
+  }
+
+  .retention-value--ai {
+    font-size: 11px;
+  }
+
+  .retention-value--real {
+    font-size: 10.5px;
   }
 
   .retention-readout {
@@ -824,6 +983,10 @@ onBeforeUnmount(() => {
   .retention-readout__time,
   .retention-readout__gap {
     font-size: 0.62rem;
+  }
+
+  .retention-chart__hint {
+    font-size: 0.55rem;
   }
 }
 

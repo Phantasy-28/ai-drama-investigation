@@ -12,13 +12,16 @@ import { useReducedMotion } from '@/composables/useReducedMotion.js'
  * - 五个治理节点是墨线台阶的转折点：圆点 + 垂直铅垂线 + 一张小纸卡
  *   （日期 / 政策名两行 / 小标签）；卡片横排挂在图下方，
  *   末两个节点日期过近时，后一张卡片自动挂到墨线上方，避免重叠；
- * - 墨线与五张卡片常驻可见（自动推演只推进红线与事件标签），
- *   保证任何时刻五个政策节点都读得到；
+ * - 五张卡片常驻可见，保证任何时刻五个政策节点都读得到；
+ * - 红线与墨线共用同一 progress：两条线各按自身路径总长做
+ *   stroke-dasharray / stroke-dashoffset 描绘，自动推演、暂停与拖滑杆时
+ *   一起露头、一起推进，不再让墨线静态出现；
  * - 技术事件的文字位置由 CHASE.events 的 p / dy / anchor 决定，
  *   落在 path.getPointAtLength 的真实坐标上；
  * - 年份刻度在图底，滑杆与自动推演保留，旁白换成 CHASE.note 一句固定解释。
  *
- * 自动推演：挂载约 500ms 后开始，90ms / 步；拖 range 或按暂停即由用户接管。
+ * 自动推演：挂载约 500ms 后开始，90ms / 步，红墨两线同步推进；
+ * 拖 range 或按暂停即由用户接管。
  * reduced / static 初始化 100%，不自动播放；timer 与测量 rAF 在卸载时清理。
  */
 const props = defineProps({
@@ -79,16 +82,23 @@ const ruleGeometry = computed(() => {
   const parts = [`M ${X0} ${RULE_BASE_Y}`]
   const points = []
   let py = RULE_BASE_Y
+  let length = 0
+  let cursorX = X0
 
   source.forEach((node, index) => {
     const x = xOf(node.year)
     const level = RULE_LEVELS[Math.min(index, RULE_LEVELS.length - 1)]
     parts.push(`L ${x} ${py}`, `L ${x} ${level}`)
+    // 墨线是折线：按「横移 + 竖移」累加真实路径长度，
+    // 供 stroke-dasharray / dashoffset 与红线共用同一 progress 描绘。
+    length += Math.abs(x - cursorX) + Math.abs(level - py)
+    cursorX = x
     points.push({ ...node, index, x, y: level })
     py = level
   })
 
   parts.push(`L ${X1} ${py}`)
+  length += Math.abs(X1 - cursorX)
 
   // 卡片横向居中挂在节点正下方；与前一张横排卡片重叠时改挂墨线上方。
   let previousRight = Number.NEGATIVE_INFINITY
@@ -106,7 +116,7 @@ const ruleGeometry = computed(() => {
     }
   })
 
-  return { d: parts.join(' '), nodes }
+  return { d: parts.join(' '), nodes, length: round2(length) }
 })
 
 const ruleNodes = computed(() => ruleGeometry.value.nodes)
@@ -139,13 +149,18 @@ const renderedEvents = computed(() => {
     .filter((event) => event.point)
 })
 
-const techDashStyle = computed(() => {
-  if (!techLength.value) return {}
+// 红墨两线共用同一 progress：按各自路径总长换算 dashoffset，
+// 自动推演、暂停、拖滑杆时两条线始终同步露头、同步收尾。
+function revealDashStyle(total) {
+  if (!total) return {}
   return {
-    strokeDasharray: `${techLength.value}`,
-    strokeDashoffset: `${techLength.value * (1 - progress.value)}`,
+    strokeDasharray: `${total}`,
+    strokeDashoffset: `${total * (1 - progress.value)}`,
   }
-})
+}
+
+const techDashStyle = computed(() => revealDashStyle(techLength.value))
+const ruleDashStyle = computed(() => revealDashStyle(ruleGeometry.value.length))
 
 const svgTitleId = computed(() => `${data.value.anchor || 'ev5'}-svg-title`)
 const showHead = computed(
@@ -391,6 +406,7 @@ onBeforeUnmount(() => {
               <path
                 class="chase__line chase__line--rule"
                 :d="ruleGeometry.d"
+                :style="ruleDashStyle"
               />
             </g>
 

@@ -39,6 +39,7 @@ const nextHref = computed(() =>
   >
     <div class="act-inner">
       <header class="act-head">
+        <span class="section-folio act-folio" aria-hidden="true">{{ CREATOR.chapter }}</span>
         <h2 class="act-umbrella">{{ META.title }}</h2>
         <p class="act-head__eyebrow">{{ CREATOR.eyebrow }}</p>
         <h3 id="creator-title" class="act-head__title">{{ CREATOR.title }}</h3>
@@ -109,14 +110,14 @@ const nextHref = computed(() =>
         ></span>
         <h4 class="viz__title">{{ CREATOR.scriptGuarantee.title }}</h4>
         <ScriptGuaranteeChart />
-        <RichText class="viz__note" :html="CREATOR.scriptGuarantee.noteHtml" />
-        <p class="viz__source">{{ CREATOR.scriptGuarantee.source }}</p>
       </div>
 
       <div :id="CREATOR.jobPrices.anchor" class="viz">
         <span :id="CREATOR.jobPrices.alias" class="anchor-alias" aria-hidden="true"></span>
         <h4 class="viz__title">{{ CREATOR.jobPrices.title }}</h4>
         <JobPriceComparison />
+        <RichText class="viz__note" :html="CREATOR.jobPrices.noteHtml" />
+        <p class="viz__source">{{ CREATOR.jobPrices.source }}</p>
       </div>
 
       <div :id="CREATOR.editorQuote.anchor" class="viz">
@@ -198,6 +199,13 @@ html[data-scene-mode="1"] .creator-act {
   padding-left: clamp(0rem, 1.2vw, 0.9rem);
 }
 
+/* 右上角大号章节编号：位置/字号/透明度沿用全局 .section-folio，
+   其余子元素抬到它上层，避免数字压字。 */
+.act-head > :not(.act-folio) {
+  position: relative;
+  z-index: 1;
+}
+
 /* 章级伞标题：只做小号次要行，不抢子幕 H3。 */
 .act-umbrella {
   display: flex;
@@ -227,7 +235,7 @@ html[data-scene-mode="1"] .creator-act {
   display: flex;
   align-items: center;
   gap: 0.7rem;
-  color: var(--accent);
+  color: var(--alert);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   letter-spacing: var(--tracking-wider);
@@ -239,8 +247,8 @@ html[data-scene-mode="1"] .creator-act {
   flex: 0 0 auto;
   width: clamp(1.4rem, 4vw, 2.6rem);
   height: 1px;
-  background: var(--accent);
-  opacity: 0.7;
+  background: var(--alert);
+  opacity: 0.62;
 }
 
 .act-head__title {

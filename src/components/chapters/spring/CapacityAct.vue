@@ -9,7 +9,7 @@ import { CAPACITY, META } from '@/data/chapters/spring.js'
 import { useSessionClock } from '@/composables/useSessionClock.js'
 
 /**
- * 04 · 子幕二：狂飙的产能（原 ch1）。
+ * 05 · 子幕二：狂飙的产能（原 ch1）。
  *
  * 计时改为 useSessionClock：从页面进入 / 刷新开始，而不是进入产能幕才开始。
  * elapsedSeconds 同时驱动时钟与整数“约 X 部”计数；不再创建自己的
@@ -84,6 +84,7 @@ function toggleWaffle() {
   >
     <div class="act-inner">
       <header class="act-head">
+        <span class="section-folio act-folio" aria-hidden="true">{{ CAPACITY.chapter }}</span>
         <h2 class="act-umbrella">{{ META.title }}</h2>
         <p class="act-head__eyebrow">{{ CAPACITY.eyebrow }}</p>
         <h3 id="capacity-title" class="act-head__title">{{ CAPACITY.title }}</h3>
@@ -277,6 +278,13 @@ html[data-scene-mode="1"] .capacity-act {
 .act-head {
   position: relative;
   padding-left: clamp(0rem, 1.2vw, 0.9rem);
+}
+
+/* 右上角大号章节编号：位置/字号/透明度沿用全局 .section-folio，
+   其余子元素抬到它上层，避免数字压字。 */
+.act-head > :not(.act-folio) {
+  position: relative;
+  z-index: 1;
 }
 
 /* 章级伞标题：只做小号次要行，不抢子幕 H3。 */

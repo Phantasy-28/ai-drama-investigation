@@ -2,11 +2,11 @@
  * 案件导览（intake）—— 纯数据
  *
  * FIX-H 页面顺序：
- *   kicker → 警示条（#before-title）→ 报案标题 → 庭审入口
+ *   kicker → 警示说明（#before-title）→ 报案标题 → 庭审入口
  *   → 举报标题 → 七海案记录（证物 1-1）→ 证物后文案 → 下一幕 CTA。
  *
- * 证物 1-1 的三帧图与两段视频统一走 `newMedia.intake`；
- * 这里的 mediaKey 与 src/assets/new/media.js 的键一一对应。
+ * 证物 1-1 的双图对比与两段视频统一走 `newMedia.intake`；
+ * 这里的 mediaKey / posterKey 与 src/assets/new/media.js 的键一一对应。
  * 证物区保留 ev21 锚点，拼板在静态阅读里的深度链接仍然有效。
  *
  * 说明：JUDGE / JUDGE_ENTRY 保留给庭审组件与旧庭审入口使用，
@@ -21,7 +21,7 @@ export const META = {
   lead: '',
 };
 
-/** 章节头红色警示条（#before-title，独立一句，不并入正文）。 */
+/** 章节头警示说明（#before-title，独立一句，不并入正文，按普通小字呈现）。 */
 export const ALERT = '仅2026年上半年，就有数十位艺人被曝遭AI换脸、融脸侵权';
 
 /** 提前的庭审入口卡。 */
@@ -62,7 +62,7 @@ export const RECORD_1 = {
   ],
 };
 
-/** 证物 1-1：三帧切换 + 两段证物视频；媒体键对应 newMedia.intake。 */
+/** 证物 1-1：双图拖动分割线 + 两段证物视频；媒体键对应 newMedia.intake。 */
 export const EVIDENCE_1 = {
   anchor: 'ev21',
   eyebrow: '（1）被偷走的脸',
@@ -71,25 +71,29 @@ export const EVIDENCE_1 = {
   frames: [
     {
       mediaKey: 'fictionalSelf',
-      alt: '虚构演绎的本人形象：一张汉服装造照',
-      caption: '① 虚构本人 · 汉服装造',
+      alt: '虚构演绎的本人形象：身穿白色短袖与深色长裤的全身照',
+      label: '虚构本人',
     },
     {
       mediaKey: 'fictionalVillain',
-      alt: '虚构演绎的剧中反派「何掌柜」形象',
-      caption: '② 虚构反派 · 「何掌柜」',
-    },
-    {
-      mediaKey: 'comparison',
-      alt: '本人形象与剧中反派「何掌柜」的换脸对比图',
-      caption: '③ 对比图 · 同一张脸，两个身份',
+      alt: '虚构演绎的剧中反派「何掌柜」：汉服装扮的全身照',
+      label: '虚构反派',
     },
   ],
   note: '情境化 AI 演绎 · 非真实素材',
-  replay: '↻ 重放三帧',
   videos: [
-    { id: 'broom', mediaKey: 'broomVideo', caption: '她用扫帚惊吓小动物' },
-    { id: 'hit', mediaKey: 'hitVideo', caption: '打人动作' },
+    {
+      id: 'broom',
+      mediaKey: 'broomVideo',
+      posterKey: 'broomPoster',
+      caption: '她用扫帚惊吓小动物',
+    },
+    {
+      id: 'hit',
+      mediaKey: 'hitVideo',
+      posterKey: 'hitPoster',
+      caption: '打人动作',
+    },
   ],
 };
 

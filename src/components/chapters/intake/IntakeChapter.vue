@@ -20,7 +20,7 @@ import {
  * 案件导览 intake —— 报案页。
  *
  * 顺序（FIX-H）：
- *   kicker → 红警示条（#before-title）→ 大字报案标题 → 庭审入口
+ *   kicker → 警示说明（#before-title）→ 大字报案标题 → 庭审入口
  *   → 旧举报标题 / lead → 七海案记录（含证物 1-1）→ 证物后文案 → 下一幕 CTA。
  *
  * 庭审 overlay 由本页按钮打开；收到 finish 只关层并滚回报案标题，
@@ -161,7 +161,6 @@ function handleNext() {
           <IntakeEvidence
             :frames="EVIDENCE_1.frames"
             :videos="EVIDENCE_1.videos"
-            :replay="EVIDENCE_1.replay"
             :note="EVIDENCE_1.note"
           />
         </section>
@@ -208,37 +207,19 @@ function handleNext() {
 }
 
 /* ============================================================
-   顶部红色警示条（SectionHead #before-title）
+   顶部警示说明（SectionHead #before-title）
+   普通说明小字：无底框、无左侧色条、无红点，不抢标题与入口。
    ============================================================ */
 
 .intake-alert {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.65rem;
-  margin: 0 0 clamp(1.1rem, 2.4vw, 1.7rem);
-  padding: 0.7rem 0.95rem 0.7rem 1rem;
-  border: 1px solid color-mix(in srgb, var(--alert) 44%, var(--line));
-  border-left: 4px solid var(--alert);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--alert-soft) 86%, var(--paper));
-  color: color-mix(in srgb, var(--alert) 82%, var(--ink));
+  margin: 0 0 clamp(0.9rem, 2vw, 1.35rem);
+  color: var(--ink-dim);
   font-family: var(--font-serif);
-  font-size: clamp(0.9rem, 0.42vw + 0.8rem, 1.05rem);
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: 400;
   letter-spacing: 0.01em;
   line-height: 1.75;
   overflow-wrap: anywhere;
-}
-
-.intake-alert::before {
-  content: "";
-  flex: 0 0 auto;
-  width: 0.4rem;
-  height: 0.4rem;
-  margin-top: 0.62em;
-  border-radius: 50%;
-  background: var(--alert);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--alert) 18%, transparent);
 }
 
 /* ============================================================
@@ -620,8 +601,8 @@ function handleNext() {
 
 @media (max-width: 640px) {
   .intake-alert {
-    padding: 0.62rem 0.75rem 0.62rem 0.8rem;
-    font-size: 0.82rem;
+    margin-bottom: 0.8rem;
+    font-size: 0.78rem;
     line-height: 1.7;
   }
 

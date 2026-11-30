@@ -1,9 +1,10 @@
 // 资源清单（src/assets/** 由 ASSETS 独占）
 // 来源：AI短剧狂飙-3.0优化版.html 内联 base64 素材，经 sharp 转为 AVIF/WebP。
 // 例外：evidence11-* 两张新图来自本次新增素材（1400×1240 / 1600×800），按同规格转码。
+// 例外：结案拼板 9 张 board-*.webp 为本次换新的压缩图（1200×678），只提供 WebP。
 // 图片：等比缩放、未裁剪、未放大、已剥离元数据；音频：原 MP3 字节复制，未转码。
 // alt / caption / cap 均取自原 HTML（alt 属性、SB_CAPS、CLUES.cap），未改写。
-// 例外：evidence11 两张新图的 alt 为本次新增，仅用于读屏，不生成可见图注。
+// 例外：evidence11 两张新图、拼板 9 张新图的 alt 为本次新增，仅用于读屏，不生成可见图注。
 
 import storyboard01AVIF from './images/storyboard-01.avif?url'
 import storyboard01WEBP from './images/storyboard-01.webp?url'
@@ -19,22 +20,15 @@ import faceStyledAVIF from './images/face-styled.avif?url'
 import faceStyledWEBP from './images/face-styled.webp?url'
 import facePlainAVIF from './images/face-plain.avif?url'
 import facePlainWEBP from './images/face-plain.webp?url'
-import clueEv21AVIF from './images/clue-ev21.avif?url'
-import clueEv21WEBP from './images/clue-ev21.webp?url'
-import clueEv22AVIF from './images/clue-ev22.avif?url'
-import clueEv22WEBP from './images/clue-ev22.webp?url'
-import clueEv23AVIF from './images/clue-ev23.avif?url'
-import clueEv23WEBP from './images/clue-ev23.webp?url'
-import clueEv24AVIF from './images/clue-ev24.avif?url'
-import clueEv24WEBP from './images/clue-ev24.webp?url'
-import clueEvidenceFAVIF from './images/clue-evidenceF.avif?url'
-import clueEvidenceFWEBP from './images/clue-evidenceF.webp?url'
-import clueEvidenceGAVIF from './images/clue-evidenceG.avif?url'
-import clueEvidenceGWEBP from './images/clue-evidenceG.webp?url'
-import clueEv11AVIF from './images/clue-ev11.avif?url'
-import clueEv11WEBP from './images/clue-ev11.webp?url'
-import clueEv5AVIF from './images/clue-ev5.avif?url'
-import clueEv5WEBP from './images/clue-ev5.webp?url'
+import boardIntakeWEBP from './images/board/board-intake.webp?url'
+import boardEv21WEBP from './images/board/board-ev21.webp?url'
+import boardEv22WEBP from './images/board/board-ev22.webp?url'
+import boardEv23WEBP from './images/board/board-ev23.webp?url'
+import boardEv24WEBP from './images/board/board-ev24.webp?url'
+import boardEvidenceFWEBP from './images/board/board-evidenceF.webp?url'
+import boardEvidenceGWEBP from './images/board/board-evidenceG.webp?url'
+import boardEv11WEBP from './images/board/board-ev11.webp?url'
+import boardEv5WEBP from './images/board/board-ev5.webp?url'
 import look02AVIF from './images/look-02.avif?url'
 import look02WEBP from './images/look-02.webp?url'
 import look03AVIF from './images/look-03.avif?url'
@@ -235,84 +229,96 @@ const voice = {
   b: { mp3: voiceB, duration: 7, durationLabel: '00:07', bitrate: 128000, sampleRate: 44100 },
 };
 
+/* 结案拼板 9 张图卡：本次统一改用 board-*.webp（1200 × 678，已压缩）。
+   avif 字段保留为 null，EvidenceBoard 直接渲染 WebP；cap 与素材一一对应。 */
 const clues = {
+  intake: {
+    avif: null,
+    webp: boardIntakeWEBP,
+    width: 1200,
+    height: 678,
+    alt: '案件导览-被偷走的脸',
+    cap: '案件导览-被偷走的脸',
+    group: 'intake',
+    sourceGroup: 'intake',
+  },
   ev21: {
-    avif: clueEv21AVIF,
-    webp: clueEv21WEBP,
-    width: 900,
-    height: 1608,
-    alt: '证物 1-1 · 被偷走的脸',
-    cap: '证物 1-1 · 被偷走的脸',
+    avif: null,
+    webp: boardEv21WEBP,
+    width: 1200,
+    height: 678,
+    alt: '被偷走的脸',
+    cap: '被偷走的脸',
     group: 'infringement',
     sourceGroup: 'ch2',
   },
   ev22: {
-    avif: clueEv22AVIF,
-    webp: clueEv22WEBP,
-    width: 900,
-    height: 1222,
-    alt: '证物 1-2 · 千篇一律的面孔',
-    cap: '证物 1-2 · 千篇一律的面孔',
+    avif: null,
+    webp: boardEv22WEBP,
+    width: 1200,
+    height: 678,
+    alt: '低俗化内容',
+    cap: '低俗化内容',
     group: 'infringement',
     sourceGroup: 'ch2',
   },
   ev23: {
-    avif: clueEv23AVIF,
-    webp: clueEv23WEBP,
-    width: 900,
-    height: 995,
-    alt: '证物 1-3 · 被克隆的声音',
-    cap: '证物 1-3 · 被克隆的声音',
+    avif: null,
+    webp: boardEv23WEBP,
+    width: 1200,
+    height: 678,
+    alt: '克隆的声音',
+    cap: '克隆的声音',
     group: 'infringement',
     sourceGroup: 'ch2',
   },
   ev24: {
-    avif: clueEv24AVIF,
-    webp: clueEv24WEBP,
-    width: 900,
-    height: 1093,
-    alt: '证物 1-4 · 被打劫的创意',
-    cap: '证物 1-4 · 被打劫的创意',
+    avif: null,
+    webp: boardEv24WEBP,
+    width: 1200,
+    height: 678,
+    alt: '打劫的创意',
+    cap: '打劫的创意',
     group: 'infringement',
     sourceGroup: 'ch2',
   },
   evidenceF: {
-    avif: clueEvidenceFAVIF,
-    webp: clueEvidenceFWEBP,
-    width: 900,
-    height: 675,
-    alt: '人证 · 困在模板里的观众',
-    cap: '人证 · 困在模板里的观众',
+    avif: null,
+    webp: boardEvidenceFWEBP,
+    width: 1200,
+    height: 678,
+    alt: '困在模版里的观众',
+    cap: '困在模版里的观众',
     group: 'pleasure',
     sourceGroup: 'ch3',
   },
   evidenceG: {
-    avif: clueEvidenceGAVIF,
-    webp: clueEvidenceGWEBP,
-    width: 900,
-    height: 675,
-    alt: '人证 · 被挤压的创作者',
-    cap: '人证 · 被挤压的创作者',
+    avif: null,
+    webp: boardEvidenceGWEBP,
+    width: 1200,
+    height: 678,
+    alt: '被挤压的创作者',
+    cap: '被挤压的创作者',
     group: 'creator',
     sourceGroup: 'ch4',
   },
   ev11: {
-    avif: clueEv11AVIF,
-    webp: clueEv11WEBP,
-    width: 881,
-    height: 1526,
-    alt: '证物 4-1 · 狂飙的产能',
-    cap: '证物 4-1 · 狂飙的产能',
+    avif: null,
+    webp: boardEv11WEBP,
+    width: 1200,
+    height: 678,
+    alt: '狂飙的产能',
+    cap: '狂飙的产能',
     group: 'capacity',
     sourceGroup: 'ch1',
   },
   ev5: {
-    avif: clueEv5AVIF,
-    webp: clueEv5WEBP,
-    width: 900,
-    height: 1814,
-    alt: '证物 5-1 · 规则一直在追赶',
-    cap: '证物 5-1 · 规则一直在追赶',
+    avif: null,
+    webp: boardEv5WEBP,
+    width: 1200,
+    height: 678,
+    alt: '边界与归途',
+    cap: '边界与归途',
     group: 'boundary',
     sourceGroup: 'ch5',
   },

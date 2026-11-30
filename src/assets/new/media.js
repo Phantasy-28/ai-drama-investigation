@@ -1,8 +1,9 @@
-import intakeComparison from './intake/comparison.webp'
 import intakeFictionalSelf from './intake/fictional-self.webp'
 import intakeFictionalVillain from './intake/fictional-villain.webp'
 import intakeBroomVideo from './intake/broom.mp4'
 import intakeHitVideo from './intake/hit.mp4'
+import intakeBroomPoster from './intake/broom-poster.webp'
+import intakeHitPoster from './intake/hit-poster.webp'
 import courtPlaintiffLife from './court/plaintiff-life.webp'
 import courtDramaRole from './court/drama-role.webp'
 import qualityCase01 from './quality/cases/case-01.webp'
@@ -24,11 +25,12 @@ import qualityCase16 from './quality/cases/case-16.webp'
 
 export const newMedia = {
   intake: {
-    comparison: intakeComparison,
     fictionalSelf: intakeFictionalSelf,
     fictionalVillain: intakeFictionalVillain,
     broomVideo: intakeBroomVideo,
     hitVideo: intakeHitVideo,
+    broomPoster: intakeBroomPoster,
+    hitPoster: intakeHitPoster,
   },
   court: {
     plaintiffLife: courtPlaintiffLife,

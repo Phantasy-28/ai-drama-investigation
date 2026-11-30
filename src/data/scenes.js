@@ -79,7 +79,7 @@ export const SCENE_META = Object.freeze([
   },
   {
     id: 'capacity',
-    navLabel: '04 产能',
+    navLabel: '05 产能',
     pinGroup: 'capacity',
     next: 'quality',
     footerLabel: '把产能证据贴上线索板',
@@ -89,7 +89,7 @@ export const SCENE_META = Object.freeze([
   },
   {
     id: 'quality',
-    navLabel: '05 高质量',
+    navLabel: '06 高质量',
     pinGroup: null,
     next: 'boundary',
     footerLabel: '继续到结案陈词',
@@ -99,7 +99,7 @@ export const SCENE_META = Object.freeze([
   },
   {
     id: 'boundary',
-    navLabel: '06 边界',
+    navLabel: '07 边界',
     pinGroup: 'boundary',
     next: 'board',
     footerLabel: '把边界证据贴上线索板',

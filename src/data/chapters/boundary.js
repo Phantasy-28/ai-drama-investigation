@@ -1,5 +1,5 @@
 /**
- * 06 边界与归途 —— 纯数据
+ * 07 边界与归途 —— 纯数据
  * 来源：_analysis/html/boundary.html（证物 5-1 / 5-2 / pinbar）
  *       _analysis/js/script-2.js（1550–1641 行，规则追赶图事件与旁白）
  *
@@ -13,8 +13,8 @@ import { CHASE } from '../timeline.js';
 
 export const META = {
   id: 'boundary',
-  chapter: '06',
-  eyebrow: 'CHAPTER 06 · 结案陈词',
+  chapter: '07',
+  eyebrow: 'CHAPTER 07 · 结案陈词',
   title: '边界与归途：在狂奔中锚定方向',
   originalTitle: null,
   leadHtml:
