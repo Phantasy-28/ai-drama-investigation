@@ -22,13 +22,13 @@ export const META = {
 export const CAROUSEL = {
   kicker: '爆款案例实证',
   title: '破亿片单 · 16 部 AI 短剧',
-  hint: '悬停看简介 · 全自动跨平台轮播，悬停 / 聚焦 / 点按卡片即暂停',
+  hint: '悬停 / 聚焦暂停 · 红果与抖音连续横向流动',
   staticHint: '16 部案例全部展开 · 悬停 / 聚焦卡片查看完整简介',
-  autoNote: '全自动轮播 · 约 4 秒推进下一组',
-  staticNote: '动效减弱 · 自动轮播已暂停，16 部全部展开',
+  autoNote: '连续横向流动 · 悬停 / 聚焦暂停',
+  staticNote: '动效减弱 · 连续轮播已暂停，16 部全部展开',
   totalLabel: '共 16 部案例',
   synopsisKicker: '剧情简介',
-  synopsisHint: '移开、失焦或点按空白处恢复自动轮播',
+  synopsisHint: '移开或失焦后恢复连续流动',
 };
 
 /**

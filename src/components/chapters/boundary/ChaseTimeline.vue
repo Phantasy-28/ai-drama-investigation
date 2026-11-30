@@ -12,7 +12,9 @@ import { useReducedMotion } from '@/composables/useReducedMotion.js'
  * - 五个治理节点是墨线台阶的转折点：圆点 + 垂直铅垂线 + 一张小纸卡
  *   （日期 / 政策名两行 / 小标签）；卡片横排挂在图下方，
  *   末两个节点日期过近时，后一张卡片自动挂到墨线上方，避免重叠；
- * - 五张卡片常驻可见，保证任何时刻五个政策节点都读得到；
+ * - 节点随墨线推演逐个出现：每个节点记录「墨线走到该台阶顶端」的弧长比例，
+ *   线未到达时圆点 / 铅垂线 / 卡片整体隐藏，到达后淡入；
+ *   回退或重播时重新隐藏，100% 时五个全部可见；
  * - 红线与墨线共用同一 progress：两条线各按自身路径总长做
  *   stroke-dasharray / stroke-dashoffset 描绘，自动推演、暂停与拖滑杆时
  *   一起露头、一起推进，不再让墨线静态出现；
@@ -93,7 +95,9 @@ const ruleGeometry = computed(() => {
     // 供 stroke-dasharray / dashoffset 与红线共用同一 progress 描绘。
     length += Math.abs(x - cursorX) + Math.abs(level - py)
     cursorX = x
-    points.push({ ...node, index, x, y: level })
+    // reach = 墨线走到本节点台阶顶端时的累计弧长；稍后换算成 0–1 比例，
+    // 与 stroke-dashoffset 的 progress 共用同一把尺子。
+    points.push({ ...node, index, x, y: level, reach: length })
     py = level
   })
 
@@ -102,8 +106,10 @@ const ruleGeometry = computed(() => {
 
   // 卡片横向居中挂在节点正下方；与前一张横排卡片重叠时改挂墨线上方。
   let previousRight = Number.NEGATIVE_INFINITY
+  const maxCardX = 680
   const nodes = points.map((point) => {
-    const cardX = round2(point.x - CARD_W / 2)
+    // 最后一个节点靠右，卡片需向内收，避免被 SVG 画布裁掉。
+    const cardX = Math.min(maxCardX, Math.max(6, round2(point.x - CARD_W / 2)))
     const above = cardX < previousRight + 8
     const cardY = above ? round2(point.y - CARD_H - CARD_ABOVE_GAP) : CARD_ROW_Y
     if (!above) previousRight = cardX + CARD_W
@@ -113,6 +119,8 @@ const ruleGeometry = computed(() => {
       cardY,
       above,
       plumbY2: above ? cardY + CARD_H : cardY,
+      // 节点显隐阈值：墨线走到这里才浮出；总长为 0 时退回 0，避免 NaN。
+      at: length > 0 ? Math.min(1, Math.max(0, point.reach / length)) : 0,
     }
   })
 
@@ -169,6 +177,12 @@ const showHead = computed(
 
 function isEventVisible(event) {
   return progress.value + 1e-6 >= event.p
+}
+
+// 节点与红线事件共用 progress：墨线走到该节点的弧长阈值才显形，
+// 拖滑杆回退 / 重播时 pct 变小，class 随之撤掉，节点跟着线一起缩回去。
+function isNodeVisible(node) {
+  return progress.value + 1e-6 >= node.at
 }
 
 function labelDy(event) {
@@ -410,12 +424,12 @@ onBeforeUnmount(() => {
               />
             </g>
 
-            <!-- 五个规则 / 治理节点：圆点 + 铅垂线 + 纸卡（常驻可见） -->
+            <!-- 五个规则 / 治理节点：圆点 + 铅垂线 + 纸卡，随墨线推进逐个淡入 -->
             <g
               v-for="node in ruleNodes"
               :key="node.id"
               class="chase__node"
-              :style="{ '--node-i': node.index }"
+              :class="{ 'is-visible': isNodeVisible(node) }"
               aria-hidden="true"
             >
               <line
@@ -686,26 +700,20 @@ onBeforeUnmount(() => {
 
 /* ---------------- 规则节点卡片 ---------------- */
 
-/* 五个治理节点常驻可见：只做一次错峰入场，不随推演逐个出现 */
+/* 节点跟随墨线进度显隐：线未到达时圆点 / 铅垂线 / 纸卡整体隐形并微微下沉，
+   到达各自阈值后淡入。这里只做「状态切换」的过渡，不做一次性入场动画，
+   所以回退 / 重播时节点会跟着线重新隐藏。 */
 .chase__node {
+  opacity: 0;
+  transform: translateY(7px);
+  transition:
+    opacity 0.5s var(--ease-out),
+    transform 0.5s var(--ease-out);
+}
+
+.chase__node.is-visible {
   opacity: 1;
-}
-
-html[data-motion="full"] .chase__node {
-  animation: chase-node-in 0.5s var(--ease-out) both;
-  animation-delay: calc(var(--node-i, 0) * 90ms + 180ms);
-}
-
-@keyframes chase-node-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  transform: translateY(0);
 }
 
 .chase__event {

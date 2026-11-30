@@ -312,7 +312,7 @@ onBeforeUnmount(() => {
 
     <p v-if="note" class="iev__note">{{ note }}</p>
 
-    <!-- 两段竖屏证物视频：等宽 9:16 卡片，进入视口才加载 -->
+    <!-- 两段竖屏证物视频：等宽等高 9:16，并排对齐；进入视口才加载 -->
     <div v-if="videoList.length" ref="videosEl" class="iev__videos">
       <figure
         v-for="video in videoList"
@@ -323,7 +323,7 @@ onBeforeUnmount(() => {
           <video
             :data-src="video.src"
             :poster="video.poster || undefined"
-            :aria-label="video.caption"
+            aria-label="证物视频"
             muted
             loop
             playsinline
@@ -332,7 +332,6 @@ onBeforeUnmount(() => {
             height="960"
           ></video>
         </div>
-        <figcaption class="iev__video-cap">{{ video.caption }}</figcaption>
       </figure>
     </div>
   </div>
@@ -493,40 +492,43 @@ onBeforeUnmount(() => {
 }
 
 /* ============================================================
-   两段证物视频：等宽 9:16 卡，桌面居中并列、轻微错落
+   两段证物视频：等宽等高 9:16，桌面并排对齐；小屏单列
    ============================================================ */
 
 .iev__videos {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: center;
-  gap: clamp(0.85rem, 2.2vw, 1.5rem);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: clamp(0.5rem, 1.1vw, 0.9rem);
+  box-sizing: border-box;
+  width: 100%;
   min-width: 0;
   margin-top: clamp(1.4rem, 3vw, 2rem);
-  padding-bottom: clamp(0.5rem, 1.2vw, 1rem);
+  padding: clamp(0.5rem, 1.1vw, 0.9rem);
+  border: 1px solid color-mix(in srgb, var(--gold) 26%, #000);
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(180deg, rgba(240, 217, 168, 0.035), transparent 42%),
+    var(--iev-edge);
+  box-shadow:
+    inset 0 0 0 1px rgba(240, 217, 168, 0.05),
+    0 18px 36px -28px rgba(0, 0, 0, 0.9);
 }
 
 .iev__video {
-  flex: 0 0 auto;
-  width: clamp(16rem, 24vw, 20rem);
+  display: flex;
   min-width: 0;
   margin: 0;
 }
 
-.iev__video:nth-child(2) {
-  margin-top: clamp(0.45rem, 1vw, 0.9rem);
-}
-
 .iev__video-card {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--gold) 32%, #000);
-  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--gold) 28%, #000);
+  border-radius: var(--radius-sm);
   background: var(--iev-dark);
-  box-shadow:
-    0 18px 36px -24px rgba(0, 0, 0, 0.9),
-    0 0 0 1px rgba(240, 217, 168, 0.06),
-    inset 0 0 0 1px rgba(240, 217, 168, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(240, 217, 168, 0.04);
 }
 
 .iev__video video {
@@ -536,15 +538,6 @@ onBeforeUnmount(() => {
   aspect-ratio: 9 / 16;
   object-fit: cover;
   background: var(--iev-dark);
-}
-
-.iev__video-cap {
-  margin-top: 0.5rem;
-  color: #e9dcc0;
-  font-size: var(--text-xs);
-  letter-spacing: 0.03em;
-  line-height: 1.7;
-  text-align: center;
 }
 
 /* ============================================================
@@ -577,17 +570,9 @@ onBeforeUnmount(() => {
   }
 
   .iev__videos {
-    flex-direction: column;
-    align-items: center;
-    padding-bottom: 0;
-  }
-
-  .iev__video {
-    width: min(100%, 17rem);
-  }
-
-  .iev__video:nth-child(2) {
-    margin-top: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
+    padding: 0.55rem;
   }
 }
 

@@ -86,13 +86,11 @@ export const EVIDENCE_1 = {
       id: 'broom',
       mediaKey: 'broomVideo',
       posterKey: 'broomPoster',
-      caption: '她用扫帚惊吓小动物',
     },
     {
       id: 'hit',
       mediaKey: 'hitVideo',
       posterKey: 'hitPoster',
-      caption: '打人动作',
     },
   ],
 };
