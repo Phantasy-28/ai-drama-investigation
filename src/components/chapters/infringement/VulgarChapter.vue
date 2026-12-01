@@ -333,8 +333,8 @@ html[data-scene-mode="1"] .vulgar {
 .vulgar-fold__value {
   color: var(--ink);
   font-family: var(--font-serif);
-  font-size: 0.95rem;
-  line-height: 1.6;
+  font-size: var(--text-base);
+  line-height: 1.65;
   overflow-wrap: anywhere;
 }
 
@@ -446,8 +446,8 @@ html[data-scene-mode="1"] .vulgar {
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--gold-soft) 64%, transparent);
   color: var(--ink);
-  font-size: 0.84rem;
-  line-height: 1.9;
+  font-size: var(--text-sm);
+  line-height: 1.95;
   overflow-wrap: anywhere;
 }
 

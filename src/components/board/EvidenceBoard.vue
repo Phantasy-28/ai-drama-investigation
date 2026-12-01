@@ -698,10 +698,10 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
   left: 0;
   color: var(--eb-card-dim);
   font-family: var(--font-serif);
-  font-size: clamp(11px, 0.88vw, 13.5px);
+  font-size: clamp(10px, 0.82vw, 13px);
   font-weight: 700;
   letter-spacing: 0.02em;
-  line-height: 1.25;
+  line-height: 1.2;
   text-align: center;
 }
 
@@ -761,7 +761,7 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
   margin: 6px 2px 5px;
   color: var(--eb-card-ink);
   font-family: var(--font-kai);
-  font-size: clamp(11px, 0.82vw, 13.5px);
+  font-size: clamp(10px, 0.78vw, 12.5px);
   line-height: 1.65;
   text-align: justify;
 }
@@ -772,7 +772,7 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
   padding-top: 5px;
   border-top: 1px dashed color-mix(in srgb, var(--eb-card-ink) 26%, transparent);
   color: var(--eb-card-dim);
-  font-size: clamp(10px, 0.64vw, 12px);
+  font-size: clamp(9px, 0.6vw, 11.5px);
   letter-spacing: 0.02em;
   line-height: 1.4;
 }

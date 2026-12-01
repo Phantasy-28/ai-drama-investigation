@@ -486,9 +486,9 @@ onBeforeUnmount(() => {
 .iev__video-note {
   margin-top: clamp(0.6rem, 1.4vw, 0.85rem);
   color: var(--ink-dim);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   letter-spacing: 0.02em;
-  line-height: 1.8;
+  line-height: 1.75;
   text-align: left;
   text-wrap: pretty;
   overflow-wrap: anywhere;
