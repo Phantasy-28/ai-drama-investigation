@@ -13,15 +13,14 @@
  */
 import { computed, ref } from 'vue'
 
-const props = defineProps({
+defineProps({
   images: {
     type: Array,
     default: () => [],
   },
 })
 
-/** 局部放大的倍率（用户确认的 1.08–1.15 区间内）。 */
-const SPOT_ZOOM = 1.1
+const SPOT_ZOOM = '1.1'
 
 /** 当前激活的热区；同一时刻只允许一个。 */
 const activeKey = ref('')
@@ -116,7 +115,10 @@ function spotStyle(hotspot) {
       <div class="wordcloud__frame">
         <div
           class="wordcloud__stage"
-          :style="{ '--wordcloud-src': `url(${image.src})` }"
+          :style="{
+            '--wordcloud-src': `url(${image.src})`,
+            '--spot-zoom': SPOT_ZOOM,
+          }"
         >
           <img
             class="wordcloud__img"
@@ -317,7 +319,7 @@ function spotStyle(hotspot) {
 
 /* 只放大热区自身，整图与布局都不动。 */
 .wordcloud__spot.is-active .wordcloud__hotspot {
-  transform: scale(1.1);
+  transform: scale(var(--spot-zoom, 1.1));
 }
 
 .wordcloud__hotspot:focus {
@@ -364,7 +366,7 @@ function spotStyle(hotspot) {
 
 .wordcloud__spot.is-active .wordcloud__glow {
   opacity: 1;
-  transform: scale(1.1);
+  transform: scale(var(--spot-zoom, 1.1));
 }
 
 /* 图下读数条：鼠标 / 键盘查看时给出词名，不遮住任何热区。 */
