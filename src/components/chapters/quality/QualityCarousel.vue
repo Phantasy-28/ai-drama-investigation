@@ -462,7 +462,7 @@ onBeforeUnmount(() => {
 }
 
 .quality-card__synopsis-close {
-  color: var(--ink-dim);
+  color: #f3dfbd;
   font-size: 1rem;
   line-height: 1;
 }
@@ -476,7 +476,7 @@ onBeforeUnmount(() => {
 }
 
 .quality-card__synopsis-text {
-  color: color-mix(in srgb, var(--ink) 84%, #f3e6cc);
+  color: rgba(255, 248, 232, 0.94);
   font-size: 0.72rem;
   line-height: 1.8;
   text-wrap: pretty;
@@ -484,7 +484,7 @@ onBeforeUnmount(() => {
 
 .quality-card__synopsis-hint {
   margin-top: auto;
-  color: color-mix(in srgb, var(--ink-dim) 82%, var(--gold));
+  color: rgba(247, 232, 205, 0.76);
   font-family: var(--font-mono);
   font-size: 0.56rem;
   line-height: 1.5;

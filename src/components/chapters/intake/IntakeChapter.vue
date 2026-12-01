@@ -666,4 +666,53 @@ function handleNext() {
     letter-spacing: 0.1em;
   }
 }
+
+/* 浅色档案纸：庭审入口不再使用暗红黑卡，改为纸面 + 金线 + 少量朱红。 */
+html[data-theme="light"] .court-entry {
+  border-color: color-mix(in srgb, var(--gold) 48%, var(--line));
+  background:
+    repeating-linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0.16) 0 1px,
+      transparent 1px 14px
+    ),
+    radial-gradient(
+      120% 132% at 82% 0%,
+      color-mix(in srgb, var(--gold) 13%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(158deg, var(--paper), var(--paper-2) 62%, var(--paper-3));
+  box-shadow:
+    0 24px 52px -34px rgba(58, 40, 18, 0.45),
+    inset 0 1px 0 rgba(255, 248, 226, 0.5);
+  color: var(--ink);
+}
+
+html[data-theme="light"] .court-entry::before {
+  border-color: color-mix(in srgb, var(--gold) 34%, transparent);
+}
+
+html[data-theme="light"] .court-entry__title {
+  color: var(--ink);
+}
+
+html[data-theme="light"] .court-entry__line {
+  color: var(--ink-dim);
+}
+
+html[data-theme="light"] .court-entry__hint {
+  color: var(--ink-faint);
+}
+
+html[data-theme="light"] .court-entry__btn {
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--line));
+  background: color-mix(in srgb, var(--paper-2) 56%, transparent);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px rgba(255, 248, 226, 0.28);
+}
+
+html[data-theme="light"] .court-entry__btn:hover {
+  background: var(--accent);
+  color: var(--paper);
+}
 </style>

@@ -81,10 +81,10 @@ const orderedCards = FLOW.order
  */
 const CARD_VISUALS = {
   face: {
-    image: media.clues.ev22,
-    zoom: 1.04,
-    position: '50% 34%',
-    origin: '50% 42%',
+    image: media.clues.ev21,
+    zoom: 1.02,
+    position: '50% 42%',
+    origin: '50% 46%',
   },
   voice: {
     image: media.clues.ev23,
