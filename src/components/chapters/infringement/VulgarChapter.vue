@@ -501,29 +501,6 @@ html[data-scene-mode="1"] .vulgar {
   position: relative;
 }
 
-.vulgar-calligraphy__inner::before,
-.vulgar-calligraphy__inner::after {
-  position: absolute;
-  color: var(--alert);
-  font-family: var(--font-kai);
-  font-size: clamp(2.1rem, 3.6vw, 3.2rem);
-  line-height: 1;
-  opacity: 0.3;
-  pointer-events: none;
-}
-
-.vulgar-calligraphy__inner::before {
-  content: "「";
-  top: -0.15em;
-  left: 0;
-}
-
-.vulgar-calligraphy__inner::after {
-  content: "」";
-  right: 0;
-  bottom: -0.55em;
-}
-
 .vulgar-calligraphy :deep(p) {
   color: color-mix(in srgb, var(--alert) 88%, var(--ink));
   font-family: var(--font-kai);
