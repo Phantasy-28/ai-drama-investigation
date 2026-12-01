@@ -38,8 +38,8 @@ const sceneMode =
 
 /**
  * scene 模式的回跳表：按证据组落到对应主幕。
- * 1-1（ev21）的锚点已随证物迁进导览，但仍属 infringement 组，
- * 因此单独覆盖为 intake；static 模式完全不使用这张表。
+ * 1-1（ev21）的锚点已随证物迁进导览，但仍属 infringement 组；
+ * 面孔 / 声音 / 洗稿三张卡回主幕后直接打开对应实验。
  */
 const SCENE_HASH_BY_GROUP = {
   intake: 'scene-intake',
@@ -50,8 +50,13 @@ const SCENE_HASH_BY_GROUP = {
   boundary: 'scene-boundary',
 }
 
-const SCENE_HASH_OVERRIDES = {
-  ev21: 'scene-intake',
+const SCENE_HASH_OVERRIDES = {}
+
+const HOMOGENEOUS_OPEN_KEY = 'homogeneous-open-card'
+const HOMOGENEOUS_OPEN_BY_CLUE = {
+  ev21: 'face',
+  ev23: 'voice',
+  ev24: 'wash',
 }
 
 function clueHref(card) {
@@ -188,10 +193,18 @@ const stringDots = computed(() =>
   })),
 )
 
-function handleCardClick(event, pinned) {
+function handleCardClick(event, pinned, card) {
   if (!pinned) {
     event.preventDefault()
     return
+  }
+  const target = HOMOGENEOUS_OPEN_BY_CLUE[card?.id]
+  if (sceneMode && target) {
+    try {
+      sessionStorage.setItem(HOMOGENEOUS_OPEN_KEY, target)
+    } catch (error) {
+      /* 隐私模式禁用 storage 时退回普通主幕。 */
+    }
   }
   /* 让原生 hash 跳转处理，不在这里改 URL。 */
 }
@@ -303,7 +316,7 @@ onBeforeUnmount(() => {
           :aria-disabled="isPinned(INTAKE_CARD.g) ? undefined : 'true'"
           :data-group="INTAKE_CARD.g"
           :data-clue="INTAKE_CARD.id"
-          @click="handleCardClick($event, isPinned(INTAKE_CARD.g))"
+          @click="handleCardClick($event, isPinned(INTAKE_CARD.g), INTAKE_CARD)"
         >
           <Pin3D class="eb-card__pin pin-3d--pin-top" tone="brass" />
           <!-- 名称就在右侧文字里，缩略图对读屏是重复信息，故 alt 留空。 -->
@@ -337,7 +350,7 @@ onBeforeUnmount(() => {
           :aria-disabled="isPinned(card.g) ? undefined : 'true'"
           :data-group="card.g"
           :data-clue="card.id"
-          @click="handleCardClick($event, isPinned(card.g))"
+          @click="handleCardClick($event, isPinned(card.g), card)"
         >
           <Pin3D class="eb-card__pin pin-3d--pin-top" tone="brass" />
           <template v-if="card.person">
@@ -535,6 +548,19 @@ html[data-scene-mode="1"] .board-final {
 
 .eb-strings.is-on .eb-line {
   stroke-dashoffset: 0;
+  animation: eb-thread-breathe 7s ease-in-out infinite;
+}
+
+@keyframes eb-thread-breathe {
+  0%,
+  100% {
+    opacity: 0.82;
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 2px 4px rgba(126, 25, 20, 0.24));
+  }
 }
 
 .eb-dot {
@@ -860,6 +886,11 @@ html[data-motion="reduced"] .eb-dot,
 html[data-motion="static"] .eb-dot {
   transition-delay: 0s !important;
   transition-duration: 0s;
+}
+
+html[data-motion="reduced"] .eb-strings.is-on .eb-line,
+html[data-motion="static"] .eb-strings.is-on .eb-line {
+  animation: none !important;
 }
 
 /* ---------------- 移动端卡片流（< 1000px） ---------------- */

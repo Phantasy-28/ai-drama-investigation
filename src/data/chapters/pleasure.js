@@ -94,7 +94,7 @@ export const EVIDENCE_22 = {
 export const PINBAR = {
   group: 'pleasure',
   kicker: '本章结案证据',
-  value: '人证 No.01 · 困在模板里的观众',
+  value: '人证 No.01 · 逐渐倦怠的观众',
   button: '把本章证据贴上线索板',
 };
 

@@ -37,6 +37,30 @@ let entranceTween = null
 let entranceTimer = 0
 let turnTween = null
 let refreshFrame = 0
+let spotlightFrame = 0
+const spotlightOn = ref(false)
+
+function handleSpotlight(event) {
+  if (!mounted || event.pointerType === 'touch') return
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (spotlightFrame) return
+  spotlightFrame = requestAnimationFrame(() => {
+    spotlightFrame = 0
+    const stage = stageRef.value
+    if (!stage) return
+    stage.style.setProperty('--spot-x', `${event.clientX}px`)
+    stage.style.setProperty('--spot-y', `${event.clientY}px`)
+    spotlightOn.value = true
+  })
+}
+
+function clearSpotlight() {
+  spotlightOn.value = false
+  if (spotlightFrame) {
+    cancelAnimationFrame(spotlightFrame)
+    spotlightFrame = 0
+  }
+}
 
 function cancelRefresh() {
   if (refreshFrame) {
@@ -197,11 +221,19 @@ onMounted(async () => {
   await nextTick()
   resetScroll()
   refreshTriggers()
+
+  stageRef.value?.addEventListener('pointermove', handleSpotlight, { passive: true })
+  stageRef.value?.addEventListener('pointerleave', clearSpotlight)
+  window.addEventListener('blur', clearSpotlight)
 })
 
 onBeforeUnmount(() => {
   mounted = false
   clearEntrance()
+  clearSpotlight()
+  stageRef.value?.removeEventListener('pointermove', handleSpotlight)
+  stageRef.value?.removeEventListener('pointerleave', clearSpotlight)
+  window.removeEventListener('blur', clearSpotlight)
   if (turnTween) {
     turnTween.kill()
     turnTween = null
@@ -216,7 +248,7 @@ onBeforeUnmount(() => {
     id="main"
     ref="stageRef"
     class="scene-stage"
-    :class="{ 'has-footer': showFooter, 'is-bare': isBare }"
+    :class="{ 'has-footer': showFooter, 'is-bare': isBare, 'is-spotlight': spotlightOn }"
     tabindex="-1"
     data-scene-mode="1"
   >
@@ -274,8 +306,39 @@ onBeforeUnmount(() => {
   --scene-footer-space: 0rem;
 }
 
+/* 桌面指针光斑：很轻的环境光，不覆盖正文，也不参与点击。 */
+.scene-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    30rem 24rem at var(--spot-x, 50%) var(--spot-y, 28%),
+    color-mix(in srgb, var(--gold) 13%, transparent),
+    transparent 72%
+  );
+  mix-blend-mode: screen;
+  transition: opacity 0.35s var(--ease-out);
+}
+
+.scene-stage.is-spotlight::before {
+  opacity: 1;
+}
+
+html[data-theme="light"] .scene-stage::before {
+  background: radial-gradient(
+    30rem 24rem at var(--spot-x, 50%) var(--spot-y, 28%),
+    color-mix(in srgb, var(--paper) 54%, transparent),
+    transparent 74%
+  );
+  mix-blend-mode: soft-light;
+}
+
 .scene-scroll {
   position: absolute;
+  z-index: 1;
   inset: 0;
   overflow-x: hidden;
   overflow-y: auto;
@@ -393,10 +456,20 @@ onBeforeUnmount(() => {
   }
 }
 
+@media (hover: none) {
+  .scene-stage::before {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .scene-page-enter-active,
   .scene-page-leave-active {
     animation: none;
+  }
+
+  .scene-stage::before {
+    display: none;
   }
 
   .scene-turn {

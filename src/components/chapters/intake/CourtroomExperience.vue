@@ -2266,6 +2266,18 @@ onBeforeUnmount(() => {
   letter-spacing: 0.01em;
   line-height: 1.95;
   text-align: justify;
+  animation: court-feedback-in 0.48s var(--ease-out) both;
+}
+
+@keyframes court-feedback-in {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .rulings__bridge {
@@ -2843,6 +2855,12 @@ onBeforeUnmount(() => {
 
   .brief__no {
     font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ruling__answer .ruling__feedback {
+    animation: none;
   }
 }
 </style>

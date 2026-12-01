@@ -9,7 +9,7 @@ const sessionReviewed = reactive({ face: false, voice: false, wash: false })
 </script>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import SectionHead from '@/components/ui/SectionHead.vue'
 import Pin3D from '@/components/design/Pin3D.vue'
 import Stamp3D from '@/components/design/Stamp3D.vue'
@@ -245,6 +245,22 @@ function handleOverlayClose() {
     })
   })
 }
+
+// 拼板卡片直达：从 board 进入本幕时，读取一次性目标，直接打开对应实验。
+onMounted(() => {
+  if (staticLike.value) return
+  let pending = ''
+  try {
+    pending = sessionStorage.getItem('homogeneous-open-card') || ''
+    if (pending) sessionStorage.removeItem('homogeneous-open-card')
+  } catch (error) {
+    return
+  }
+  if (!pending || !CARDS.some((card) => card.id === pending)) return
+  nextTick(() => {
+    openOverlay(pending, null)
+  })
+})
 
 // 模式切到 reduced / static 时不再保留 overlay。
 watch(staticLike, (value) => {
