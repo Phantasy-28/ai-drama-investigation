@@ -166,9 +166,6 @@ function spotStyle(hotspot) {
         <span v-else class="wordcloud__readout-hint">
           悬停或 Tab 聚焦词条，查看题材
         </span>
-        <span class="wordcloud__readout-count">
-          {{ (image.hotspots || []).length }} 个可交互词条
-        </span>
       </p>
     </figure>
   </div>
