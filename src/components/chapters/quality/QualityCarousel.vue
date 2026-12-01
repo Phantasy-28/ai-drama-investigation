@@ -457,7 +457,7 @@ onBeforeUnmount(() => {
 .quality-card__synopsis-kicker {
   color: var(--gold);
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: 0.64rem;
   letter-spacing: 0.08em;
 }
 
@@ -470,14 +470,14 @@ onBeforeUnmount(() => {
 .quality-card__synopsis-title {
   color: #f3e6cc;
   font-family: var(--font-serif);
-  font-size: 0.9rem;
+  font-size: 0.96rem;
   font-weight: 600;
   line-height: 1.5;
 }
 
 .quality-card__synopsis-text {
   color: rgba(255, 248, 232, 0.94);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   line-height: 1.8;
   text-wrap: pretty;
 }
@@ -486,7 +486,7 @@ onBeforeUnmount(() => {
   margin-top: auto;
   color: rgba(247, 232, 205, 0.76);
   font-family: var(--font-mono);
-  font-size: 0.56rem;
+  font-size: 0.62rem;
   line-height: 1.5;
 }
 
@@ -502,7 +502,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   color: var(--ink);
   font-family: var(--font-serif);
-  font-size: 0.78rem;
+  font-size: 0.84rem;
   font-weight: 600;
   line-height: 1.5;
   text-overflow: ellipsis;
@@ -513,7 +513,7 @@ onBeforeUnmount(() => {
   flex: 0 0 auto;
   color: var(--ink-dim);
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: 0.64rem;
 }
 
 .quality-carousel__fade {

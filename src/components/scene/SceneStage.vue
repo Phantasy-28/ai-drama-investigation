@@ -252,6 +252,8 @@ onBeforeUnmount(() => {
     tabindex="-1"
     data-scene-mode="1"
   >
+    <span class="scene-ambient" aria-hidden="true"></span>
+
     <div ref="scrollRef" class="scene-scroll" data-scene-scroll>
       <div class="scene-frame">
         <Transition
@@ -315,8 +317,8 @@ onBeforeUnmount(() => {
   pointer-events: none;
   opacity: 0;
   background: radial-gradient(
-    30rem 24rem at var(--spot-x, 50%) var(--spot-y, 28%),
-    color-mix(in srgb, var(--gold) 13%, transparent),
+    16rem 13rem at var(--spot-x, 50%) var(--spot-y, 28%),
+    color-mix(in srgb, var(--gold) 10%, transparent),
     transparent 72%
   );
   mix-blend-mode: screen;
@@ -329,11 +331,86 @@ onBeforeUnmount(() => {
 
 html[data-theme="light"] .scene-stage::before {
   background: radial-gradient(
-    30rem 24rem at var(--spot-x, 50%) var(--spot-y, 28%),
-    color-mix(in srgb, var(--paper) 54%, transparent),
+    16rem 13rem at var(--spot-x, 50%) var(--spot-y, 28%),
+    color-mix(in srgb, var(--paper) 38%, transparent),
     transparent 74%
   );
   mix-blend-mode: soft-light;
+}
+
+/* 很慢的环境漂移：两层软光，不参与命中测试。 */
+.scene-ambient {
+  position: absolute;
+  inset: -12%;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.scene-ambient::before,
+.scene-ambient::after {
+  content: "";
+  position: absolute;
+  width: min(62vw, 58rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0.34;
+  will-change: transform;
+  animation: scene-ambient-drift 34s ease-in-out infinite alternate;
+}
+
+.scene-ambient::before {
+  top: -18%;
+  left: -12%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--accent) 16%, transparent),
+    transparent 68%
+  );
+}
+
+.scene-ambient::after {
+  right: -14%;
+  bottom: -24%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--gold) 14%, transparent),
+    transparent 70%
+  );
+  animation-duration: 42s;
+  animation-delay: -14s;
+}
+
+html[data-theme="light"] .scene-ambient::before {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--paper) 54%, transparent),
+    transparent 68%
+  );
+  opacity: 0.5;
+  mix-blend-mode: soft-light;
+}
+
+html[data-theme="light"] .scene-ambient::after {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--gold) 18%, transparent),
+    transparent 70%
+  );
+  opacity: 0.36;
+  mix-blend-mode: soft-light;
+}
+
+@keyframes scene-ambient-drift {
+  0% {
+    transform: translate3d(-3%, -2%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(5%, 4%, 0) scale(1.07);
+  }
+  100% {
+    transform: translate3d(-1%, 7%, 0) scale(0.98);
+  }
 }
 
 .scene-scroll {
@@ -460,6 +537,11 @@ html[data-theme="light"] .scene-stage::before {
   .scene-stage::before {
     display: none;
   }
+
+  .scene-ambient::before,
+  .scene-ambient::after {
+    animation: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -470,6 +552,11 @@ html[data-theme="light"] .scene-stage::before {
 
   .scene-stage::before {
     display: none;
+  }
+
+  .scene-ambient::before,
+  .scene-ambient::after {
+    animation: none;
   }
 
   .scene-turn {

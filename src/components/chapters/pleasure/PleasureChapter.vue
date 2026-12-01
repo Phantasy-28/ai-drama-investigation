@@ -355,7 +355,7 @@ html[data-scene-mode="1"] .pleasure {
   padding-top: var(--space-3);
   border-top: 1px dashed color-mix(in srgb, var(--alert) 24%, var(--line));
   color: var(--ink-dim);
-  font-size: var(--text-sm);
+  font-size: 0.84rem;
   line-height: 1.9;
   overflow-wrap: anywhere;
 }
