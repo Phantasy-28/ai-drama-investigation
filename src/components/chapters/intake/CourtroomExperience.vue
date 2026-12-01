@@ -4,6 +4,7 @@ import Book3D from '@/components/design/Book3D.vue'
 import { media } from '@/assets/media.js'
 import { newMedia } from '@/assets/new/media.js'
 import { COURT } from '@/data/chapters/court.js'
+import { sanitizeHtml } from '@/components/chapters/intake/sanitizeHtml.js'
 import { useFocusTrap } from '@/composables/useFocusTrap.js'
 import { useReducedMotion } from '@/composables/useReducedMotion.js'
 import { useScrollLock } from '@/composables/useScrollLock.js'
@@ -73,6 +74,19 @@ const dialogue = COURT.dialogue
 const manual = COURT.manual
 const rulings = COURT.rulings
 const verdict = COURT.verdict
+
+/* 文案里的 <b> 只在渲染前过一遍白名单清洗，不把数据字符串直接交给 v-html。 */
+const briefSections = brief.sections.map((section) => ({
+  ...section,
+  paragraphs: section.paragraphs.map((paragraph) => sanitizeHtml(paragraph)),
+}))
+const plaintiffParagraphs = claims.plaintiff.paragraphs.map((paragraph) =>
+  sanitizeHtml(paragraph),
+)
+const defendantParties = claims.defendant.parties.map((party) => ({
+  ...party,
+  html: sanitizeHtml(party.text),
+}))
 
 const stageActs = COURT.acts.slice(0, 6)
 
@@ -648,7 +662,7 @@ onBeforeUnmount(() => {
 
               <div class="brief__sheet court-paper">
                 <article
-                  v-for="section in brief.sections"
+                  v-for="section in briefSections"
                   :key="section.no"
                   class="brief__section"
                 >
@@ -661,9 +675,8 @@ onBeforeUnmount(() => {
                       v-for="(paragraph, index) in section.paragraphs"
                       :key="index"
                       class="brief__p"
-                    >
-                      {{ paragraph }}
-                    </p>
+                      v-html="paragraph"
+                    ></p>
                   </div>
                 </article>
 
@@ -705,11 +718,10 @@ onBeforeUnmount(() => {
                   <span class="claims-card__rule" aria-hidden="true"></span>
                   <h3>{{ claims.plaintiff.title }}</h3>
                   <p
-                    v-for="(paragraph, index) in claims.plaintiff.paragraphs"
+                    v-for="(paragraph, index) in plaintiffParagraphs"
                     :key="index"
-                  >
-                    {{ paragraph }}
-                  </p>
+                    v-html="paragraph"
+                  ></p>
                 </article>
 
                 <article class="claims-card court-paper">
@@ -717,11 +729,11 @@ onBeforeUnmount(() => {
                   <span class="claims-card__rule" aria-hidden="true"></span>
                   <h3>{{ claims.defendant.title }}</h3>
                   <p
-                    v-for="party in claims.defendant.parties"
+                    v-for="party in defendantParties"
                     :key="party.label"
                     class="claims-card__party"
                   >
-                    <b class="claims-card__label">{{ party.label }}</b>{{ party.text }}
+                    <b class="claims-card__label">{{ party.label }}</b><span v-html="party.html"></span>
                   </p>
                 </article>
               </div>
@@ -1613,6 +1625,13 @@ onBeforeUnmount(() => {
   overflow-wrap: anywhere;
 }
 
+.brief__p b {
+  padding: 0 0.04em;
+  color: var(--court-red-deep);
+  font-weight: 700;
+  background: linear-gradient(180deg, transparent 64%, rgba(168, 50, 38, 0.14) 64%);
+}
+
 .brief__question {
   margin-top: clamp(1.2rem, 2.8vw, 1.7rem);
   padding: clamp(1rem, 2.4vw, 1.4rem) clamp(1rem, 2.6vw, 1.6rem);
@@ -1654,7 +1673,8 @@ onBeforeUnmount(() => {
 }
 
 .claims-card {
-  padding: clamp(1.4rem, 3vw, 2.2rem);
+  padding: clamp(1.9rem, 3vw, 2.3rem) clamp(1.4rem, 3vw, 2.2rem)
+    clamp(1.4rem, 3vw, 2.2rem);
   text-align: left;
 }
 
@@ -1668,13 +1688,17 @@ onBeforeUnmount(() => {
 
 .claims-card__tag {
   position: absolute;
-  top: 0.55rem;
+  top: 0.6rem;
   right: 1rem;
-  color: rgba(143, 42, 32, 0.14);
-  font-family: var(--font-serif);
-  font-size: clamp(3rem, 6vw, 4.6rem);
-  font-weight: 700;
-  line-height: 1;
+  max-width: calc(100% - 2rem);
+  color: rgba(111, 26, 19, 0.62);
+  font-family: var(--font-mono);
+  font-size: clamp(0.62rem, 1vw, 0.78rem);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.5;
+  text-align: right;
+  overflow-wrap: anywhere;
   pointer-events: none;
 }
 
@@ -1705,6 +1729,13 @@ onBeforeUnmount(() => {
   line-height: 2;
   text-align: justify;
   overflow-wrap: anywhere;
+}
+
+.claims-card p b:not(.claims-card__label) {
+  padding: 0 0.04em;
+  color: var(--court-red-deep);
+  font-weight: 700;
+  background: linear-gradient(180deg, transparent 64%, rgba(168, 50, 38, 0.14) 64%);
 }
 
 .claims-card__label {
@@ -1758,6 +1789,8 @@ onBeforeUnmount(() => {
 }
 
 .facts__figure {
+  display: flex;
+  flex-direction: column;
   margin: 0;
   min-width: 0;
 }
@@ -1876,13 +1909,20 @@ onBeforeUnmount(() => {
 }
 
 .compare__caption {
-  margin-top: 0.8rem;
+  width: 100%;
+  max-width: 32rem;
+  margin: 0.9rem auto 0;
+  padding: 0.8rem 0.95rem;
+  border-left: 2px solid rgba(214, 173, 101, 0.42);
   color: var(--court-ink-dim);
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  letter-spacing: 0.1em;
-  line-height: 1.7;
-  text-align: center;
+  background: rgba(214, 173, 101, 0.055);
+  font-family: var(--font-serif);
+  font-size: clamp(0.8rem, 1vw, 0.88rem);
+  letter-spacing: 0.015em;
+  line-height: 1.85;
+  text-align: left;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .facts__social {
@@ -2564,6 +2604,10 @@ onBeforeUnmount(() => {
     max-width: 30rem;
   }
 
+  .compare__caption {
+    max-width: 30rem;
+  }
+
   .manual__layout {
     grid-template-columns: 1fr;
     gap: clamp(1.2rem, 3vw, 1.8rem);
@@ -2691,7 +2735,14 @@ onBeforeUnmount(() => {
   }
 
   .claims-card {
-    padding: 1.15rem;
+    padding: 1.9rem 1.15rem 1.15rem;
+  }
+
+  .claims-card__tag {
+    top: 0.7rem;
+    right: 0.9rem;
+    font-size: 0.64rem;
+    letter-spacing: 0.08em;
   }
 
   .claims-card p {
@@ -2720,7 +2771,10 @@ onBeforeUnmount(() => {
   }
 
   .compare__caption {
-    font-size: 0.8rem;
+    max-width: none;
+    padding: 0.8rem 0.85rem;
+    font-size: 0.82rem;
+    line-height: 1.9;
   }
 
   .facts__social {

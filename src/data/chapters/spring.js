@@ -1,7 +1,7 @@
 /**
  * 04 内容春天 · 产能的狂飙 —— 纯数据
  * 来源：_analysis/html/creator.html、_analysis/html/capacity.html
- *       _analysis/js/script-2.js（工资条 511–528 行；LIVE 计数器 609–628 行）
+ *       _analysis/js/script-2.js（LIVE 计数器 609–628 行）
  * 全站编号统一为 01–07 后，两个子幕眉题为
  * 「CHAPTER 04 · 线索三 / CHAPTER 05 · 线索四」。
  */
@@ -21,8 +21,9 @@ export const CREATOR = {
   eyebrow: 'CHAPTER 04 · 线索三',
   title: '被挤压的创作者：技术红利下的劳动困境',
   leadHtml:
-    '当AI进入短剧生产流水线，对身处生产一线的创作者而言，正面临怎样的生存处境？',
-  leadText: '当AI进入短剧生产流水线，对身处生产一线的创作者而言，正面临怎样的生存处境？',
+    '当AI进入短剧生产流水线，对身处生产一线的创作者而言，他们正面临怎样的生存处境？',
+  leadText:
+    '当AI进入短剧生产流水线，对身处生产一线的创作者而言，他们正面临怎样的生存处境？',
   testimony: {
     id: 'evidenceG',
     anchor: 'evidenceG',
@@ -33,88 +34,49 @@ export const CREATOR = {
     quoteText:
       '以前我们是创作者，AI 充其量也就是个辅助，现在完全颠倒了。甲方先让 AI 出初稿，只雇人改提示词、润色文字。我之前还靠一个原创剧本卖出三万元，现在月薪从一万降到了七千。身边不少同事转了行，有的去做内容运营，有的干脆离开了这个行业。',
   },
-  salary: {
-    type: 'salaryBars',
-    id: 'ev41',
-    anchor: 'ev41',
-    title: '证物 3-1 ｜ 一位编剧的工资条：入行以来的月薪变化',
-    bars: [
-      { label: '入行时', value: 8000, valueText: '8,000 元', height: 96, cls: 'up', cap: '改稿润色', delta: '' },
-      { label: 'AI 普及前', value: 10000, valueText: '10,000 元', height: 120, cls: 'up', cap: '原创剧本卖出 3 万元', delta: '' },
-      { label: '现在', value: 7000, valueText: '7,000 元', height: 84, cls: 'down', cap: '只雇人改提示词', delta: '▼30%' },
-    ],
-    noteHtml: '从原创剧本到AI文本润色，镜头之外创作者的劳动处境在悄然改变。',
-    noteText: '从原创剧本到AI文本润色，镜头之外创作者的劳动处境在悄然改变。',
-  },
-  bridge: {
-    html:
-      '将视线从个体移向整个行业，AI短剧正吸引越来越多的创作者入局。然而流水线下，呈现的是行业的两级：头部创作者用AI放大产能，大量依赖流水线的底层从业者被直接淘汰。',
-    text:
-      '将视线从个体移向整个行业，AI短剧正吸引越来越多的创作者入局。然而流水线下，呈现的是行业的两级：头部创作者用AI放大产能，大量依赖流水线的底层从业者被直接淘汰。',
-  },
   industryScale: {
     type: 'chartBlock',
     id: 'ev43',
     anchor: 'ev43',
     alias: 'industryScale',
-    title: '证物 3-2 ｜ 行业的扩容：机会与竞争并存',
-  },
-  jobs: {
-    type: 'chartBlock',
-    id: 'ev42',
-    anchor: 'ev42',
-    title: '证物 3-3 ｜ 行业的两极：有人被替代，有人在超负荷',
-    chartId: 'chartJobs',
-    noteHtml:
-      '· 但 AI 并没有真正降低创作门槛，它降低的只是<b>生产门槛</b>：头部创作者用 AI 放大产能，大量依赖流水线的底层从业者被直接淘汰。',
-    noteText:
-      '· 但 AI 并没有真正降低创作门槛，它降低的只是生产门槛：头部创作者用 AI 放大产能，大量依赖流水线的底层从业者被直接淘汰。',
+    title: '证物 3-1 ｜ 行业的扩容：机会与竞争并存',
+    noteHtml: '说明：AI漫剧为AI短剧的重要组成',
+    noteText: '说明：AI漫剧为AI短剧的重要组成',
   },
   scriptQuote: {
     type: 'chartBlock',
     id: 'ev44',
     anchor: 'ev44',
     alias: 'scriptQuote',
-    title: '证物 3-4 ｜ 创作报酬：被重新定价的剧本',
+    title: '证物 3-2 ｜ 创作报酬：被重新定价的剧本',
   },
   scriptGuarantee: {
     type: 'chartBlock',
     id: 'ev45',
     anchor: 'ev45',
     alias: 'scriptGuarantee',
-    title: '证物 3-5 ｜ 剧本保底金额：2026年8月版',
-  },
-  jobPrices: {
-    type: 'chartBlock',
-    id: 'ev46',
-    anchor: 'ev46',
-    alias: 'jobPrices',
-    title: '证物 3-6 ｜ 真人短剧行业价格前后对比',
-    noteHtml: '随着部分制作方转向AI短剧，剧本的收购方式与报价也出现了调整。',
-    noteText: '随着部分制作方转向AI短剧，剧本的收购方式与报价也出现了调整。',
-    source:
-      '剧本报价数据源自：《真人短剧降薪大调查》——娱乐资本论，新浪科技转载，2026年3月',
+    title: '证物 3-3 ｜ 剧本保底金额：2026年8月版',
   },
   editorQuote: {
     type: 'chartBlock',
     id: 'ev47',
     anchor: 'ev47',
     alias: 'editorQuote',
-    title: '证物 3-7 ｜ 一位短剧编辑的剧本收购报价变化',
+    title: '证物 3-4 ｜ 一位短剧编辑的剧本收购报价变化',
   },
   scriptRange: {
     type: 'chartBlock',
     id: 'ev48',
     anchor: 'ev48',
     alias: 'scriptRange',
-    title: '证物 3-8 ｜ 剧本保底费用区间',
+    title: '证物 3-5 ｜ 剧本保底费用区间',
   },
   hiringSkills: {
     type: 'chartBlock',
     id: 'ev49',
     anchor: 'ev49',
     alias: 'hiringSkills',
-    title: '证物 3-9 ｜ 正在改变的职业门槛',
+    title: '证物 3-6 ｜ 正在改变的职业门槛',
   },
   calligraphy: {
     html: 'AI技术的普惠降低了生产的门槛，同时也重新衡量了创作者的劳动价值。<br>争议与困境仍在显现，但行业扩张的脚步从未停止。<br>这场产能狂飙，究竟有多快？',
@@ -145,8 +107,10 @@ export const CAPACITY = {
   chapter: '05',
   eyebrow: 'CHAPTER 05 · 线索四',
   title: '狂飙的产能：被 AI 改写的生产逻辑',
-  leadHtml: '当剧本、分镜、画面与配音进入AI辅助生产流程，一部短剧的诞生由此加速。',
-  leadText: '当剧本、分镜、画面与配音进入AI辅助生产流程，一部短剧的诞生由此加速。',
+  leadHtml:
+    '被 AI 改写的生产逻辑：<br>当剧本、分镜、画面与配音进入AI辅助生产流程，一部短剧的诞生就此加速。',
+  leadText:
+    '被 AI 改写的生产逻辑：\n当剧本、分镜、画面与配音进入AI辅助生产流程，一部短剧的诞生就此加速。',
   live: {
     type: 'liveCounter',
     id: 'liveCounter',
@@ -276,12 +240,9 @@ const SPRING = {
     pinbars: [CREATOR.pinbar, CAPACITY.pinbar],
     anchors: [
       'evidenceG',
-      'ev41',
-      'ev42',
       'ev43',
       'ev44',
       'ev45',
-      'ev46',
       'ev47',
       'ev48',
       'ev49',

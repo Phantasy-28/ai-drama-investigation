@@ -1,8 +1,12 @@
 /**
  * 03 复制的爽感 —— 纯数据
  * 来源：_analysis/html/pleasure-vulgar.html（ch3 的 testimony / 证物 2-1 / 证物 2-2 / pinbar / next-lead）
- * 图表 option 由 CHARTS 会话写入 src/data/charts.js；这里只保留图题、注释与统计文字。
+ * 证物 2-1 已换成红果端 / 抖音端两张词频图（桌面 PNG 转 WebP，未裁切、未重绘）；
+ * 证物 2-2 保留原剪刀图，去掉平台公告块，结论改为艾媒两段调查。
  */
+
+import hongguoWordcloud from '@/assets/images/pleasure/hongguo-wordcloud.webp?url'
+import douyinWordcloud from '@/assets/images/pleasure/douyin-wordcloud.webp?url'
 
 export const META = {
   id: 'pleasure',
@@ -28,67 +32,51 @@ export const EVIDENCE_21 = {
   type: 'chartBlock',
   id: 'ev31',
   anchor: 'ev31',
-  title: '证物 2-1 ｜ 热门 AI 短剧题材热度：拥挤的赛道',
-  charts: [
+  title: '证物 2-1 ｜ 热门AI漫剧题材热度',
+  intro: '下图为红果端和抖音端AI漫剧（AI短剧的重要组成部分）词频图：',
+  images: [
     {
-      id: 'genre-struct',
-      no: '①',
-      title: '题材结构：都市情感一家独大',
-      chartId: 'chartGenreStruct',
-      cap: '微短剧内容题材结构占比',
+      id: 'hongguo-wordcloud',
+      label: '红果端',
+      src: hongguoWordcloud,
+      width: 2480,
+      height: 2000,
+      alt: '红果端 AI 漫剧题材词频气泡图：气泡大小代表上榜剧目数量，“逆袭”971 部居首，“奇幻脑洞”674 部次之，“都市日常”589 部第三。',
     },
     {
-      id: 'genre-supply',
-      no: '②',
-      title: '供给集中：第一名是第 20 名的 11 倍',
-      chartId: 'chartGenreSupply',
-      cap:
-        '抖音端原生微短剧「题材关联短剧数」：题材共 68 种，「逆袭」关联 48,917 部、累计播放 7,389 亿，断层第一；「乡村」全年关联 4,412 部、闯入 TOP20。',
-    },
-    {
-      id: 'supply-demand',
-      no: '③',
-      title: '供需对照：产量最多的剧，观众已经目不暇接',
-      supply: {
-        tag: '供给端 · 在产',
-        big: '48,917',
-        unit: ' 部',
-        note: '「逆袭」题材全年关联短剧数（抖音端原生，DataEye 2025 年报）',
-      },
-      vs: '对照',
-      demand: {
-        tag: '需求端 · 看完',
-        rows: [
-          { label: 'AI 短剧完播率', bar: 'ai', width: 15, value: '不足 15%' },
-          { label: '真人短剧完播率', bar: 'real', width: 40, value: '40%+' },
-        ],
-        note: '公开报道与采访观察给出的参考区间，非平台全量统计',
-      },
+      id: 'douyin-wordcloud',
+      label: '抖音端',
+      src: douyinWordcloud,
+      width: 2480,
+      height: 2000,
+      alt: '抖音端原生剧名词频云图：字号代表剧名出现频次，“重生”出现约 1.2 万次居首，“逆袭”“系统”“开局”“穿越”紧随其后。',
     },
   ],
-  conclusionHtml:
-    '68 种题材只是假象，真正的赛道只有两三条。<b>算法测款只奖励复制——而这个循环里，没有深入研究「观众想看什么」。</b>',
+  conclusion:
+    'AI短剧的68种题材分类只是假象。算法推流下，爆款被简单复制粘贴，制作方并未深入探求“观众想看什么”。',
   conclusionText:
-    '68 种题材只是假象，真正的赛道只有两三条。算法测款只奖励复制——而这个循环里，没有深入研究「观众想看什么」。',
+    'AI短剧的68种题材分类只是假象。算法推流下，爆款被简单复制粘贴，制作方并未深入探求“观众想看什么”。',
 };
 
 export const EVIDENCE_22 = {
   type: 'chartBlock',
   id: 'ev33',
   anchor: 'ev33',
-  title: '证物 2-2 ｜ 爽感的边际效应：使用时长在涨，完播率在跌',
+  title: '证物 2-2 ｜ 爽感的边际效应：使用时长在上升，完播率却在跌落',
   chartId: 'chartScissors',
+  /* ScissorsChart 仍以 cap 作为缺省 aria-label，保留整段字符串。 */
   cap:
     '上行线：人均单日使用时长，2025 年 1 月 95.7 分钟 → 8 月 120.5 分钟（+24.8 分钟）。下行参照：AI 短剧完播率不足 15%，真人短剧平均 40% 以上。',
-  platform: {
-    tag: '平台自认',
-    html: '2026 年 10 月，红果官方公告：处置低质、同质化微短剧 <b>20,426 部</b>。',
-    text: '2026 年 10 月，红果官方公告：处置低质、同质化微短剧 20,426 部。',
-  },
-  conclusionHtml:
-    '艾媒咨询 2025 年调查：<b>59.62%</b> 的观众把“增加更多独家和高质量内容”列为最希望改进的方向。<br>该数据表明，观众并非无脑看剧，真正重视内容质量的短剧才能长远发展。',
+  capParas: [
+    '上行线：人均单日使用时长，2025 年 1 月 95.7 分钟 → 8 月 120.5 分钟（+24.8 分钟）',
+    '下行参照：AI 短剧完播率不足 15%，真人短剧平均 40% 以上。',
+  ],
+  conclusionParas: [
+    '据艾媒咨询 2025 年调查：59.62% 的观众把“增加更多独家和高质量内容”列为最希望改进的方向。',
+    '该数据表明，观众并非无脑看剧，真正重视内容质量的短剧才能长远发展。',
+  ],
   conclusionText:
-    '艾媒咨询 2025 年调查：59.62% 的观众把“增加更多独家和高质量内容”列为最希望改进的方向。该数据表明，观众并非无脑看剧，真正重视内容质量的短剧才能长远发展。',
+    '据艾媒咨询 2025 年调查：59.62% 的观众把“增加更多独家和高质量内容”列为最希望改进的方向。该数据表明，观众并非无脑看剧，真正重视内容质量的短剧才能长远发展。',
 };
 
 export const PINBAR = {

@@ -1,10 +1,10 @@
 /**
  * boundary 章节的富文本白名单清洗。
- * 数据里只出现 <b>（intro / lead / chase note），这里仍按统一白名单处理，
- * 防止任何非语义标签或事件属性进入 DOM。
+ * 数据里出现 <b>（intro / lead / chase note）与证物6-2 的 <mark> 高亮，
+ * 这里仍按统一白名单处理，防止任何非语义标签或事件属性进入 DOM。
  */
 
-const ALLOWED_TAGS = new Set(['B', 'STRONG', 'I', 'EM', 'BR', 'SPAN', 'A'])
+const ALLOWED_TAGS = new Set(['B', 'STRONG', 'I', 'EM', 'BR', 'SPAN', 'MARK', 'A'])
 const ALLOWED_ATTRS = new Set(['href', 'target', 'rel', 'class'])
 const DROP_TAGS = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'IFRAME', 'OBJECT', 'EMBED'])
 

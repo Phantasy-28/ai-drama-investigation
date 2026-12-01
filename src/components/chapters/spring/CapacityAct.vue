@@ -287,29 +287,29 @@ html[data-scene-mode="1"] .capacity-act {
   z-index: 1;
 }
 
-/* 章级伞标题：只做小号次要行，不抢子幕 H3。 */
+/* 章级伞标题：共同大标题，必须比子幕 H3 高一级（桌面与移动同一规则）。 */
 .act-umbrella {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.65rem;
   margin-bottom: var(--space-3);
-  color: var(--ink-dim);
+  color: var(--ink);
   font-family: var(--font-serif);
-  font-size: var(--text-sm);
-  font-weight: 400;
-  letter-spacing: 0.08em;
-  line-height: 1.6;
-  text-wrap: pretty;
+  font-size: clamp(1.75rem, 1.3rem + 1.9vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
 .act-umbrella::before {
   content: "";
   flex: 0 0 auto;
-  width: clamp(1.2rem, 3vw, 2.2rem);
-  height: 1px;
-  background: currentColor;
-  opacity: 0.5;
+  width: clamp(1.6rem, 4vw, 2.6rem);
+  height: 2px;
+  background: var(--accent);
+  opacity: 0.68;
 }
 
 .act-head__eyebrow {

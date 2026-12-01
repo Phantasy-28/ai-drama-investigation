@@ -5,16 +5,17 @@
  *
  * 6.1：治理线替换为五条政策节点（timeline.js CHASE.nodes），
  *      图表下方改用一句固定解释，不再逐段旁白。
- * 6.2：旧两张翻转卡（就业 / 授权）改为「平台治理 / 规范授权」两块静态内容，
- *      旧翻转卡组件保留但页面不再使用。
+ * 6-2：页面改为「两轮专项治理」双档案袋（data/chapters/governance.js）；
+ *      旧「平台治理 / 规范授权」静态块数据与翻转卡组件保留，页面不再使用。
  */
 
 import { CHASE } from '../timeline.js';
+import { EVIDENCE_62 } from './governance.js';
 
 export const META = {
   id: 'boundary',
   chapter: '07',
-  eyebrow: 'CHAPTER 07 · 结案陈词',
+  eyebrow: 'CHAPTER 07 · 边界与归途',
   title: '边界与归途：在狂奔中锚定方向',
   originalTitle: null,
   leadHtml:
@@ -83,7 +84,7 @@ const BOUNDARY = {
   blocks: [
     { type: 'paragraph', ...INTRO },
     EVIDENCE_51,
-    EVIDENCE_52,
+    EVIDENCE_62,
     { type: 'calligraphy', ...CLOSING },
     { type: 'pinbar', ...PINBAR },
   ],
@@ -97,7 +98,7 @@ const BOUNDARY = {
   evidence: {
     group: 'boundary',
     pinbar: PINBAR,
-    anchors: ['ev5', 'ev52'],
+    anchors: ['ev5', 'ev62'],
   },
   conclusion: CLOSING,
 };

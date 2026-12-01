@@ -3,13 +3,10 @@ import { computed } from 'vue'
 import PinBar from '@/components/layout/PinBar.vue'
 import PaperCard from '@/components/design/PaperCard.vue'
 import Pin3D from '@/components/design/Pin3D.vue'
-import SalaryBars from '@/components/charts/SalaryBars.vue'
-import JobsChart from '@/components/charts/JobsChart.vue'
 import RichText from '@/components/chapters/spring/RichText.vue'
 import IndustryScaleChart from '@/components/chapters/spring/IndustryScaleChart.vue'
 import ScriptQuoteChart from '@/components/chapters/spring/ScriptQuoteChart.vue'
 import ScriptGuaranteeChart from '@/components/chapters/spring/ScriptGuaranteeChart.vue'
-import JobPriceComparison from '@/components/chapters/spring/JobPriceComparison.vue'
 import EditorQuoteChart from '@/components/chapters/spring/EditorQuoteChart.vue'
 import ScriptRangeChart from '@/components/chapters/spring/ScriptRangeChart.vue'
 import HiringSkillsChart from '@/components/chapters/spring/HiringSkillsChart.vue'
@@ -18,9 +15,8 @@ import { CREATOR, META } from '@/data/chapters/spring.js'
 /**
  * 04 · 子幕一：被挤压的创作者（原 ch4）。
  *
- * 作为独立主幕渲染：原 H2 降为 H3；人证李楠 → 证物 3-1 工资条 →
- * 过渡段 → 3-2 行业扩容 → 3-3 行业两极 → 3-4 剧本报价 →
- * 3-5 剧本保底 → 3-6 ~ 3-9（C2 自包含图表）→ calligraphy。
+ * 作为独立主幕渲染：原 H2 降为 H3；人证李楠 → 证物 3-1 行业扩容 →
+ * 3-2 剧本报价 → 3-3 剧本保底 → 3-4 ~ 3-6（C2 自包含图表）→ calligraphy。
  * 旧 pinbar / next-lead 只在静态阅读中保留，幕式舞台由 SceneFooter
  * 统一接管（creator → capacity），本组件不创建 ScrollTrigger / pin。
  */
@@ -63,17 +59,6 @@ const nextHref = computed(() =>
         </blockquote>
       </PaperCard>
 
-      <div :id="CREATOR.salary.anchor" class="viz">
-        <h4 class="viz__title">{{ CREATOR.salary.title }}</h4>
-        <div class="salary-sheet">
-          <Pin3D class="salary-sheet__pin pin-3d--pin-top" size="sm" />
-          <SalaryBars />
-        </div>
-        <RichText class="viz__note" :html="CREATOR.salary.noteHtml" />
-      </div>
-
-      <RichText class="act-bridge" :html="CREATOR.bridge.html" />
-
       <div :id="CREATOR.industryScale.anchor" class="viz">
         <span
           :id="CREATOR.industryScale.alias"
@@ -82,14 +67,7 @@ const nextHref = computed(() =>
         ></span>
         <h4 class="viz__title">{{ CREATOR.industryScale.title }}</h4>
         <IndustryScaleChart />
-      </div>
-
-      <div :id="CREATOR.jobs.anchor" class="viz">
-        <h4 class="viz__title">{{ CREATOR.jobs.title }}</h4>
-        <div class="chart-frame">
-          <JobsChart />
-        </div>
-        <RichText class="viz__note" :html="CREATOR.jobs.noteHtml" />
+        <RichText class="viz__note" :html="CREATOR.industryScale.noteHtml" />
       </div>
 
       <div :id="CREATOR.scriptQuote.anchor" class="viz">
@@ -110,14 +88,6 @@ const nextHref = computed(() =>
         ></span>
         <h4 class="viz__title">{{ CREATOR.scriptGuarantee.title }}</h4>
         <ScriptGuaranteeChart />
-      </div>
-
-      <div :id="CREATOR.jobPrices.anchor" class="viz">
-        <span :id="CREATOR.jobPrices.alias" class="anchor-alias" aria-hidden="true"></span>
-        <h4 class="viz__title">{{ CREATOR.jobPrices.title }}</h4>
-        <JobPriceComparison />
-        <RichText class="viz__note" :html="CREATOR.jobPrices.noteHtml" />
-        <p class="viz__source">{{ CREATOR.jobPrices.source }}</p>
       </div>
 
       <div :id="CREATOR.editorQuote.anchor" class="viz">
@@ -206,29 +176,29 @@ html[data-scene-mode="1"] .creator-act {
   z-index: 1;
 }
 
-/* 章级伞标题：只做小号次要行，不抢子幕 H3。 */
+/* 章级伞标题：共同大标题，必须比子幕 H3 高一级（桌面与移动同一规则）。 */
 .act-umbrella {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.65rem;
   margin-bottom: var(--space-3);
-  color: var(--ink-dim);
+  color: var(--ink);
   font-family: var(--font-serif);
-  font-size: var(--text-sm);
-  font-weight: 400;
-  letter-spacing: 0.08em;
-  line-height: 1.6;
-  text-wrap: pretty;
+  font-size: clamp(1.75rem, 1.3rem + 1.9vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
 .act-umbrella::before {
   content: "";
   flex: 0 0 auto;
-  width: clamp(1.2rem, 3vw, 2.2rem);
-  height: 1px;
-  background: currentColor;
-  opacity: 0.5;
+  width: clamp(1.6rem, 4vw, 2.6rem);
+  height: 2px;
+  background: var(--accent);
+  opacity: 0.68;
 }
 
 .act-head__eyebrow {
@@ -275,26 +245,6 @@ html[data-scene-mode="1"] .creator-act {
 
 .act-head__lead :deep(b) {
   color: var(--ink);
-}
-
-/* ============================================================
-   子幕过渡：从个体创作者转向整个行业
-   ============================================================ */
-
-.act-bridge {
-  max-width: 46rem;
-  padding-left: clamp(0.95rem, 2.4vw, 1.4rem);
-  border-left: 2px solid color-mix(in srgb, var(--gold) 58%, transparent);
-  color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: clamp(1.02rem, 0.96rem + 0.22vw, 1.12rem);
-  line-height: 2.05;
-  text-wrap: pretty;
-  overflow-wrap: anywhere;
-}
-
-.act-bridge :deep(b) {
-  color: color-mix(in srgb, var(--gold) 82%, var(--ink));
 }
 
 /* ============================================================
@@ -393,83 +343,6 @@ html[data-scene-mode="1"] .creator-act {
   background: var(--accent);
 }
 
-.salary-sheet {
-  position: relative;
-  padding: clamp(1.25rem, 3vw, 2rem) clamp(0.9rem, 3vw, 2rem)
-    clamp(1.35rem, 3vw, 1.8rem);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background:
-    repeating-linear-gradient(
-      180deg,
-      transparent 0 2.4rem,
-      color-mix(in srgb, var(--line) 50%, transparent) 2.4rem calc(2.4rem + 1px)
-    ),
-    linear-gradient(
-      180deg,
-      var(--paper),
-      color-mix(in srgb, var(--paper-2) 72%, var(--paper))
-    );
-  box-shadow: var(--shadow-1);
-}
-
-.salary-sheet__pin {
-  z-index: 4;
-}
-
-.salary-sheet::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 0.7rem;
-  border-radius: var(--radius-card) var(--radius-card) 0 0;
-  background: repeating-linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--gold) 46%, transparent) 0 1px,
-    transparent 1px 1.45rem
-  );
-  opacity: 0.55;
-  pointer-events: none;
-}
-
-.salary-sheet :deep(.salary-bars) {
-  margin-top: 0.55rem;
-}
-
-.chart-frame {
-  position: relative;
-  padding: clamp(0.5rem, 1.6vw, 0.9rem);
-  border-radius: var(--radius-card);
-  overflow: hidden;
-}
-
-.chart-frame::before,
-.chart-frame::after {
-  content: "";
-  position: absolute;
-  z-index: 2;
-  width: 0.7rem;
-  height: 0.7rem;
-  border-color: color-mix(in srgb, var(--gold) 72%, transparent);
-  border-style: solid;
-  opacity: 0.7;
-  pointer-events: none;
-}
-
-.chart-frame::before {
-  top: 0;
-  left: 0;
-  border-width: 1px 0 0 1px;
-  border-radius: var(--radius-xs) 0 0 0;
-}
-
-.chart-frame::after {
-  right: 0;
-  bottom: 0;
-  border-width: 0 1px 1px 0;
-  border-radius: 0 0 var(--radius-xs) 0;
-}
-
 .viz__note {
   max-width: 52rem;
   color: var(--ink-dim);
@@ -481,26 +354,13 @@ html[data-scene-mode="1"] .creator-act {
   color: var(--ink);
 }
 
-.viz__source {
-  max-width: 52rem;
-  margin-top: -0.1rem;
-  color: color-mix(in srgb, var(--ink-faint) 92%, var(--ink-dim));
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.03em;
-  line-height: 1.8;
-  text-wrap: pretty;
-  overflow-wrap: anywhere;
-}
-
 /* ============================================================
    C2 自包含图表的集成
-   3-6 ~ 3-9 的编号标题由本幕统一渲染；C2 组件内部自带的同名
+   3-4 ~ 3-6 的编号标题由本幕统一渲染；C2 组件内部自带的同名
    h4 在这里隐藏，避免同一张图出现两行标题。若 C2 后续自行
    移除内部标题，以下选择器自然失效，不影响布局。
    ============================================================ */
 
-.act-inner .viz :deep(.job-price__head),
 .act-inner .viz :deep(.editor-quote__head),
 .act-inner .viz :deep(.script-range__head),
 .act-inner .viz :deep(.hiring-skills__title) {

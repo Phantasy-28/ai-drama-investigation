@@ -563,6 +563,11 @@ onBeforeUnmount(() => {
     letter-spacing: 0.04em;
   }
 
+  /* 手机自然重排，不强制桌面的两行断点。 */
+  .fq-text br {
+    display: none;
+  }
+
   .flood--modal .flood__warning {
     padding: 0.55rem 0.5rem 0.5rem;
   }

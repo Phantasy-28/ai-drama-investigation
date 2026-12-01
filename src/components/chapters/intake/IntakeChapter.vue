@@ -175,6 +175,7 @@ function handleNext() {
           :class="{
             'followup__p--lead': index === 0,
             'followup__p--last': index === FOLLOWUP.length - 1,
+            'followup__p--nowrap': index === FOLLOWUP.length - 1,
           }"
         >
           {{ paragraph }}
@@ -555,8 +556,12 @@ function handleNext() {
 }
 
 .followup__p--last {
-  font-size: var(--text-lg);
+  font-size: clamp(0.88rem, 1.55vw, 1.02rem);
   line-height: 1.85;
+}
+
+.followup__p--nowrap {
+  white-space: nowrap;
 }
 
 /* ============================================================
@@ -644,6 +649,10 @@ function handleNext() {
   .followup__p--lead,
   .followup__p--last {
     font-size: var(--text-md);
+  }
+
+  .followup__p--nowrap {
+    white-space: normal;
   }
 
   .record {

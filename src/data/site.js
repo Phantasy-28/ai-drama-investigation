@@ -121,7 +121,7 @@ export const chapters = [
     id: 'boundary',
     nav: '07 边界',
     no: '07',
-    kicker: 'CHAPTER 07 · 结案陈词',
+    kicker: 'CHAPTER 07 · 边界与归途',
     title: '边界与归途：在狂奔中锚定方向',
     lead: '技术不断拓展创作的可能，规则也在为行业建立更加清晰的秩序。',
     alt: false,

@@ -5,9 +5,8 @@ import PinBar from '@/components/layout/PinBar.vue'
 import PaperCard from '@/components/design/PaperCard.vue'
 import Pin3D from '@/components/design/Pin3D.vue'
 import Stamp3D from '@/components/design/Stamp3D.vue'
-import GenreStructChart from '@/components/charts/GenreStructChart.vue'
-import GenreSupplyChart from '@/components/charts/GenreSupplyChart.vue'
 import ScissorsChart from '@/components/charts/ScissorsChart.vue'
+import WordcloudEvidence from './WordcloudEvidence.vue'
 import {
   EVIDENCE_21,
   EVIDENCE_22,
@@ -20,8 +19,8 @@ import {
 /**
  * 03 复制的爽感：逐渐倦怠的观众
  * ------------------------------------------------------------
- * 张阿姨口供 → 证物 2-1（题材结构 / 供给集中 / 供需对照）→
- * 证物 2-2（剪刀图 / 平台自认 / 艾媒调查）。
+ * 张阿姨口供 → 证物 2-1（红果端 / 抖音端两张词频图）→
+ * 证物 2-2（剪刀图 / 艾媒调查）。
  * 幕式舞台下正文直接渲染，只有图题、注释与统计块；旧 pinbar / next-lead
  * 只在静态阅读中保留，幕式舞台由 SceneFooter（pleasure → creator）接管，
  * 本组件不再创建 ScrollTrigger。
@@ -57,29 +56,12 @@ function sanitizeRich(html) {
 }
 
 const safeLead = computed(() => sanitizeRich(META.leadHtml))
-const safeConcl21 = computed(() => sanitizeRich(EVIDENCE_21.conclusionHtml))
-const safeConcl22 = computed(() => sanitizeRich(EVIDENCE_22.conclusionHtml))
-const safePlatform = computed(() => sanitizeRich(EVIDENCE_22.platform.html))
 const safeNextLead = computed(() => sanitizeRich(NEXT_LEAD.html))
 
 /* 旧线索指向：仅静态阅读可见；子幕锚点已存在时优先落到 #creator。 */
 const nextHref = computed(() =>
   NEXT_LEAD.anchor ? `#${NEXT_LEAD.anchor}` : NEXT_LEAD.href,
 )
-
-/* ------------------------------------------------------------------ */
-/* 图表组件映射（option 由 CHARTS 维护，不在这里生成）                 */
-/* ------------------------------------------------------------------ */
-
-const CHART_COMPONENTS = {
-  chartGenreStruct: GenreStructChart,
-  chartGenreSupply: GenreSupplyChart,
-  chartScissors: ScissorsChart,
-}
-
-function chartComponent(chartId) {
-  return CHART_COMPONENTS[chartId] || null
-}
 </script>
 
 <template>
@@ -135,61 +117,11 @@ function chartComponent(chartId) {
           {{ EVIDENCE_21.title }}
         </h3>
 
-        <article
-          v-for="chart in EVIDENCE_21.charts"
-          :key="chart.id"
-          class="pleasure-g3"
-        >
-          <h4 class="pleasure-g3__title">
-            <span class="pleasure-g3__no" aria-hidden="true">{{ chart.no }}</span>
-            {{ chart.title }}
-          </h4>
+        <p class="pleasure-viz__intro">{{ EVIDENCE_21.intro }}</p>
 
-          <template v-if="chart.chartId">
-            <div class="pleasure-g3__chart">
-              <component :is="chartComponent(chart.chartId)" v-if="chartComponent(chart.chartId)" />
-            </div>
-            <p class="pleasure-g3__cap">{{ chart.cap }}</p>
-          </template>
+        <WordcloudEvidence :images="EVIDENCE_21.images" />
 
-          <!-- ③ 供需对照：纯 CSS 对照条 -->
-          <div v-else class="pleasure-sd">
-            <div class="pleasure-sd__col">
-              <span class="pleasure-sd__tag">{{ chart.supply.tag }}</span>
-              <p class="pleasure-sd__big">
-                {{ chart.supply.big }}<small>{{ chart.supply.unit }}</small>
-              </p>
-              <p class="pleasure-sd__note">{{ chart.supply.note }}</p>
-            </div>
-
-            <div class="pleasure-sd__vs" aria-hidden="true">{{ chart.vs }}</div>
-
-            <div class="pleasure-sd__col">
-              <span class="pleasure-sd__tag">{{ chart.demand.tag }}</span>
-              <ul class="pleasure-sd__rows">
-                <li
-                  v-for="row in chart.demand.rows"
-                  :key="row.label"
-                  class="pleasure-sd__row"
-                >
-                  <span class="pleasure-sd__row-label">{{ row.label }}</span>
-                  <span class="pleasure-sd__track" aria-hidden="true">
-                    <span
-                      class="pleasure-sd__bar"
-                      :class="`is-${row.bar}`"
-                      :style="{ width: `${row.width}%` }"
-                    ></span>
-                  </span>
-                  <em class="pleasure-sd__row-value">{{ row.value }}</em>
-                </li>
-              </ul>
-              <p class="pleasure-sd__note">{{ chart.demand.note }}</p>
-            </div>
-          </div>
-        </article>
-
-        <!-- eslint-disable-next-line vue/no-v-html -->
-        <p class="pleasure-viz__concl" v-html="safeConcl21"></p>
+        <p class="pleasure-viz__concl">{{ EVIDENCE_21.conclusion }}</p>
       </PaperCard>
 
       <!-- 证物 2-2 -->
@@ -209,21 +141,15 @@ function chartComponent(chartId) {
         <div class="pleasure-g3__chart pleasure-g3__chart--solo">
           <ScissorsChart />
         </div>
-        <p class="pleasure-g3__cap">{{ EVIDENCE_22.cap }}</p>
-
-        <div class="pleasure-plat">
-          <span class="pleasure-plat__tag">{{ EVIDENCE_22.platform.tag }}</span>
-          <div class="pleasure-plat__body">
-            <!-- eslint-disable-next-line vue/no-v-html -->
-            <p class="pleasure-plat__txt" v-html="safePlatform"></p>
-            <p v-if="EVIDENCE_22.platform.question" class="pleasure-plat__txt">
-              {{ EVIDENCE_22.platform.question }}
-            </p>
-          </div>
+        <div class="pleasure-g3__cap pleasure-g3__cap--paras">
+          <p v-for="(para, index) in EVIDENCE_22.capParas" :key="index">{{ para }}</p>
         </div>
 
-        <!-- eslint-disable-next-line vue/no-v-html -->
-        <p class="pleasure-viz__concl pleasure-viz__concl--scis" v-html="safeConcl22"></p>
+        <div class="pleasure-viz__concl">
+          <p v-for="(para, index) in EVIDENCE_22.conclusionParas" :key="index">
+            {{ para }}
+          </p>
+        </div>
       </PaperCard>
 
       <!-- 静态阅读保留原推进件；幕式舞台由 SceneFooter 统一推进并隐藏 -->
@@ -402,43 +328,14 @@ html[data-scene-mode="1"] .pleasure {
   opacity: 0.8;
 }
 
-/* ---------- 2-1 的三块 ---------- */
+/* ---------- 2-1 词频图 / 2-2 图注 ---------- */
 
-.pleasure-g3 {
-  margin-top: clamp(1.1rem, 2.4vw, 1.6rem);
-  padding-top: clamp(1rem, 2vw, 1.35rem);
-  border-top: 1px dashed color-mix(in srgb, var(--gold) 22%, var(--line));
-}
-
-.pleasure-g3:first-of-type {
-  padding-top: 0;
-  border-top: 0;
-}
-
-.pleasure-g3__title {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: 1.04rem;
-  font-weight: 600;
-  letter-spacing: 0.025em;
-  line-height: 1.55;
-}
-
-.pleasure-g3__no {
-  display: inline-grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 1.6rem;
-  height: 1.6rem;
-  border: 1px solid color-mix(in srgb, var(--gold) 48%, var(--line));
-  border-radius: 50%;
-  color: color-mix(in srgb, var(--gold) 84%, var(--ink));
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  line-height: 1;
+.pleasure-viz__intro {
+  margin-top: clamp(0.85rem, 1.8vw, 1.15rem);
+  color: var(--ink-dim);
+  font-size: var(--text-base);
+  line-height: 1.9;
+  overflow-wrap: anywhere;
 }
 
 .pleasure-g3__chart {
@@ -462,138 +359,11 @@ html[data-scene-mode="1"] .pleasure {
   overflow-wrap: anywhere;
 }
 
-/* ---------- ③ 供需对照 ---------- */
-
-.pleasure-sd {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.35fr);
-  gap: clamp(0.75rem, 2vw, 1.25rem);
-  align-items: stretch;
-  margin-top: var(--space-3);
+.pleasure-g3__cap p + p {
+  margin-top: 0.45em;
 }
 
-.pleasure-sd__col {
-  min-width: 0;
-  padding: clamp(0.9rem, 2.2vw, 1.25rem);
-  border: 1px solid color-mix(in srgb, var(--gold) 24%, var(--line));
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--paper-2) 66%, transparent);
-}
-
-.pleasure-sd__tag {
-  display: inline-block;
-  padding: 0.16rem 0.5rem;
-  border: 1px solid color-mix(in srgb, var(--gold) 38%, transparent);
-  border-radius: var(--radius-tag);
-  color: color-mix(in srgb, var(--gold) 76%, var(--ink));
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  letter-spacing: 0.14em;
-  line-height: 1.6;
-}
-
-.pleasure-sd__big {
-  margin-top: 0.55rem;
-  color: var(--alert);
-  font-family: var(--font-mono);
-  font-size: clamp(1.9rem, 1.1rem + 2.4vw, 2.9rem);
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
-
-.pleasure-sd__big small {
-  color: var(--ink-dim);
-  font-size: 0.42em;
-  letter-spacing: 0.04em;
-}
-
-.pleasure-sd__note {
-  margin-top: 0.55rem;
-  color: var(--ink-dim);
-  font-size: var(--text-xs);
-  line-height: 1.8;
-  overflow-wrap: anywhere;
-}
-
-.pleasure-sd__vs {
-  align-self: center;
-  color: var(--ink-dim);
-  font-family: var(--font-kai);
-  font-size: var(--text-sm);
-  letter-spacing: 0.3em;
-  writing-mode: vertical-rl;
-  line-height: 1;
-}
-
-.pleasure-sd__rows {
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-  margin-top: 0.7rem;
-}
-
-.pleasure-sd__row {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  min-width: 0;
-}
-
-.pleasure-sd__row-label {
-  flex: 0 0 auto;
-  width: 6.6rem;
-  color: var(--ink-dim);
-  font-size: var(--text-xs);
-  line-height: 1.5;
-}
-
-.pleasure-sd__track {
-  position: relative;
-  flex: 1 1 auto;
-  min-width: 2.5rem;
-  height: 0.6rem;
-  border: 1px solid color-mix(in srgb, var(--gold) 18%, var(--line));
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
-  overflow: hidden;
-}
-
-.pleasure-sd__bar {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  transition: width var(--duration-slow) var(--ease-out);
-}
-
-.pleasure-sd__bar.is-ai {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--alert) 62%, transparent),
-    var(--alert)
-  );
-}
-
-.pleasure-sd__bar.is-real {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--accent) 58%, transparent),
-    var(--accent)
-  );
-}
-
-.pleasure-sd__row-value {
-  flex: 0 0 auto;
-  color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-style: normal;
-  line-height: 1.5;
-  white-space: nowrap;
-}
-
-/* ---------- 结论 / 平台自认 ---------- */
+/* ---------- 结论 ---------- */
 
 .pleasure-viz__concl {
   margin-top: clamp(1.2rem, 2.4vw, 1.6rem);
@@ -607,61 +377,8 @@ html[data-scene-mode="1"] .pleasure {
   overflow-wrap: anywhere;
 }
 
-.pleasure-viz__concl :deep(b) {
-  color: color-mix(in srgb, var(--alert) 74%, var(--ink));
-}
-
-.pleasure-viz__concl--scis :deep(b) {
-  font-family: var(--font-mono);
-  font-size: 1.06em;
-}
-
-.pleasure-plat {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 0.55rem 0.85rem;
-  margin-top: clamp(1.1rem, 2.4vw, 1.5rem);
-  padding: 0.9rem 1.05rem;
-  border: 1px solid color-mix(in srgb, var(--alert) 28%, var(--line));
-  border-left: 3px solid var(--alert);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--alert-soft) 40%, transparent);
-}
-
-.pleasure-plat__tag {
-  flex: 0 0 auto;
-  margin-top: 0.18rem;
-  padding: 0.16rem 0.5rem;
-  border: 1px solid var(--alert);
-  border-radius: var(--radius-tag);
-  color: var(--alert);
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  letter-spacing: 0.14em;
-  line-height: 1.6;
-}
-
-.pleasure-plat__body {
-  min-width: min(100%, 16rem);
-  flex: 1 1 auto;
-}
-
-.pleasure-plat__txt {
-  color: var(--ink);
-  font-size: var(--text-base);
-  line-height: 1.95;
-  overflow-wrap: anywhere;
-}
-
-.pleasure-plat__txt + .pleasure-plat__txt {
-  margin-top: 0.45rem;
-}
-
-.pleasure-plat__txt :deep(b) {
-  color: var(--alert);
-  font-family: var(--font-mono);
-  font-size: 1.1em;
+.pleasure-viz__concl p + p {
+  margin-top: 0.55em;
 }
 
 /* ============================================================
@@ -772,19 +489,6 @@ html[data-scene-mode="1"] .pleasure {
   }
 }
 
-@media (max-width: 820px) {
-  .pleasure-sd {
-    grid-template-columns: 1fr;
-  }
-
-  .pleasure-sd__vs {
-    justify-self: center;
-    writing-mode: horizontal-tb;
-    letter-spacing: 0.2em;
-    line-height: 1.2;
-  }
-}
-
 @media (max-width: 640px) {
   .pleasure-testimony {
     padding: 1.1rem 1rem 1.15rem;
@@ -798,17 +502,6 @@ html[data-scene-mode="1"] .pleasure {
     padding-left: 1.5rem;
   }
 
-  .pleasure-g3__title {
-    font-size: 0.98rem;
-    align-items: flex-start;
-  }
-
-  .pleasure-g3__no {
-    width: 1.4rem;
-    height: 1.4rem;
-    margin-top: 0.1rem;
-  }
-
   .pleasure-viz__title {
     font-size: 1rem;
     padding-left: 0.8rem;
@@ -816,26 +509,6 @@ html[data-scene-mode="1"] .pleasure {
 
   .pleasure-viz__concl {
     font-size: var(--text-base);
-  }
-
-  .pleasure-plat {
-    padding: 0.8rem 0.85rem;
-  }
-
-  .pleasure-sd__row-label {
-    width: 6.1rem;
-  }
-}
-
-@media (max-width: 430px) {
-  .pleasure-sd__row {
-    flex-wrap: wrap;
-    gap: 0.35rem 0.55rem;
-  }
-
-  .pleasure-sd__track {
-    flex: 1 1 100%;
-    order: 3;
   }
 }
 </style>

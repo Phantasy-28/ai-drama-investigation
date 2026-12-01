@@ -93,7 +93,7 @@ onBeforeUnmount(clearIntro)
       </h1>
 
       <p class="hero__sub" data-hero-el>
-        最近，我们接到多起案件。<br class="hero__br" />“我的脸被莫名其妙用到AI短剧了，这个能立案吗？”<br class="hero__br" />“我小说的情节跟这个短剧一模一样，这个能立案吗？”<br class="hero__br" />……<br class="hero__br" />在这里，你将扮演一名法官，从调查AI短剧此起彼伏的隐形侵权，再到见证狂飙的产能，<span class="hero__keep">环环相扣</span>。
+        最近，我们接到多起案件。<br class="hero__br" />“我的脸被莫名其妙用到AI短剧了，这个能立案吗？”<br class="hero__br" />“我小说的情节跟这个短剧一模一样，这个能立案吗？”<br class="hero__br" />……<br class="hero__br" /><span class="hero__one-line">在这里，你将扮演一名法官，从调查AI短剧此起彼伏的隐形侵权，再到见证狂飙的产能，<span class="hero__keep">环环相扣</span>。</span>
       </p>
 
       <div class="hero__stance" data-hero-el>
@@ -234,7 +234,7 @@ onBeforeUnmount(clearIntro)
 }
 
 .hero__sub {
-  max-width: 46rem;
+  max-width: 52rem;
   margin-top: clamp(1.3rem, 3vh, 2rem);
   color: var(--ink-dim);
   font-size: clamp(0.94rem, 1.5vw, 1.08rem);
@@ -246,6 +246,12 @@ onBeforeUnmount(clearIntro)
 }
 
 .hero__keep {
+  white-space: nowrap;
+}
+
+.hero__one-line {
+  display: inline-block;
+  font-size: clamp(0.9rem, 1.5vw, 1.02rem);
   white-space: nowrap;
 }
 
@@ -320,6 +326,11 @@ html[data-scene-mode="1"] .hero {
 @media (max-width: 720px) {
   .hero__br {
     display: none;
+  }
+
+  .hero__one-line {
+    display: inline;
+    white-space: normal;
   }
 
   .hero__inner {
