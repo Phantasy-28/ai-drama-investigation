@@ -661,61 +661,73 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 
+/* 公文内部：严格取参考「两个专项治理.html」的蓝白官网配色。
+   颜色写成局部变量、不读取项目 --paper / --ink / --gold，
+   深色、浅色主题下都保持白纸 + 浅蓝页眉 + 蓝导航 + 深字。
+   档案袋、桌面、callout、按钮仍在下方维持项目风。 */
 .trg-doc {
+  --trg-doc-paper: #fff;
+  --trg-doc-ink: #222;
+  --trg-doc-body: #373737;
+  --trg-doc-muted: #777;
+  --trg-doc-muted-2: #888;
+  --trg-doc-brand: #bd2426;
+  --trg-doc-brand-en: #8797a1;
+  --trg-doc-nav: #175b91;
+  --trg-doc-rule: #ddd;
+  --trg-doc-mark: #f4ed83;
+  --trg-doc-header-a: #e2f1fa;
+  --trg-doc-header-b: #d5e9f5;
+  --trg-doc-edge: #c9c9c9;
+
   min-width: 0;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--line-strong) 85%, transparent);
-  border-radius: var(--radius-sm);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--paper) 92%, #fff 8%),
-    var(--paper-2)
-  );
-  box-shadow: var(--shadow-paper);
-  color: var(--ink);
+  border: 1px solid var(--trg-doc-edge);
+  border-radius: 2px;
+  background: var(--trg-doc-paper);
+  box-shadow:
+    0 12px 32px -18px rgba(0, 0, 0, 0.6),
+    0 2px 8px -2px rgba(0, 0, 0, 0.12);
+  color: var(--trg-doc-ink);
+  font-family: Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 
 .trg-doc__masthead {
-  padding: clamp(0.95rem, 1.8vw, 1.35rem) clamp(0.95rem, 2.4vw, 1.6rem)
-    clamp(0.8rem, 1.6vw, 1.1rem);
-  border-bottom: 1px solid var(--line);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--paper-2) 78%, var(--gold) 5%),
-      transparent
-    ),
-    color-mix(in srgb, var(--paper-3) 42%, transparent);
+  padding: clamp(0.9rem, 2vw, 1.6rem) clamp(0.9rem, 3vw, 1.75rem)
+    clamp(0.85rem, 1.8vw, 1.4rem);
+  border-bottom: 0;
+  background: linear-gradient(180deg, var(--trg-doc-header-a), var(--trg-doc-header-b));
 }
 
 .trg-doc__org {
-  color: var(--alert-text);
-  font-family: var(--font-serif);
-  font-size: clamp(1.1rem, 1vw + 0.85rem, 1.5rem);
+  color: var(--trg-doc-brand);
+  font-family: inherit;
+  font-size: clamp(1.15rem, 1vw + 0.9rem, 1.65rem);
   font-weight: 700;
   letter-spacing: 0.04em;
-  line-height: 1.4;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
 .trg-doc__org-en {
   margin-top: 0.35rem;
-  color: var(--ink-faint);
-  font-family: var(--font-mono);
-  font-size: 0.58rem;
-  letter-spacing: 0.05em;
+  color: var(--trg-doc-brand-en);
+  font-family: inherit;
+  font-size: clamp(0.62rem, 0.4vw + 0.55rem, 0.75rem);
+  letter-spacing: 0.02em;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
 
 .trg-doc__nav {
-  padding: 0.45rem 0.75rem;
-  border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--paper-3) 55%, transparent);
-  color: var(--ink-dim);
-  font-size: 0.66rem;
-  letter-spacing: 0.08em;
-  line-height: 1.9;
+  padding: clamp(0.5rem, 1.2vw, 0.7rem) 0.6rem;
+  border-bottom: 0;
+  background: var(--trg-doc-nav);
+  color: #fff;
+  font-size: clamp(0.64rem, 0.35vw + 0.58rem, 0.78rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.8;
   text-align: center;
   /* 只在栏目之间的空格处换行，不把「互动」拆成两行 */
   word-break: keep-all;
@@ -723,27 +735,28 @@ onBeforeUnmount(() => {
 }
 
 .trg-doc__body {
-  padding: clamp(0.9rem, 2vw, 1.4rem) clamp(0.95rem, 2.6vw, 1.75rem)
-    clamp(1rem, 2.2vw, 1.5rem);
+  padding: clamp(0.95rem, 2.2vw, 1.4rem) clamp(0.9rem, 3.4vw, 1.7rem)
+    clamp(1.05rem, 2.4vw, 1.6rem);
+  background: var(--trg-doc-paper);
 }
 
 .trg-doc__crumb {
-  padding-bottom: 0.65rem;
-  border-bottom: 1px solid var(--line);
-  color: var(--ink-dim);
-  font-size: 0.64rem;
-  letter-spacing: 0.04em;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--trg-doc-rule);
+  color: var(--trg-doc-muted-2);
+  font-size: clamp(0.66rem, 0.25vw + 0.6rem, 0.75rem);
+  letter-spacing: 0.02em;
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
 
 .trg-doc__title {
-  margin: clamp(1rem, 2vw, 1.4rem) 0 0.75rem;
-  color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: clamp(1.05rem, 0.55vw + 0.92rem, 1.3rem);
-  font-weight: 600;
-  letter-spacing: 0.015em;
+  margin: clamp(1.1rem, 2.2vw, 1.5rem) 0 0.75rem;
+  color: var(--trg-doc-ink);
+  font-family: inherit;
+  font-size: clamp(1.08rem, 0.6vw + 0.92rem, 1.42rem);
+  font-weight: 500;
+  letter-spacing: 0.01em;
   line-height: 1.55;
   text-align: center;
   text-wrap: balance;
@@ -755,25 +768,26 @@ onBeforeUnmount(() => {
 }
 
 .trg-doc__meta {
-  padding: 0.6rem 0 0.8rem;
-  border-top: 1px dashed var(--line);
-  border-bottom: 1px dashed var(--line);
-  color: var(--ink-dim);
-  font-size: 0.64rem;
+  padding: 0.7rem 0;
+  border-top: 1px dashed var(--trg-doc-rule);
+  border-bottom: 0;
+  margin-bottom: 1.1rem;
+  color: var(--trg-doc-muted);
+  font-size: clamp(0.7rem, 0.25vw + 0.64rem, 0.78rem);
   letter-spacing: 0.02em;
-  line-height: 1.8;
+  line-height: 1.75;
   text-align: center;
   overflow-wrap: anywhere;
 }
 
 .trg-doc__text {
-  margin-top: 0.8rem;
-  color: color-mix(in srgb, var(--ink) 88%, var(--ink-dim));
+  margin-top: 0.9rem;
+  color: var(--trg-doc-body);
 }
 
 .trg-doc__text p {
-  margin: 0 0 0.3rem;
-  font-size: 0.9rem;
+  margin: 0 0 0.5rem;
+  font-size: clamp(0.92rem, 0.35vw + 0.86rem, 1rem);
   letter-spacing: 0.01em;
   line-height: 1.95;
   text-align: justify;
@@ -786,30 +800,26 @@ onBeforeUnmount(() => {
 }
 
 .trg-doc__text :deep(mark) {
-  padding: 0 0.1em;
+  padding: 0 0.08em;
   border-radius: 2px;
-  background: color-mix(in srgb, var(--gold) 42%, transparent);
+  background: var(--trg-doc-mark);
   color: inherit;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
 
-[data-theme="light"] .trg-doc__text :deep(mark) {
-  background: color-mix(in srgb, #e6c25e 58%, transparent);
-}
-
 .trg-doc__text :deep(b),
 .trg-doc__text :deep(strong) {
-  color: var(--ink);
+  color: inherit;
   font-weight: 700;
 }
 
 .trg-doc__provenance {
-  margin-top: 1.1rem;
-  padding-top: 0.65rem;
-  border-top: 1px solid var(--line);
-  color: var(--ink-faint);
-  font-size: 0.64rem;
+  margin-top: 1.4rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--trg-doc-rule);
+  color: var(--trg-doc-muted);
+  font-size: clamp(0.66rem, 0.2vw + 0.62rem, 0.72rem);
   letter-spacing: 0.02em;
   line-height: 1.7;
   overflow-wrap: anywhere;
@@ -926,10 +936,6 @@ onBeforeUnmount(() => {
 @media (max-width: 640px) {
   .trg-callouts {
     grid-template-columns: 1fr;
-  }
-
-  .trg-doc__text p {
-    font-size: 0.88rem;
   }
 
   .trg-folder {

@@ -236,11 +236,12 @@ html[data-scene-mode="1"] .creator-act {
 }
 
 .act-head__lead {
-  max-width: 44rem;
+  max-width: 50rem;
   margin-top: var(--space-4);
   color: var(--ink-dim);
-  font-size: var(--text-md);
+  font-size: clamp(0.9rem, 1.35vw, 0.98rem);
   line-height: 1.9;
+  white-space: nowrap;
 }
 
 .act-head__lead :deep(b) {
@@ -508,6 +509,11 @@ html[data-scene-mode="1"] .creator-act {
    ============================================================ */
 
 @media (max-width: 899px) {
+  .act-head__lead {
+    max-width: none;
+    font-size: var(--text-md);
+    white-space: normal;
+  }
   html[data-scene-mode="1"] .creator-act {
     padding-top: clamp(2.25rem, 6vh, 3.5rem);
     padding-bottom: clamp(2rem, 6vh, 3rem);

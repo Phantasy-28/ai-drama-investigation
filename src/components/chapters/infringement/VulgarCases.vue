@@ -822,6 +822,25 @@ onBeforeUnmount(() => {
    响应式：≤900 单列 + 2×4 卡片阵列；≤480 收紧字号与留白
    ============================================================ */
 
+/* 桌面（>900）：8 项平均分配右列详情的高度，填满索引区。
+   grid 已是 align-items: stretch，列高由右侧 .vulgar-detail 决定；
+   这里让索引列撑满该行高，再由各 tab 等分，避免底部留一大块空白。
+   ≤900 的单列 2×4 阵列不套用拉伸，保持内容自然高度。 */
+@media (min-width: 901px) {
+  .vulgar-tabs {
+    height: 100%;
+    justify-content: space-between;
+    gap: clamp(0.4rem, 0.5vw, 0.6rem);
+  }
+
+  .vulgar-tab {
+    flex: 1 1 0;
+    /* 内容本身就高于该值；下限用于极矮视口下维持可点面积。 */
+    min-height: 3.5rem;
+    padding-block: clamp(0.8rem, 1.2vh, 1.05rem);
+  }
+}
+
 @media (max-width: 900px) {
   .vulgar-cases__layout {
     grid-template-columns: minmax(0, 1fr);

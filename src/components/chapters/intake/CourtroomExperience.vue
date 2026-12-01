@@ -1625,9 +1625,11 @@ onBeforeUnmount(() => {
   overflow-wrap: anywhere;
 }
 
-.brief__p b {
+/* 段落是 v-html 注入的，<b> 不带 scope 属性，必须 :deep 才能命中；
+   否则会落到全局 b 的浅色 --ink 上，在浅纸卡里几乎不可读。 */
+.brief__p :deep(b) {
   padding: 0 0.04em;
-  color: var(--court-red-deep);
+  color: #7a1710;
   font-weight: 700;
   background: linear-gradient(180deg, transparent 64%, rgba(168, 50, 38, 0.14) 64%);
 }
@@ -1731,9 +1733,10 @@ onBeforeUnmount(() => {
   overflow-wrap: anywhere;
 }
 
-.claims-card p b:not(.claims-card__label) {
+/* 同上：主张正文经 v-html 注入；标签 .claims-card__label 保持在模板里，不受影响。 */
+.claims-card p :deep(b:not(.claims-card__label)) {
   padding: 0 0.04em;
-  color: var(--court-red-deep);
+  color: #7a1710;
   font-weight: 700;
   background: linear-gradient(180deg, transparent 64%, rgba(168, 50, 38, 0.14) 64%);
 }
