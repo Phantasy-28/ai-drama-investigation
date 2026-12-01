@@ -18,7 +18,7 @@ import {
 } from '@/data/chapters/pleasure.js'
 
 /**
- * 03 复制的爽感：困在模板里的观众
+ * 03 复制的爽感：逐渐倦怠的观众
  * ------------------------------------------------------------
  * 张阿姨口供 → 证物 2-1（题材结构 / 供给集中 / 供需对照）→
  * 证物 2-2（剪刀图 / 平台自认 / 艾媒调查）。
@@ -97,7 +97,7 @@ function chartComponent(chartId) {
     />
 
     <div class="chapter-body pleasure__body">
-      <div class="pleasure-intro">
+      <div v-if="META.leadHtml" class="pleasure-intro">
         <!-- eslint-disable-next-line vue/no-v-html -->
         <p class="pleasure-lead" v-html="safeLead"></p>
       </div>
@@ -216,7 +216,9 @@ function chartComponent(chartId) {
           <div class="pleasure-plat__body">
             <!-- eslint-disable-next-line vue/no-v-html -->
             <p class="pleasure-plat__txt" v-html="safePlatform"></p>
-            <p class="pleasure-plat__txt">{{ EVIDENCE_22.platform.question }}</p>
+            <p v-if="EVIDENCE_22.platform.question" class="pleasure-plat__txt">
+              {{ EVIDENCE_22.platform.question }}
+            </p>
           </div>
         </div>
 

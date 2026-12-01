@@ -475,28 +475,28 @@ function readNextLaw() {
 
 /* ---------- 第六幕：审议裁决 ---------- */
 
+/** 两个选项都视为有效作答：立即给出反馈与裁判，不要求重试。 */
 function answerRuling(which, option) {
   if (which === 1) {
     if (q1Solved.value) return
     q1Pick.value = option.value
-    if (option.value === rulings.q1.answer) {
-      q1Solved.value = true
-      q1Wrong.value = false
-    } else {
-      q1Wrong.value = true
-    }
+    q1Wrong.value = option.value !== rulings.q1.answer
+    q1Solved.value = true
     return
   }
 
   if (q2Solved.value) return
   q2Pick.value = option.value
-  if (option.value === rulings.q2.answer) {
-    q2Solved.value = true
-    q2Wrong.value = false
-  } else {
-    q2Wrong.value = true
-  }
+  q2Wrong.value = option.value !== rulings.q2.answer
+  q2Solved.value = true
 }
+
+const q1Feedback = computed(() =>
+  q1Pick.value ? rulings.q1.feedback?.[q1Pick.value] || '' : '',
+)
+const q2Feedback = computed(() =>
+  q2Pick.value ? rulings.q2.feedback?.[q2Pick.value] || '' : '',
+)
 
 /* ---------- 最后一幕：判决 ---------- */
 
@@ -972,8 +972,11 @@ onBeforeUnmount(() => {
                       :class="{
                         'is-picked': q1Pick === option.value,
                         'is-correct': q1Solved && option.value === rulings.q1.answer,
-                        'is-wrong': !q1Solved && q1Wrong && q1Pick === option.value,
-                        'is-muted': q1Solved && option.value !== rulings.q1.answer,
+                        'is-wrong': q1Wrong && q1Pick === option.value,
+                        'is-muted':
+                          q1Solved &&
+                          option.value !== q1Pick &&
+                          option.value !== rulings.q1.answer,
                       }"
                       :aria-pressed="q1Pick === option.value"
                       :aria-disabled="q1Solved"
@@ -984,15 +987,8 @@ onBeforeUnmount(() => {
                     </button>
                   </div>
 
-                  <p
-                    v-if="q1Wrong && !q1Solved"
-                    class="ruling__retry"
-                    role="status"
-                  >
-                    {{ rulings.retry }}
-                  </p>
-
                   <div v-if="q1Solved" class="ruling__answer" role="status">
+                    <p v-if="q1Feedback" class="ruling__feedback">{{ q1Feedback }}</p>
                     <span class="ruling__tag">{{ rulings.tag }}</span>
                     <p>{{ rulings.q1.ruling }}</p>
                   </div>
@@ -1018,8 +1014,11 @@ onBeforeUnmount(() => {
                         :class="{
                           'is-picked': q2Pick === option.value,
                           'is-correct': q2Solved && option.value === rulings.q2.answer,
-                          'is-wrong': !q2Solved && q2Wrong && q2Pick === option.value,
-                          'is-muted': q2Solved && option.value !== rulings.q2.answer,
+                          'is-wrong': q2Wrong && q2Pick === option.value,
+                          'is-muted':
+                            q2Solved &&
+                            option.value !== q2Pick &&
+                            option.value !== rulings.q2.answer,
                         }"
                         :aria-pressed="q2Pick === option.value"
                         :aria-disabled="q2Solved"
@@ -1030,15 +1029,8 @@ onBeforeUnmount(() => {
                       </button>
                     </div>
 
-                    <p
-                      v-if="q2Wrong && !q2Solved"
-                      class="ruling__retry"
-                      role="status"
-                    >
-                      {{ rulings.retry }}
-                    </p>
-
                     <div v-if="q2Solved" class="ruling__answer" role="status">
+                      <p v-if="q2Feedback" class="ruling__feedback">{{ q2Feedback }}</p>
                       <span class="ruling__tag">{{ rulings.tag }}</span>
                       <p>{{ rulings.q2.ruling }}</p>
                     </div>
@@ -2263,6 +2255,17 @@ onBeforeUnmount(() => {
   font-weight: 600;
   line-height: 1.95;
   overflow-wrap: anywhere;
+}
+
+.ruling__answer .ruling__feedback {
+  margin: 0 0 0.9rem;
+  color: #3a2018;
+  font-family: var(--font-serif);
+  font-size: clamp(0.88rem, 1.2vw, 0.98rem);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.95;
+  text-align: justify;
 }
 
 .rulings__bridge {

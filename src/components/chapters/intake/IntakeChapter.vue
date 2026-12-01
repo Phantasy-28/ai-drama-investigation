@@ -161,7 +161,7 @@ function handleNext() {
           <IntakeEvidence
             :frames="EVIDENCE_1.frames"
             :videos="EVIDENCE_1.videos"
-            :note="EVIDENCE_1.note"
+            :video-note="EVIDENCE_1.videoNote"
           />
         </section>
       </article>

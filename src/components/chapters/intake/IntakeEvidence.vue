@@ -25,7 +25,7 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
-  note: {
+  videoNote: {
     type: String,
     default: '',
   },
@@ -310,8 +310,6 @@ onBeforeUnmount(() => {
       </figcaption>
     </figure>
 
-    <p v-if="note" class="iev__note">{{ note }}</p>
-
     <!-- 两段竖屏证物视频：等宽等高 9:16，并排对齐；进入视口才加载 -->
     <div v-if="videoList.length" ref="videosEl" class="iev__videos">
       <figure
@@ -334,6 +332,9 @@ onBeforeUnmount(() => {
         </div>
       </figure>
     </div>
+
+    <!-- 两段视频下方的案情说明 -->
+    <p v-if="videoNote" class="iev__video-note">{{ videoNote }}</p>
   </div>
 </template>
 
@@ -482,13 +483,15 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
-.iev__note {
-  margin-top: 0.3rem;
+.iev__video-note {
+  margin-top: clamp(0.6rem, 1.4vw, 0.85rem);
   color: var(--ink-dim);
   font-size: var(--text-xs);
-  letter-spacing: 0.03em;
-  line-height: 1.7;
-  text-align: center;
+  letter-spacing: 0.02em;
+  line-height: 1.75;
+  text-align: left;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 /* ============================================================

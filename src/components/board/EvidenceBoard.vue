@@ -798,7 +798,9 @@ html[data-motion="full"] .eb-frame:not(.is-revealed) .eb-card.is-pinned {
   font-size: clamp(10px, 0.95vw, 14.5px);
   font-weight: 900;
   letter-spacing: 0.02em;
-  white-space: nowrap;
+  line-height: 1.25;
+  white-space: normal;
+  text-wrap: balance;
 }
 
 /* ---------------- 拼合完毕印章 ---------------- */
