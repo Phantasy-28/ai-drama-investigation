@@ -10,8 +10,8 @@ import { state } from '@/stores/progress.js'
 /**
  * EvidenceBoard —— 结案拼板（board 主幕）。
  *
- * 数据：8 条 CLUES + 1 张 INTAKE_CARD = 9 张视觉卡；BOARD_GROUPS 6 组；
- * THREADS 10 条红丝线。卡片位置 / 旋转 / 宽度 / 图片 key 全部来自 board.js，
+ * 数据：9 条 CLUES + 1 张 INTAKE_CARD = 10 张视觉卡；BOARD_GROUPS 6 组；
+ * THREADS 9 条红丝线。卡片位置 / 旋转 / 宽度 / 图片 key 全部来自 board.js，
  * 不在组件里写死坐标。
  *
  * 坐标系：桌面用 1200 × 1070（脚本 drawStrings 的实际计算尺寸），
@@ -531,7 +531,7 @@ html[data-scene-mode="1"] .board-final {
   width: 100%;
   max-width: 960px;
   margin: clamp(0.9rem, 2vw, 1.4rem) auto 0;
-  aspect-ratio: 1200 / 1125;
+  aspect-ratio: 1200 / 1250;
   overflow: visible;
 }
 

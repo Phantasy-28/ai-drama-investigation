@@ -29,6 +29,7 @@ import boardEvidenceFWEBP from './images/board/board-evidenceF.webp?url'
 import boardEvidenceGWEBP from './images/board/board-evidenceG.webp?url'
 import boardEv11WEBP from './images/board/board-ev11.webp?url'
 import boardEv5WEBP from './images/board/board-ev5.webp?url'
+import boardQualityWEBP from './images/board/board-quality.webp?url'
 import look02AVIF from './images/look-02.avif?url'
 import look02WEBP from './images/look-02.webp?url'
 import look03AVIF from './images/look-03.avif?url'
@@ -229,7 +230,7 @@ const voice = {
   b: { mp3: voiceB, duration: 7, durationLabel: '00:07', bitrate: 128000, sampleRate: 44100 },
 };
 
-/* 结案拼板 9 张图卡：本次统一改用 board-*.webp（1200 × 678，已压缩）。
+/* 结案拼板 10 张图卡：统一使用 board-*.webp（1200 × 678，已压缩）。
    avif 字段保留为 null，EvidenceBoard 直接渲染 WebP；cap 与素材一一对应。 */
 const clues = {
   intake: {
@@ -321,6 +322,16 @@ const clues = {
     cap: '边界与归途',
     group: 'boundary',
     sourceGroup: 'ch5',
+  },
+  quality: {
+    avif: null,
+    webp: boardQualityWEBP,
+    width: 1200,
+    height: 678,
+    alt: '高质量内容',
+    cap: '高质量内容',
+    group: 'quality',
+    sourceGroup: 'ch6',
   },
 };
 

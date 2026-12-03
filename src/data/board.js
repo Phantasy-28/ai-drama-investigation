@@ -28,8 +28,8 @@ export const CLUES = [
     imageKey: 'board-ev22',
     cap: '低俗化内容',
     ar: '1200 / 678',
-    x: 35,
-    y: 26,
+    x: 19,
+    y: 25,
     w: 30,
     rot: 1.8,
     pin: 1,
@@ -54,8 +54,8 @@ export const CLUES = [
     imageKey: 'board-ev24',
     cap: '打劫的创意',
     ar: '1200 / 678',
-    x: 68,
-    y: 26,
+    x: 51,
+    y: 25,
     w: 30,
     rot: 2.4,
     pin: 1,
@@ -73,8 +73,8 @@ export const CLUES = [
     pos: '50% 30%',
     cap: '逐渐倦怠的观众',
     ar: '1200 / 678',
-    x: 2,
-    y: 26,
+    x: 19,
+    y: 48,
     w: 30,
     rot: -2,
     pin: 1,
@@ -92,8 +92,8 @@ export const CLUES = [
     pos: '42% 30%',
     cap: '被挤压的创作者',
     ar: '1200 / 678',
-    x: 2,
-    y: 66,
+    x: 51,
+    y: 48,
     w: 30,
     rot: 1.5,
     pin: 1,
@@ -105,8 +105,8 @@ export const CLUES = [
     imageKey: 'board-ev11',
     cap: '狂飙的产能',
     ar: '1200 / 678',
-    x: 35,
-    y: 66,
+    x: 2,
+    y: 79,
     w: 30,
     rot: -2.2,
     pin: 1,
@@ -119,9 +119,22 @@ export const CLUES = [
     cap: '边界与归途',
     ar: '1200 / 678',
     x: 68,
-    y: 66,
+    y: 79,
     w: 30,
     rot: 2.2,
+    pin: 1,
+  },
+  {
+    id: 'quality',
+    g: 'quality',
+    anchor: 'quality',
+    imageKey: 'board-quality',
+    cap: '高质量内容',
+    ar: '1200 / 678',
+    x: 35,
+    y: 79,
+    w: 30,
+    rot: -1.4,
     pin: 1,
   },
 ];
@@ -143,8 +156,7 @@ export const INTAKE_CARD = {
   },
 };
 
-/* 红线 = 推理链（新案情顺序）：脸 → 买脸价格 → 声音 → 创意 → 观众 → 编剧 → 产能（动机）→ 规则。
-   后 3 条是交叉佐证：产能的下游批量复制 → 创意打劫；被偷的脸被做成剧 → 观众；洗稿 → 编剧被挤压。 */
+/* 红绳 = 单条顺序主线：偷脸 → 面部特征 → 声音 → 情节 → 低俗化 → 观众 → 创作者 → 产能 → 高质量 → 边界。 */
 export const THREADS = [
   [-1, 0],
   [0, 2],
@@ -153,7 +165,8 @@ export const THREADS = [
   [1, 4],
   [4, 5],
   [5, 6],
-  [6, 7],
+  [6, 8],
+  [8, 7],
 ];
 
 /* 6 个证据组（顺序即贴证顺序）；group id 使用新信息架构命名。 */

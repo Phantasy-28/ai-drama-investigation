@@ -32,7 +32,7 @@ export const EVIDENCE_62 = {
     {
       id: 'june',
       tab: '档案 01 / 专项治理',
-      date: '06.01',
+      date: '06.03',
       titleLines: ['有害低俗内容', '与侵权盗版'],
       seal: '公开通告',
       deskLabel: '档案 01 · 官方通告原文',
@@ -64,7 +64,7 @@ export const EVIDENCE_62 = {
     {
       id: 'november',
       tab: '档案 02 / 新一轮治理',
-      date: '11.01',
+      date: '11.06',
       titleLines: ['低俗化', '与同质化'],
       seal: '公开通告',
       deskLabel: '档案 02 · 官方通告原文',
