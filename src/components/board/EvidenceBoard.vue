@@ -47,6 +47,7 @@ const SCENE_HASH_BY_GROUP = {
   pleasure: 'scene-pleasure',
   creator: 'scene-creator',
   capacity: 'scene-capacity',
+  quality: 'scene-quality',
   boundary: 'scene-boundary',
 }
 
