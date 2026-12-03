@@ -44,7 +44,7 @@ export const CAROUSEL = {
  */
 export const RETENTION = {
   eyebrow: '留存分析',
-  title: '在精品化、互动化的海外 AI短剧里，付费订户的追看留存不输真人剧',
+  title: '在精品化、互动化的海外 AI短剧里，\n付费订户的追看留存不输真人剧',
   legend: {
     ai: 'My Muse · AI 互动短剧（实线）',
     real: 'My Drama · 真人短剧（虚线）',

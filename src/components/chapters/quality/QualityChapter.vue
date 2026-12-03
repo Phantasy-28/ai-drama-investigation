@@ -186,7 +186,7 @@ html[data-scene-mode="1"] .chapter--quality {
 }
 
 .quality-retention__title {
-  max-width: 52rem;
+  max-width: 60rem;
   margin-top: 0.65rem;
   color: var(--ink);
   font-family: var(--font-serif);
@@ -194,6 +194,7 @@ html[data-scene-mode="1"] .chapter--quality {
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.5;
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
 
@@ -304,6 +305,10 @@ html[data-scene-mode="1"] .chapter--quality {
 @media (max-width: 640px) {
   .quality-intro {
     padding: 1rem 0.95rem 1.05rem;
+  }
+
+  .quality-retention__title {
+    white-space: normal;
   }
 
   .quality-lead {

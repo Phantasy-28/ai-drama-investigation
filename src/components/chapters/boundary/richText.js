@@ -1,6 +1,6 @@
 /**
  * boundary 章节的富文本白名单清洗。
- * 数据里出现 <b>（intro / lead / chase note）与证物6-2 的 <mark> 高亮，
+ * 数据里出现 <b>（intro / lead / chase note）与证物6.3 的 <mark> 高亮，
  * 这里仍按统一白名单处理，防止任何非语义标签或事件属性进入 DOM。
  */
 

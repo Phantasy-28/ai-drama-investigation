@@ -4,10 +4,10 @@ import PaperCard from '@/components/design/PaperCard.vue'
 import Pin3D from '@/components/design/Pin3D.vue'
 import BoundaryEvidence from './BoundaryEvidence.vue'
 import { sanitizeRich } from './richText.js'
-import { CLOSING, EVIDENCE_52 } from '@/data/chapters/boundary.js'
+import { CLOSING, EVIDENCE_62 } from '@/data/chapters/boundary.js'
 
 /**
- * 证物6.2 · 归途渐显
+ * 证物6.2 · 结案时才能翻开的一页（静态备选版）
  *
  * - 替代旧的翻转卡：两张静态纸卡并列（桌面两列 / 移动端单列），
  *   读屏顺序与视觉顺序一致，不需要点击展开；
@@ -18,11 +18,15 @@ import { CLOSING, EVIDENCE_52 } from '@/data/chapters/boundary.js'
 const props = defineProps({
   evidence: {
     type: Object,
-    default: () => EVIDENCE_52,
+    default: () => EVIDENCE_62,
   },
   closing: {
     type: Object,
     default: () => CLOSING,
+  },
+  showClosing: {
+    type: Boolean,
+    default: true,
   },
 })
 
@@ -32,7 +36,7 @@ const safeClosing = computed(() => sanitizeRich(props.closing.html))
 <template>
   <div class="gov">
     <BoundaryEvidence
-      :id="evidence.anchor || 'ev52'"
+      :id="evidence.anchor || 'ev62'"
       :title="evidence.title"
       :lead-html="evidence.leadHtml"
       class="gov__evidence"
@@ -54,7 +58,7 @@ const safeClosing = computed(() => sanitizeRich(props.closing.html))
       </div>
     </BoundaryEvidence>
 
-    <figure class="gov__closing">
+    <figure v-if="showClosing" class="gov__closing">
       <!-- eslint-disable-next-line vue/no-v-html -->
       <blockquote class="gov__closing-text" v-html="safeClosing"></blockquote>
     </figure>

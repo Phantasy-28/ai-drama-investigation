@@ -935,13 +935,18 @@ html[data-scene-mode="1"] .capacity-act {
 }
 
 .conclusion {
-  max-width: 48rem;
+  max-width: 68rem;
   margin-inline: auto;
   padding: clamp(1.4rem, 3vw, 2rem) clamp(1rem, 3vw, 2rem);
   color: var(--ink);
   font-size: var(--text-md);
   line-height: 2;
   text-align: center;
+}
+
+/* 桌面端每一行都按数据里的 <br> 卡死，防止 Safari 等浏览器自动提前换行。 */
+.conclusion :deep(p) {
+  white-space: nowrap;
 }
 
 .conclusion :deep(b) {
@@ -1085,6 +1090,9 @@ html[data-scene-mode="1"] .capacity-act {
    ============================================================ */
 
 @media (max-width: 899px) {
+  .conclusion :deep(p) {
+    white-space: normal;
+  }
   html[data-scene-mode="1"] .capacity-act {
     padding-top: clamp(2.25rem, 6vh, 3.5rem);
     padding-bottom: clamp(2rem, 6vh, 3rem);

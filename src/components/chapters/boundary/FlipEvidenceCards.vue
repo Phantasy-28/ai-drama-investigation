@@ -3,62 +3,78 @@ import { ref } from 'vue'
 import Pin3D from '@/components/design/Pin3D.vue'
 import Stamp3D from '@/components/design/Stamp3D.vue'
 import BoundaryEvidence from './BoundaryEvidence.vue'
-import { EVIDENCE_52 } from '@/data/chapters/boundary.js'
+import { EVIDENCE_62 } from '@/data/chapters/boundary.js'
 
 /**
- * 证物 5-2 · 两张翻转卡
+ * 证物6.2 · 结案时才能翻开的一页（两张翻转卡）
  *
- * - （壹）（贰）背面来自 boundary.js 的 back 数据，完整渲染；
- * - 桌面两张卡等宽平铺、填满容器，移动端单列；
- * - 原生 <button> 承载点击 / Enter / Space，:focus-visible 有可见焦点环；
- * - 翻面用 CSS 3D，盖章戳随翻面出现，无 GSAP / timer / listener。
+ * - 两张卡正面封存（壹 / 贰 + 封条），点击 / Enter / Space 翻开背面；
+ * - 背面依次是 kicker、标题与正文，数据来自 boundary.js 的 EVIDENCE_62.blocks；
+ * - 桌面两列等宽、移动端单列；原生 <button> 承载交互与 :focus-visible 焦点环；
+ * - 翻面用 CSS 3D，盖章戳随翻面出现，无 GSAP / timer / listener；
+ * - aria-expanded / aria-controls 与背面 id 一一对应，读屏可感知展开状态。
  */
 
-defineProps({
+const props = defineProps({
   evidence: {
     type: Object,
-    default: () => EVIDENCE_52,
+    default: () => EVIDENCE_62,
   },
 })
 
+const numerals = ['壹', '贰']
 const openCards = ref({})
 const liveMessage = ref('')
 
-function isOpen(card) {
-  return openCards.value[card.id] === true
+function isOpen(block) {
+  return openCards.value[block.id] === true
 }
 
-function toggleCard(card) {
-  const next = !isOpen(card)
-  openCards.value = { ...openCards.value, [card.id]: next }
-  liveMessage.value = next ? card.back.text : ''
+function toggleCard(block) {
+  const next = !isOpen(block)
+  openCards.value = { ...openCards.value, [block.id]: next }
+  liveMessage.value = next
+    ? `${block.kicker}：${block.title}`
+    : `已合上${block.kicker}卡片`
+}
+
+function cardId(block) {
+  return `${props.evidence.id || 'ev62'}-${block.id}-back`
+}
+
+function frontLabel(index) {
+  return `证物${props.evidence.stampNo || '6.2'}（${numerals[index] || index + 1}）`
+}
+
+function cardLabel(block) {
+  return `${block.kicker}，${block.title}，${isOpen(block) ? '收起卡片' : '翻开卡片'}`
 }
 </script>
 
 <template>
   <BoundaryEvidence
-    :id="evidence.anchor || 'ev52'"
+    :id="evidence.anchor || 'ev62'"
     :title="evidence.title"
     :lead-html="evidence.leadHtml"
     class="flip-evidence"
   >
     <div class="flip-grid">
       <button
-        v-for="card in evidence.cards"
-        :key="card.id"
+        v-for="(block, index) in evidence.blocks"
+        :key="block.id"
         type="button"
         class="flip-card"
-        :class="{ 'is-open': isOpen(card) }"
-        :data-card="card.id"
-        :aria-label="card.front"
-        :aria-expanded="isOpen(card)"
-        :aria-controls="`ev52-${card.id}-back`"
-        @click="toggleCard(card)"
+        :class="{ 'is-open': isOpen(block) }"
+        :data-card="block.id"
+        :aria-label="cardLabel(block)"
+        :aria-expanded="isOpen(block)"
+        :aria-controls="cardId(block)"
+        @click="toggleCard(block)"
       >
         <span class="flip-card__inner">
           <span
             class="flip-card__face flip-card__face--front"
-            :aria-hidden="isOpen(card) ? 'true' : 'false'"
+            :aria-hidden="isOpen(block) ? 'true' : 'false'"
           >
             <Pin3D class="flip-card__pin" size="sm" tone="brass" />
             <Stamp3D
@@ -66,21 +82,21 @@ function toggleCard(card) {
               tone="ink"
               size="sm"
               :angle="-6"
-              :text="evidence.frontSeal"
+              :text="evidence.frontSeal || '结案前 · 勿拆'"
             />
-            <span class="flip-card__front-no">{{ card.front }}</span>
+            <span class="flip-card__front-no">{{ frontLabel(index) }}</span>
           </span>
 
           <span
-            :id="`ev52-${card.id}-back`"
+            :id="cardId(block)"
             class="flip-card__face flip-card__face--back"
-            :aria-hidden="isOpen(card) ? 'false' : 'true'"
+            :aria-hidden="isOpen(block) ? 'false' : 'true'"
           >
-            <span class="flip-card__k">{{ card.back.k }}</span>
-            <strong class="flip-card__big">{{ card.back.big }}</strong>
-            <span class="flip-card__body">{{ card.back.html }}</span>
+            <span class="flip-card__k">{{ block.kicker }}</span>
+            <strong class="flip-card__big">{{ block.title }}</strong>
+            <span class="flip-card__body">{{ block.body }}</span>
             <span class="flip-card__stamp" aria-hidden="true">
-              <span class="flip-card__stamp-no">5-2</span>
+              <span class="flip-card__stamp-no">{{ evidence.stampNo || '6.2' }}</span>
               <span class="flip-card__stamp-check">✓</span>
             </span>
           </span>
@@ -105,7 +121,7 @@ function toggleCard(card) {
   position: relative;
   display: block;
   width: 100%;
-  height: 18rem;
+  height: 22rem;
   min-width: 0;
   padding: 0;
   border: 0;
@@ -346,17 +362,21 @@ function toggleCard(card) {
   }
 
   .flip-card {
-    height: 17.5rem;
+    height: 24rem;
   }
 }
 
 @media (max-width: 420px) {
   .flip-card {
-    height: 18rem;
+    height: 26rem;
   }
 
   .flip-card__face {
     padding: 1rem 0.9rem;
+  }
+
+  .flip-card__body {
+    font-size: 0.88rem;
   }
 }
 </style>

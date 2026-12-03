@@ -426,9 +426,10 @@ html[data-scene-mode="1"] .board-final {
 }
 
 .eb-lead {
-  max-width: 54rem;
+  max-width: 66rem;
   margin-top: var(--space-4);
   margin-bottom: clamp(1.5rem, 3.2vw, 2.4rem);
+  white-space: pre;
 }
 
 .eb-lead b {
@@ -895,7 +896,18 @@ html[data-motion="static"] .eb-strings.is-on .eb-line {
 
 /* ---------------- 移动端卡片流（< 1000px） ---------------- */
 
+@media (max-width: 1199px) {
+  .eb-lead {
+    max-width: none;
+    white-space: normal;
+  }
+}
+
 @media (max-width: 999px) {
+  .eb-lead {
+    max-width: none;
+    white-space: normal;
+  }
   .eb-frame {
     aspect-ratio: auto;
     display: grid;

@@ -1,5 +1,5 @@
 /**
- * 07 边界与归途 —— 证物6-2「两轮专项治理」纯数据
+ * 07 边界与归途 —— 证物6.3「两轮专项治理」纯数据
  *
  * 来源：用户提供的《两个专项治理》双档案袋 HTML / 文本
  *       （_work/extract/两个专项治理.txt）。
@@ -9,11 +9,11 @@
  * `<mark>` 为编辑添加的高亮，`<b>` 保留通告原文的「内容创作方面 / 传播推广方面」。
  */
 
-export const EVIDENCE_62 = {
+export const EVIDENCE_63 = {
   type: 'twoRoundsGovernance',
-  id: 'ev62',
-  anchor: 'ev62',
-  title: '证物6-2两轮专项治理',
+  id: 'ev63',
+  anchor: 'ev63',
+  title: '证物6.3 两轮专项治理',
   leadHtml:
     '2026年6月与11月，国家广播电视总局先后部署两轮微短剧专项治理。治理重点发生了怎样的变化？',
   labels: {
@@ -104,4 +104,4 @@ export const EVIDENCE_62 = {
   note: '说明：高亮与证据标签为后期添加',
 };
 
-export default EVIDENCE_62;
+export default EVIDENCE_63;
