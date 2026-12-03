@@ -64,6 +64,18 @@ const allDone = computed(
   () => doneCards.value.face && doneCards.value.voice && doneCards.value.wash,
 )
 
+/* 三卡完成后把结语和“前往低俗化章节”完整带入舞台视口。 */
+watch(allDone, async (value) => {
+  if (!value) return
+  await nextTick()
+  const scroller = stageRef.value?.closest('.scene-scroll')
+  if (!scroller) return
+  scroller.scrollTo({
+    top: scroller.scrollHeight,
+    behavior: isReducedMotion.value ? 'auto' : 'smooth',
+  })
+})
+
 let lastTrigger = null
 let focusFrame = 0
 let focusTimer = 0
@@ -757,6 +769,17 @@ onBeforeUnmount(() => {
   margin-top: clamp(1.75rem, 4.5vh, 3rem);
   padding-inline: clamp(1.5rem, 8vw, 6rem);
   text-align: center;
+}
+
+/* 短屏时把书法句上移，避免舞台底部视口先截住半句。 */
+@media (min-width: 900px) and (max-height: 960px) {
+  .hub-calligraphy {
+    margin-top: 0.25rem;
+  }
+
+  .hub-next {
+    margin-top: 0.35rem;
+  }
 }
 
 .hub-calligraphy::before,

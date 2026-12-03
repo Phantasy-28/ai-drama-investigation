@@ -57,7 +57,7 @@ const plotHeight = computed(() => Math.round(canvas.value.height * plotFit.value
 const plotScale = computed(() => plotFit.value * zoom.value)
 
 const stageHeight = computed(() =>
-  narrow.value ? null : `${Math.round(1100 * posterScale.value)}px`,
+  narrow.value ? null : `${Math.round(1060 * posterScale.value)}px`,
 )
 
 const panelHeight = computed(() =>
@@ -378,7 +378,7 @@ onBeforeUnmount(() => {
 .wf__poster {
   position: relative;
   width: 1240px;
-  height: 1100px;
+  height: 1060px;
   color: #e8d7ad;
   font-family: "PingFang SC", "Hiragino Sans GB", var(--font-sans);
   background:
@@ -624,8 +624,8 @@ onBeforeUnmount(() => {
   padding-top: 12px;
   border-top: 1px solid rgba(225, 166, 74, 0.22);
   color: #9a8256;
-  font-size: 12px;
-  line-height: 1.85;
+  font-size: 15px;
+  line-height: 1.75;
 }
 
 .wf__foot :deep(b) {
@@ -689,7 +689,7 @@ onBeforeUnmount(() => {
 .wf__poster.is-narrow .wf__foot {
   margin-top: 0.75rem;
   padding-top: 0.6rem;
-  font-size: 0.72rem;
+  font-size: 0.85rem;
   line-height: 1.8;
 }
 
