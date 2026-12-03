@@ -90,10 +90,9 @@ export const SCENE_META = Object.freeze([
   {
     id: 'quality',
     navLabel: '06 高质量',
-    pinGroup: null,
+    pinGroup: 'quality',
     next: 'boundary',
-    footerLabel: '继续到结案陈词',
-    forcePinned: true,
+    footerLabel: '把高质量证据贴上线索板',
     showFooter: true,
     showNav: true,
     bare: false,

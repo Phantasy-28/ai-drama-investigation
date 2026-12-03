@@ -25,6 +25,7 @@ export const PIN_GROUP_IDS = Object.freeze([
   'pleasure',
   'creator',
   'capacity',
+  'quality',
   'boundary',
 ])
 
