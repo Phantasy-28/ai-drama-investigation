@@ -531,7 +531,7 @@ html[data-scene-mode="1"] .board-final {
   width: 100%;
   max-width: 960px;
   margin: clamp(0.9rem, 2vw, 1.4rem) auto 0;
-  aspect-ratio: 1200 / 930;
+  aspect-ratio: 1200 / 1125;
   overflow: visible;
 }
 

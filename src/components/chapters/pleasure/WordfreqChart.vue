@@ -57,7 +57,7 @@ const plotHeight = computed(() => Math.round(canvas.value.height * plotFit.value
 const plotScale = computed(() => plotFit.value * zoom.value)
 
 const stageHeight = computed(() =>
-  narrow.value ? null : `${Math.round(1000 * posterScale.value)}px`,
+  narrow.value ? null : `${Math.round(1100 * posterScale.value)}px`,
 )
 
 const panelHeight = computed(() =>
@@ -378,7 +378,7 @@ onBeforeUnmount(() => {
 .wf__poster {
   position: relative;
   width: 1240px;
-  height: 1000px;
+  height: 1100px;
   color: #e8d7ad;
   font-family: "PingFang SC", "Hiragino Sans GB", var(--font-sans);
   background:

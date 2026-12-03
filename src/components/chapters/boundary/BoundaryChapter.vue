@@ -115,7 +115,7 @@ html[data-scene-mode="1"] .boundary {
 
 .boundary__note {
   position: relative;
-  width: min(100%, 58rem);
+  width: min(100%, 64rem);
   margin-top: 0.6rem;
   padding: clamp(1.35rem, 2.8vw, 2rem) clamp(1.2rem, 3vw, 1.9rem)
     clamp(1.45rem, 3vw, 2.1rem);
@@ -126,12 +126,20 @@ html[data-scene-mode="1"] .boundary {
 }
 
 .boundary__intro {
-  max-width: 54rem;
+  max-width: 64rem;
   color: var(--ink-dim);
   font-size: var(--text-md);
   letter-spacing: 0.01em;
   line-height: 2;
+  white-space: nowrap;
   overflow-wrap: anywhere;
+}
+
+@media (max-width: 1199px) {
+  .boundary__intro {
+    max-width: none;
+    white-space: normal;
+  }
 }
 
 /* ---------------- 证物 6.1 / 6.2 / 6.3 的纸卡间距 ---------------- */

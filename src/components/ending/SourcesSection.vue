@@ -87,9 +87,17 @@ const categories = computed(() =>
 
 const structureHeadHtml = computed(() => sanitize(SOURCE_STRUCTURE.headHtml))
 
-const notes = computed(() =>
-  SOURCE_NOTES.map((note) => ({ id: note.id, html: sanitize(note.html) })),
-)
+function splitNoteParagraphs(note) {
+  const html = String(note.html || '')
+  const blocks = html.match(/<p\b[^>]*>[\s\S]*?<\/p>/gi)
+  const source = blocks && blocks.length ? blocks : [html]
+  return source.map((block, index) => ({
+    id: `${note.id}-${index}`,
+    html: sanitize(block),
+  }))
+}
+
+const notes = computed(() => SOURCE_NOTES.flatMap(splitNoteParagraphs))
 </script>
 
 <template>
