@@ -587,7 +587,7 @@ onBeforeUnmount(() => {
   gap: 0.35rem 26px;
   margin-top: 12px;
   color: #c9b184;
-  font-size: 11.5px;
+  font-size: 12.5px;
 }
 
 .wf__legend-range {
@@ -610,7 +610,7 @@ onBeforeUnmount(() => {
   border-left: 3px solid #cc623b;
   background: rgba(180, 59, 50, 0.1);
   color: #e0cba0;
-  font-size: 11px;
+  font-size: 15px;
   line-height: 1.85;
 }
 
@@ -624,7 +624,7 @@ onBeforeUnmount(() => {
   padding-top: 12px;
   border-top: 1px solid rgba(225, 166, 74, 0.22);
   color: #9a8256;
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.85;
 }
 
@@ -682,14 +682,14 @@ onBeforeUnmount(() => {
 .wf__poster.is-narrow .wf__insight {
   margin-top: 0.6rem;
   padding: 0.55rem 0.7rem;
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   line-height: 1.85;
 }
 
 .wf__poster.is-narrow .wf__foot {
   margin-top: 0.75rem;
   padding-top: 0.6rem;
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   line-height: 1.8;
 }
 
@@ -701,7 +701,7 @@ onBeforeUnmount(() => {
   margin-top: 0.5rem;
   color: color-mix(in srgb, var(--ink-dim) 76%, transparent);
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   letter-spacing: 0.04em;
   line-height: 1.65;
 }

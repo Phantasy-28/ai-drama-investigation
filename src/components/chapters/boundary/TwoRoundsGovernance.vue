@@ -3,10 +3,10 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import BoundaryEvidence from './BoundaryEvidence.vue'
 import { sanitizeRich } from './richText.js'
 import { isReducedMotion } from '@/composables/useReducedMotion.js'
-import { EVIDENCE_63 } from '@/data/chapters/governance.js'
+import { EVIDENCE_62 } from '@/data/chapters/governance.js'
 
 /**
- * 证物6.3 · 两轮专项治理（双档案袋）
+ * 证物6.2 · 两轮专项治理（双档案袋）
  *
  * - 两个 <button> 档案袋：Enter / Space 展开，再次触发或 Esc 归还文件；
  *   同一时刻只翻开一卷，避免两篇长通告同时铺开；
@@ -20,7 +20,7 @@ import { EVIDENCE_63 } from '@/data/chapters/governance.js'
 const props = defineProps({
   content: {
     type: Object,
-    default: () => EVIDENCE_63,
+    default: () => EVIDENCE_62,
   },
 })
 

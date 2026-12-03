@@ -5,12 +5,14 @@
  *
  * 6.1：治理线替换为五条政策节点（timeline.js CHASE.nodes），
  *      图表下方改用一句固定解释，不再逐段旁白。
- * 6.2：「结案时才能翻开的一页」两张可翻转卡（平台治理 / 规范授权）。
- * 6.3：两轮专项治理双档案袋（data/chapters/governance.js）。
+ * 6.2：两轮专项治理双档案袋（data/chapters/governance.js）。
+ * 6.3：「结案时才能翻开的一页」两张可翻转卡（平台治理 / 规范授权）。
  */
 
 import { CHASE } from '../timeline.js';
-import { EVIDENCE_63 } from './governance.js';
+import { EVIDENCE_62 as GOVERNANCE_62 } from './governance.js';
+
+export const EVIDENCE_62 = GOVERNANCE_62;
 
 export const META = {
   id: 'boundary',
@@ -38,17 +40,17 @@ export const EVIDENCE_51 = {
   chase: CHASE,
 };
 
-export const EVIDENCE_62 = {
+export const EVIDENCE_63 = {
   type: 'flipCards',
-  id: 'ev62',
-  anchor: 'ev62',
-  title: '证物6.2 | 结案时才能翻开的一页',
+  id: 'ev63',
+  anchor: 'ev63',
+  title: '证物6.3 | 结案时才能翻开的一页',
   leadHtml:
     '查到结尾，还有两张卡片没翻开——它们记的是这条流水线的另一种可能。逐一点开。',
   leadText:
     '查到结尾，还有两张卡片没翻开——它们记的是这条流水线的另一种可能。逐一点开。',
   frontSeal: '结案前 · 勿拆',
-  stampNo: '6.2',
+  stampNo: '6.3',
   // 两块并列翻转卡：桌面两列、移动端单列；点击 / Enter / Space 翻开
   blocks: [
     {

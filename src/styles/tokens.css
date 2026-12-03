@@ -13,8 +13,8 @@
   --font-kai: "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif;
 
   /* 字号与行高 */
-  --text-xs: 0.6875rem;
-  --text-sm: 0.8125rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
   --text-base: clamp(1rem, 0.96rem + 0.18vw, 1.0625rem);
   --text-md: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
   --text-lg: clamp(1.25rem, 1.12rem + 0.5vw, 1.5rem);

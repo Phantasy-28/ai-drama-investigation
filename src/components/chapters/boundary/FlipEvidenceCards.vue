@@ -3,10 +3,10 @@ import { ref } from 'vue'
 import Pin3D from '@/components/design/Pin3D.vue'
 import Stamp3D from '@/components/design/Stamp3D.vue'
 import BoundaryEvidence from './BoundaryEvidence.vue'
-import { EVIDENCE_62 } from '@/data/chapters/boundary.js'
+import { EVIDENCE_63 } from '@/data/chapters/boundary.js'
 
 /**
- * 证物6.2 · 结案时才能翻开的一页（两张翻转卡）
+ * 证物6.3 · 结案时才能翻开的一页（两张翻转卡）
  *
  * - 两张卡正面封存（壹 / 贰 + 封条），点击 / Enter / Space 翻开背面；
  * - 背面依次是 kicker、标题与正文，数据来自 boundary.js 的 EVIDENCE_62.blocks；
@@ -18,7 +18,7 @@ import { EVIDENCE_62 } from '@/data/chapters/boundary.js'
 const props = defineProps({
   evidence: {
     type: Object,
-    default: () => EVIDENCE_62,
+    default: () => EVIDENCE_63,
   },
 })
 
@@ -43,7 +43,11 @@ function cardId(block) {
 }
 
 function frontLabel(index) {
-  return `证物${props.evidence.stampNo || '6.2'}（${numerals[index] || index + 1}）`
+  return `证物${props.evidence.stampNo || '6.3'}（${numerals[index] || index + 1}）`
+}
+
+function coverLabel(block) {
+  return String(block.kicker || '').replace(/^（[0-9]+）/, '')
 }
 
 function cardLabel(block) {
@@ -84,6 +88,7 @@ function cardLabel(block) {
               :angle="-6"
               :text="evidence.frontSeal || '结案前 · 勿拆'"
             />
+            <span class="flip-card__front-cover">{{ coverLabel(block) }}</span>
             <span class="flip-card__front-no">{{ frontLabel(index) }}</span>
           </span>
 
@@ -245,11 +250,21 @@ function cardLabel(block) {
 }
 
 .flip-card__front-no {
-  color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: clamp(1.15rem, 0.55vw + 1rem, 1.3rem);
+  color: var(--ink-dim);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
   letter-spacing: 0.1em;
   line-height: 1.5;
+  text-align: center;
+}
+
+.flip-card__front-cover {
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.35rem, 1rem + 0.8vw, 1.75rem);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
   text-align: center;
 }
 

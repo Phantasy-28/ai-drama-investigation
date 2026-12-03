@@ -5,13 +5,14 @@ import PinBar from '@/components/layout/PinBar.vue'
 import PaperCard from '@/components/design/PaperCard.vue'
 import Pin3D from '@/components/design/Pin3D.vue'
 import ChaseTimeline from './ChaseTimeline.vue'
-import GovernanceBlocks from './GovernanceBlocks.vue'
+import FlipEvidenceCards from './FlipEvidenceCards.vue'
 import TwoRoundsGovernance from './TwoRoundsGovernance.vue'
 import { sanitizeRich } from './richText.js'
 import {
   CLOSING,
   EVIDENCE_51,
   EVIDENCE_62,
+  EVIDENCE_63,
   INTRO,
   META,
   PINBAR,
@@ -66,13 +67,12 @@ const closingHtml = computed(() => sanitizeRich(CLOSING.html))
 
       <ChaseTimeline :chase="EVIDENCE_51.chase" class="boundary__chase" />
 
-      <GovernanceBlocks
-        :evidence="EVIDENCE_62"
-        :show-closing="false"
+      <TwoRoundsGovernance class="boundary__trg" />
+
+      <FlipEvidenceCards
+        :evidence="EVIDENCE_63"
         class="boundary__flip"
       />
-
-      <TwoRoundsGovernance class="boundary__trg" />
 
       <figure class="boundary__closing">
         <!-- eslint-disable-next-line vue/no-v-html -->

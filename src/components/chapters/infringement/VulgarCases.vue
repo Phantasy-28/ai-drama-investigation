@@ -339,7 +339,7 @@ onBeforeUnmount(() => {
   margin-top: 0.55rem;
   color: color-mix(in srgb, var(--ink-dim) 90%, var(--gold));
   font-family: var(--font-mono);
-  font-size: clamp(0.6rem, 0.56rem + 0.15vw, 0.68rem);
+  font-size: clamp(0.72rem, 0.68rem + 0.15vw, 0.82rem);
   letter-spacing: 0.03em;
   line-height: 1.7;
   overflow-wrap: anywhere;
@@ -767,7 +767,7 @@ onBeforeUnmount(() => {
   padding-left: 0.7rem;
   border-left: 2px solid color-mix(in srgb, var(--alert) 44%, transparent);
   color: var(--ink-dim);
-  font-size: clamp(0.8rem, 0.76rem + 0.15vw, 0.88rem);
+  font-size: clamp(0.9rem, 0.86rem + 0.15vw, 0.98rem);
   line-height: 1.95;
   text-wrap: pretty;
   overflow-wrap: anywhere;

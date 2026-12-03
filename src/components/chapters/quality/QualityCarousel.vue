@@ -66,9 +66,29 @@ function clearFocus() {
   focusedId.value = 0
 }
 
+/* 点击只做短时“停靠”：显示简介后自动恢复轮播，不永久聚焦。 */
+const PIN_HOLD_MS = 5000
+let pinTimer = 0
+
+function clearPinTimer() {
+  if (!pinTimer) return
+  clearTimeout(pinTimer)
+  pinTimer = 0
+}
+
 function togglePin(index) {
-  if (pinnedId.value === index) pinnedId.value = 0
-  else pinnedId.value = index
+  focusedId.value = 0
+  if (pinnedId.value === index) {
+    pinnedId.value = 0
+    clearPinTimer()
+    return
+  }
+  pinnedId.value = index
+  clearPinTimer()
+  pinTimer = window.setTimeout(() => {
+    pinnedId.value = 0
+    pinTimer = 0
+  }, PIN_HOLD_MS)
 }
 
 function onVisibility() {
@@ -82,6 +102,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', onVisibility)
+  clearPinTimer()
 })
 </script>
 

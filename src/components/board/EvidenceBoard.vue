@@ -166,11 +166,24 @@ function clueStyle(card) {
   }
 }
 
-/** 红线路径：与 script-2.js 的 drawStrings 同算法，改用 1200 × 1070。 */
+/** 红线路径：按九块推理链取点；-1 表示案由导览卡。 */
+function threadNode(index) {
+  if (index === -1) {
+    return {
+      id: INTAKE_CARD.id,
+      x: Number.parseFloat(INTAKE_CARD.style.left),
+      y: Number.parseFloat(INTAKE_CARD.style.top),
+      w: Number.parseFloat(INTAKE_CARD.style.width),
+    }
+  }
+  return CLUES[index]
+}
+
 const stringLines = computed(() =>
   THREADS.map(([from, to], index) => {
-    const a = CLUES[from]
-    const b = CLUES[to]
+    const a = threadNode(from)
+    const b = threadNode(to)
+    if (!a || !b) return null
     const x1 = ((a.x + a.w / 2) / 100) * BOARD_SVG.width
     const y1 = ((a.y + 2.5) / 100) * BOARD_SVG.height
     const x2 = ((b.x + b.w / 2) / 100) * BOARD_SVG.width
@@ -182,16 +195,21 @@ const stringLines = computed(() =>
       d: `M${x1.toFixed(1)},${y1.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`,
       delay: `${(index * 0.16).toFixed(2)}s`,
     }
-  }),
+  }).filter(Boolean),
 )
 
-const stringDots = computed(() =>
-  CLUES.map((clue) => ({
+const stringDots = computed(() => [
+  {
+    id: INTAKE_CARD.id,
+    cx: (((Number.parseFloat(INTAKE_CARD.style.left) + Number.parseFloat(INTAKE_CARD.style.width) / 2) / 100) * BOARD_SVG.width).toFixed(1),
+    cy: (((Number.parseFloat(INTAKE_CARD.style.top) + 2.5) / 100) * BOARD_SVG.height).toFixed(1),
+  },
+  ...CLUES.map((clue) => ({
     id: clue.id,
     cx: (((clue.x + clue.w / 2) / 100) * BOARD_SVG.width).toFixed(1),
     cy: (((clue.y + 2.5) / 100) * BOARD_SVG.height).toFixed(1),
   })),
-)
+])
 
 function handleCardClick(event, pinned, card) {
   if (!pinned) {
