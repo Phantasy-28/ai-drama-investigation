@@ -37,9 +37,16 @@ const props = defineProps({
     type: String,
     default: '已钉上 · 继续',
   },
+  forcePinned: {
+    type: Boolean,
+    default: false,
+  },
 })
 
-const pinned = computed(() => (props.pinGroup ? isGroupPinned(props.pinGroup) : false))
+const hasPin = computed(() => Boolean(props.pinGroup) || props.forcePinned)
+const pinned = computed(
+  () => props.forcePinned || (props.pinGroup ? isGroupPinned(props.pinGroup) : false),
+)
 const busy = ref(false)
 const stamping = ref(false)
 const flying = ref(false)
@@ -71,18 +78,18 @@ function clearTimers() {
 const disabled = computed(() => busy.value || isTransitioning.value)
 
 const buttonLabel = computed(() => {
-  if (props.pinGroup && pinned.value) return props.pressedLabel
+  if (pinned.value) return props.pressedLabel
   return props.label || props.continueLabel
 })
 
 const stateLabel = computed(() => {
-  if (!props.pinGroup) return ''
+  if (!hasPin.value) return ''
   return pinned.value ? '已钉上' : '待贴'
 })
 
 const liveText = computed(() => {
   if (stamping.value) return '证据已钉上'
-  if (props.pinGroup && pinned.value) return '已钉上 · 继续'
+  if (hasPin.value && pinned.value) return '已钉上 · 继续'
   return ''
 })
 
@@ -137,12 +144,12 @@ onBeforeUnmount(clearTimers)
       'is-busy': disabled,
       'is-stamping': stamping,
       'is-flying': flying,
-      'has-pin': Boolean(pinGroup),
+      'has-pin': hasPin,
     }"
     aria-label="证据托盘"
   >
     <div class="scene-footer__tray">
-      <div v-if="pinGroup" class="scene-footer__meta">
+      <div v-if="hasPin" class="scene-footer__meta">
         <span class="scene-footer__kicker">证据托盘</span>
         <span class="scene-footer__state">{{ stateLabel }}</span>
       </div>
@@ -154,12 +161,12 @@ onBeforeUnmount(clearTimers)
         :aria-disabled="disabled ? 'true' : undefined"
         @click="advance"
       >
-        <span v-if="pinGroup" class="scene-footer__pin" aria-hidden="true"></span>
+        <span v-if="hasPin" class="scene-footer__pin" aria-hidden="true"></span>
         <span class="scene-footer__text">{{ buttonLabel }}</span>
         <span class="scene-footer__arrow" aria-hidden="true">{{ ' →' }}</span>
       </button>
 
-      <span v-if="pinGroup" class="scene-footer__stamp" aria-hidden="true">已钉</span>
+      <span v-if="hasPin" class="scene-footer__stamp" aria-hidden="true">已钉</span>
       <span v-if="pinGroup" class="scene-footer__fly" aria-hidden="true"></span>
     </div>
 

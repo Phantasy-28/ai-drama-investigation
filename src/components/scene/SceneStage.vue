@@ -278,6 +278,7 @@ onBeforeUnmount(() => {
       v-if="showFooter && scene"
       :key="`footer-${scene.id}`"
       :pin-group="scene.pinGroup || ''"
+      :force-pinned="Boolean(scene.forcePinned)"
       :next="scene.next"
       :label="scene.footerLabel"
     />

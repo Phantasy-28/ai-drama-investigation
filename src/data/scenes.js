@@ -93,6 +93,7 @@ export const SCENE_META = Object.freeze([
     pinGroup: null,
     next: 'boundary',
     footerLabel: '继续到结案陈词',
+    forcePinned: true,
     showFooter: true,
     showNav: true,
     bare: false,
