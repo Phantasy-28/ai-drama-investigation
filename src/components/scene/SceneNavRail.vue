@@ -626,7 +626,7 @@ onBeforeUnmount(() => {
   left: 0;
   z-index: 110;
   display: flex;
-  width: min(15.5rem, 88vw);
+  width: min(19rem, 92vw);
   max-width: 100vw;
   flex-direction: column;
   padding: 1.1rem 1rem max(1rem, env(safe-area-inset-bottom));
@@ -643,7 +643,7 @@ onBeforeUnmount(() => {
 }
 
 .scene-nav.is-compact .scene-nav__panel {
-  width: min(19rem, 88vw);
+  width: min(22rem, 92vw);
 }
 
 .scene-nav__head {

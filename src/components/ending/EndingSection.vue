@@ -29,8 +29,8 @@ const props = defineProps({
     aria-label="结案陈词"
     data-chapter="ending"
   >
-    <SectionSubhead no="8.1" title="结案陈词" />
     <div class="ending">
+      <SectionSubhead no="8.1" title="结案陈词" />
       <div class="verdict">
         <p class="verdict-ornament">{{ VERDICT.ornament }}</p>
         <p
@@ -80,6 +80,11 @@ html[data-scene-mode="1"] .ending-section {
   width: min(100%, var(--content-max));
   margin-inline: auto;
   text-align: center;
+}
+
+.ending :deep(.section-subhead) {
+  width: min(100%, 880px);
+  margin-inline: auto;
 }
 
 /* ---------------- 结案陈词 ---------------- */

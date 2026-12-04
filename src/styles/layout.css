@@ -142,7 +142,7 @@
 .section-folio {
   position: absolute;
   top: -0.55em;
-  right: -1.1rem;
+  right: -3.5rem;
   z-index: 0;
   color: var(--line);
   font-family: var(--font-serif);
@@ -164,7 +164,7 @@
 @media (max-width: 640px) {
   .section-folio {
     top: -0.4em;
-    right: -0.65rem;
+    right: -1.5rem;
     font-size: 4rem;
     opacity: 0.35;
   }
