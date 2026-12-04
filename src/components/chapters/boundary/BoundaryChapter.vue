@@ -1,7 +1,6 @@
 <script setup>
 import { computed } from 'vue'
 import SectionHead from '@/components/ui/SectionHead.vue'
-import SectionSubhead from '@/components/ui/SectionSubhead.vue'
 import PinBar from '@/components/layout/PinBar.vue'
 import PaperCard from '@/components/design/PaperCard.vue'
 import Pin3D from '@/components/design/Pin3D.vue'
@@ -66,22 +65,10 @@ const closingHtml = computed(() => sanitizeRich(CLOSING.html))
         <p class="boundary__intro" v-html="introHtml"></p>
       </PaperCard>
 
-      <SectionSubhead
-        no="6.1"
-        title="【互动】规则补位：2023–2026，五年五次落笔"
-      />
       <ChaseTimeline :chase="EVIDENCE_51.chase" class="boundary__chase" />
 
-      <SectionSubhead
-        no="6.2"
-        title='【互动】专项治理：2026 年两轮，从"低俗与盗版"到"同质化"'
-      />
       <TwoRoundsGovernance class="boundary__trg" />
 
-      <SectionSubhead
-        no="6.3"
-        title="【互动】平台与授权：红果治理 4.4 万部，戚薇数字分身开先例"
-      />
       <FlipEvidenceCards
         :evidence="EVIDENCE_63"
         class="boundary__flip"

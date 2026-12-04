@@ -11,9 +11,9 @@
 
 export const META = {
   id: 'quality',
-  chapter: '五',
-  eyebrow: '第五章 · 高质量内容',
-  title: '五、破亿突围：AI短剧的高质量样本',
+  chapter: '六',
+  eyebrow: '第六章 · 高质量内容',
+  title: '六、破亿突围：AI短剧的高质量样本',
   lead: '摒弃噱头，回归内容本质。以下破亿播放的AI短剧，正以电影级的质感、扎实的剧本与富有张力的情节，证明AI不仅是生产力工具，更是优质内容的放大器。',
   leadHint: '请看下方爆款案例实证',
 };
@@ -44,7 +44,7 @@ export const CAROUSEL = {
  */
 export const RETENTION = {
   eyebrow: '留存分析',
-  title: '在精品化、互动化的海外 AI短剧里，\n付费订户的追看留存不输真人剧',
+  title: '证物18｜精品化与互动化：海外付费订户留存不输真人剧',
   legend: {
     ai: 'My Muse · AI 互动短剧（实线）',
     real: 'My Drama · 真人短剧（虚线）',

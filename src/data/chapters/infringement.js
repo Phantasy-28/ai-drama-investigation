@@ -10,9 +10,9 @@ import { WASH_COPY } from '../wash.js';
 
 export const META = {
   id: 'homogeneous',
-  chapter: '二',
-  eyebrow: '第二章 · 换脸、偷声、洗稿',
-  title: '二、换脸、偷声、洗稿：谁在盗用他们的脸和声音',
+  chapter: '三',
+  eyebrow: '第三章 · 换脸、偷声、洗稿',
+  title: '三、换脸、偷声、洗稿：谁在盗用他们的脸和声音',
   originalTitle: '除了你的面容，你的声音，甚至你的创意都岌岌可危......',
   subtitle: '除了你的面容，你的声音，甚至你的创意都岌岌可危......',
   leadHtml: '最初登记的那张照片，只是开始。<br>顺着它往下查<br><b>被偷走的，远不止一张脸。</b>',
@@ -29,13 +29,13 @@ export const CARDS = [
   {
     id: 'face',
     order: 1,
-    no: '2.1',
-    title: '被偷走的脸：一条明码标价的买脸产业链',
+    no: '3.1',
+    title: '千篇一律的面孔',
     tag: '换脸',
     eyebrow: null,
-    evidenceNo: '证物 1-2',
+    evidenceNo: '证物2',
     anchor: 'ev22',
-    evidenceTitle: FACE_COPY.evidenceTitle,
+    evidenceTitle: '证物2互动实验·「千篇一律的面孔」：热门AI短剧主角面孔趋同实验',
     state: CARD_STATE,
     paragraphs: [
       {
@@ -59,13 +59,13 @@ export const CARDS = [
   {
     id: 'voice',
     order: 2,
-    no: '2.2',
-    title: '【互动】被克隆的声音：1.98 元就能永久克隆',
+    no: '3.2',
+    title: '被克隆的声音',
     tag: '声音',
     eyebrow: '（2）被克隆的声音',
-    evidenceNo: '证物 1-3',
+    evidenceNo: '证物3',
     anchor: 'ev23',
-    evidenceTitle: VOICE_COPY.evidenceTitle,
+    evidenceTitle: '证物3互动实验·「以假乱真的声音」：真人演员声音与AI克隆声音对比',
     state: CARD_STATE,
     paragraphs: [
       {
@@ -93,13 +93,13 @@ export const CARDS = [
   {
     id: 'wash',
     order: 3,
-    no: '2.3',
-    title: '【互动】被打劫的创意：小说被AI短剧偷走的情节',
+    no: '3.3',
+    title: '被打劫的创意',
     tag: '洗稿',
     eyebrow: '（3）被打劫的创意',
-    evidenceNo: '证物 1-4',
+    evidenceNo: '证物4',
     anchor: 'ev24',
-    evidenceTitle: WASH_COPY.evidenceTitle,
+    evidenceTitle: '证物4互动实验·「处处相似的情节」·AI短剧与小说的情节鉴定',
     state: CARD_STATE,
     paragraphs: [
       {

@@ -40,14 +40,9 @@ import { META, RETENTION } from '@/data/chapters/quality.js'
         <p v-if="META.leadHint" class="quality-lead-hint">{{ META.leadHint }}</p>
       </div>
 
-      <SectionSubhead no="5.1" title="【互动】破亿片单：16 部 AI 短剧跑出电影级质感" />
+      <SectionSubhead no="6.1" title="破亿突围：AI短剧的高质量范本" />
 
       <QualityCarousel />
-
-      <SectionSubhead
-        no="5.2"
-        title="【互动】精品化与互动化：海外付费订户留存不输真人剧"
-      />
 
       <section
         id="quality-retention"

@@ -38,8 +38,8 @@ export const BOOT = {
   caseFile: 'CASE FILE No.2026-0921',
   caseFileMeta: '取证复现 · 非真实生成',
   kicker: '数据新闻 · 调查报道 ｜ 探案特辑',
-  title: 'AI 短剧狂飙：',
-  titleEm: '是内容的春天，还是侵权的温床？',
+  title: 'AI短剧狂飙，',
+  titleEm: '是内容的春天还是侵权的温床？',
   causeTag: '案由',
   cause: 'AI 短剧批量生成内容生产线涉嫌侵害他人肖像权、声音权及著作权。本页面仅作取证复现演示，并非原始侵权内容。',
 

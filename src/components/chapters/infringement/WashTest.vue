@@ -299,6 +299,7 @@ onBeforeUnmount(() => {
   >
     <header class="wt-head">
       <p class="wt-eyebrow">{{ copy.eyebrow }}</p>
+      <p class="wt-evidence">{{ copy.evidenceTitle }}</p>
       <h3 :id="headingId" class="wt-title">{{ copy.title }}</h3>
       <p class="wt-subtitle">{{ copy.subtitle }}</p>
       <div class="wt-intro">
@@ -723,6 +724,15 @@ onBeforeUnmount(() => {
   font-size: var(--text-xs);
   letter-spacing: 0.18em;
   line-height: 1.6;
+}
+
+.wt-evidence {
+  margin-top: 0.55rem;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.08rem, 1rem + 0.35vw, 1.28rem);
+  font-weight: 600;
+  line-height: 1.55;
 }
 
 .wt-title {

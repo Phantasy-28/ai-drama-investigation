@@ -30,15 +30,7 @@ const currentMeta = computed(
   () => SCENE_META.find((scene) => scene.id === current.value) || SCENE_META[0],
 )
 const currentSection = computed(
-  () => NAV_SECTIONS.find((section) => section.sceneId === current.value) ||
-    NAV_SECTIONS.find((section) =>
-      ['contentEcology', 'vulgar', 'audience', 'creator'].includes(current.value) &&
-      section.id === 'four',
-    ) ||
-    NAV_SECTIONS.find((section) =>
-      ['board', 'ending'].includes(current.value) && section.id === 'seven',
-    ) ||
-    null,
+  () => NAV_SECTIONS.find((section) => section.sceneIds?.includes(current.value)) || null,
 )
 const currentLabel = computed(() => currentSection.value?.short || currentMeta.value?.navLabel || '')
 
@@ -330,7 +322,7 @@ onBeforeUnmount(() => {
           </button>
         </header>
 
-        <nav class="scene-nav__list-wrap" aria-label="八节目录">
+        <nav class="scene-nav__list-wrap" aria-label="九节目录">
           <ol class="scene-nav__list">
             <li
               v-for="section in NAV_SECTIONS"

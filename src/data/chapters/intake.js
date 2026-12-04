@@ -15,9 +15,9 @@
 
 export const META = {
   id: 'intake',
-  chapter: '一',
-  eyebrow: '第一章 · 案件导览',
-  title: '一、一张脸，演了一部她不知道的戏',
+  chapter: '二',
+  eyebrow: '第二章 · 报案',
+  title: '二、报案：AI短剧换脸侵权案',
   lead: '',
 };
 
@@ -67,7 +67,7 @@ export const EVIDENCE_1 = {
   anchor: 'ev21',
   eyebrow: '（1）被偷走的脸',
   lead: '收集的证据记录在这里。',
-  title: '证物 1-1 ｜ 取证记录：一张脸被「偷走」的过程',
+  title: '证物 1：取证记录：一张脸被偷走的过程',
   frames: [
     {
       mediaKey: 'fictionalSelf',

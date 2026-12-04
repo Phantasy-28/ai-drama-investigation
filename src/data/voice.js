@@ -30,7 +30,7 @@ export const VOICE_TRACKS = [
 ];
 
 export const VOICE_COPY = {
-  evidenceTitle: '互动实验 · 「你能听出哪一个是真声吗？」',
+  evidenceTitle: '证物3互动实验·「以假乱真的声音」：真人演员声音与AI克隆声音对比',
   stamp: '证 物 袋 · 双 音 轨 对 照',
   prompt1: '以下两段音频：一段是由AI克隆而来，一段是演员本人的演绎，你能辨别出来吗？',
   prompt2: '',

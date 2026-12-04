@@ -24,11 +24,11 @@ import { VERDICT } from '@/data/ending.js'
   >
     <SectionHead
       heading-id="ending-title"
-      no="七"
-      kicker="7.2 结案陈词"
-      title="七、结语"
+      no="八"
+      kicker="8.1 结案陈词"
+      title="八、结语"
     />
-    <SectionSubhead no="7.2" title="结案陈词：AI 不是洪水猛兽，滥用与滞后才是" />
+    <SectionSubhead no="8.1" title="结案陈词" />
     <div class="ending">
       <div class="verdict">
         <p class="verdict-ornament">{{ VERDICT.ornament }}</p>

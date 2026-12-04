@@ -113,9 +113,9 @@ const notes = computed(() => SOURCE_NOTES.flatMap(splitNoteParagraphs))
   >
     <SectionHead
       heading-id="sources-section-title"
-      no="八"
-      kicker="8 数据清单"
-      title="八、数据清单"
+      no="九"
+      kicker="9 数据清单"
+      title="九、数据清单"
     />
 
     <PaperCard as="div" class="sources__sheet" tone="paper">
@@ -129,7 +129,7 @@ const notes = computed(() => SOURCE_NOTES.flatMap(splitNoteParagraphs))
           class="src-col"
         >
           <h3 class="src-col__title">
-            8.{{ index + 1 }} {{ category.title.replace(/^[一二三四五六七八九十]+、/, '') }}
+            9.{{ index + 1 }} {{ category.title.replace(/^[一二三四五六七八九十]+、/, '') }}
           </h3>
           <ul class="src-list">
             <li

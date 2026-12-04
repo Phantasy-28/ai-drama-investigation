@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import SectionHead from '@/components/ui/SectionHead.vue'
-import SectionSubhead from '@/components/ui/SectionSubhead.vue'
 import Pin3D from '@/components/design/Pin3D.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion.js'
 import { media } from '@/assets/media.js'
@@ -267,12 +266,10 @@ onBeforeUnmount(() => {
       <SectionHead
         class="eb-head"
         heading-id="board-title"
-        no="七"
-        kicker="7.1 拼板"
-        title="七、结语"
+        no="八"
+        kicker="互动 · 拼板"
+        title="八、结语"
       />
-
-      <SectionSubhead no="7.1" title="【互动】拼板：六组证据拼回这条流水线" />
 
       <p class="section-lead eb-lead">
         <template v-for="(part, index) in leadParts" :key="`lead-${index}`">

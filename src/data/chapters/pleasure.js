@@ -293,7 +293,7 @@ export const EVIDENCE_21 = {
   type: 'chartBlock',
   id: 'ev31',
   anchor: 'ev31',
-  title: '证物 2-1 ｜ 热门AI漫剧题材热度',
+  title: '证物9｜热门AI漫剧题材热度',
   intro: '下图为红果端和抖音端AI漫剧（AI短剧的重要组成部分）词频图：',
   charts: CHARTS_21,
   /* 兼容 PleasureChapter 既有的 :images 传参；内容已是图表对象，不再是图片。 */
@@ -308,7 +308,7 @@ export const EVIDENCE_22 = {
   type: 'chartBlock',
   id: 'ev33',
   anchor: 'ev33',
-  title: '证物 2-2 ｜ 爽感的边际效应：使用时长在上升，完播率却在跌落',
+  title: '证物10｜爽感的边际效应：使用时长在上升，完播率却在跌落',
   chartId: 'chartScissors',
   /* ScissorsChart 仍以 cap 作为缺省 aria-label，保留整段字符串。 */
   cap:

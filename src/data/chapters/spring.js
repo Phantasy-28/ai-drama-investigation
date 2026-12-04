@@ -8,17 +8,17 @@
 
 export const META = {
   id: 'spring',
-  chapter: '三',
-  eyebrow: '第三章 · 产能',
-  title: '三、狂飙的产能：被AI改写的生产逻辑',
+  chapter: '四',
+  eyebrow: '第四章 · 产能',
+  title: '四、狂飙的产能：被AI改写的生产逻辑',
   originalTitle: null,
   lead: null,
 };
 
 export const CREATOR = {
   id: 'creator',
-  chapter: '四',
-  eyebrow: '4.4 创作者的劳动困境',
+  chapter: '五',
+  eyebrow: '5.3 创作者的劳动困境',
   title: '被挤压的创作者：技术红利下的劳动困境',
   leadHtml:
     '当AI进入短剧生产流水线，对身处生产一线的创作者而言，他们正面临怎样的生存处境？',
@@ -39,7 +39,7 @@ export const CREATOR = {
     id: 'ev43',
     anchor: 'ev43',
     alias: 'industryScale',
-    title: '证物 3-1 ｜ 行业的扩容：机会与竞争并存',
+    title: '证物12｜行业的扩容：机会与竞争并存',
     noteHtml: '说明：AI漫剧为AI短剧的重要组成',
     noteText: '说明：AI漫剧为AI短剧的重要组成',
   },
@@ -48,35 +48,35 @@ export const CREATOR = {
     id: 'ev44',
     anchor: 'ev44',
     alias: 'scriptQuote',
-    title: '证物 3-2 ｜ 创作报酬：被重新定价的剧本',
+    title: '证物13｜创作报酬：被重新定价的剧本',
   },
   scriptGuarantee: {
     type: 'chartBlock',
     id: 'ev45',
     anchor: 'ev45',
     alias: 'scriptGuarantee',
-    title: '证物 3-3 ｜ 剧本保底金额：2026年8月版',
+    title: '证物14｜剧本保底金额：2026年8月版',
   },
   editorQuote: {
     type: 'chartBlock',
     id: 'ev47',
     anchor: 'ev47',
     alias: 'editorQuote',
-    title: '证物 3-4 ｜ 一位短剧编辑的剧本收购报价变化',
+    title: '证物15｜一位短剧编辑的剧本收购报价变化',
   },
   scriptRange: {
     type: 'chartBlock',
     id: 'ev48',
     anchor: 'ev48',
     alias: 'scriptRange',
-    title: '证物 3-5 ｜ 剧本保底费用区间',
+    title: '证物16｜剧本保底费用区间',
   },
   hiringSkills: {
     type: 'chartBlock',
     id: 'ev49',
     anchor: 'ev49',
     alias: 'hiringSkills',
-    title: '证物 3-6 ｜ 正在改变的职业门槛',
+    title: '证物17｜正在改变的职业门槛',
   },
   calligraphy: {
     html: 'AI技术的普惠降低了生产的门槛，同时也重新衡量了创作者的劳动价值。<br>争议与困境仍在显现，但行业扩张的脚步从未停止。<br>这场产能狂飙，究竟有多快？',
@@ -86,7 +86,7 @@ export const CREATOR = {
   pinbar: {
     group: 'creator',
     kicker: '本章结案证据',
-    value: '人证 No.02 · 被挤压的创作者',
+    value: '证物12–17 · 创作者',
     button: '把本章证据贴上线索板',
   },
   nextLead: {
@@ -104,8 +104,8 @@ export const CREATOR = {
 
 export const CAPACITY = {
   id: 'capacity',
-  chapter: '三',
-  eyebrow: '3 产能 · 六项指标',
+  chapter: '四',
+  eyebrow: '第四章 · 产能',
   title: '狂飙的产能：被 AI 改写的生产逻辑',
   leadHtml:
     '被 AI 改写的生产逻辑：<br>当剧本、分镜、画面与配音进入AI辅助生产流程，一部短剧的诞生就此加速。',
@@ -128,7 +128,7 @@ export const CAPACITY = {
     type: 'speedSteps',
     id: 'ev10',
     anchor: 'ev10',
-    title: '证物 4-2 ｜ 产量加速：从一年6万部到一天1300部',
+    title: '证物6｜产量加速：从一年6万部到一天1300部',
     steps: [
       { count: 6, unit: '万部', valueText: '6万部', label: '2024 年 · AI 微短剧年产量约' },
       { count: 20, unit: '万部', valueText: '20万部', label: '2025 年 · 年产量约' },
@@ -141,7 +141,7 @@ export const CAPACITY = {
     type: 'waffle',
     id: 'ev11',
     anchor: 'ev11',
-    title: '证物 4-3 ｜ 结构重塑：每100部新微短剧，超过95部来自AI',
+    title: '证物7｜结构重塑：每100部新微短剧超过95部来自AI',
     total: 100,
     ai: 95,
     real: 5,
@@ -161,7 +161,7 @@ export const CAPACITY = {
     type: 'metricsTable',
     id: 'ev12',
     anchor: 'ev12',
-    title: '证物 4-1 ｜ 三项生产指标对照：成本 · 周期 · 团队',
+    title: '证物5｜三项生产指标对照：成本·周期·团队',
     headers: ['', '真人短剧', 'AI 短剧', '降至（真人 → AI）'],
     rows: [
       {
@@ -192,7 +192,7 @@ export const CAPACITY = {
     type: 'chartBlock',
     id: 'ev13',
     anchor: 'ev13',
-    title: '证物 4-4 ｜ 市场潜力：2024年起，微短剧超过了电影票房',
+    title: '证物8｜市场潜力：2024年起，微短剧超过了电影票房',
     chartId: 'chartMarket',
   },
   conclusion: {
@@ -208,7 +208,7 @@ export const CAPACITY = {
   pinbar: {
     group: 'capacity',
     kicker: '本章结案证据',
-    value: '证物 4-1 ~ 4-4 · 狂飙的产能',
+    value: '证物5–8 · 狂飙的产能',
     button: '把本章证据贴上线索板',
   },
   nextLead: {

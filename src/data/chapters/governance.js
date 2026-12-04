@@ -13,7 +13,7 @@ export const EVIDENCE_62 = {
   type: 'twoRoundsGovernance',
   id: 'ev62',
   anchor: 'ev62',
-  title: '证物6.2 两轮专项治理',
+  title: '证物20｜两轮专项治理：从"低俗与盗版"到"同质化"',
   leadHtml:
     '2026年6月与11月，国家广播电视总局先后部署两轮微短剧专项治理。治理重点发生了怎样的变化？',
   labels: {

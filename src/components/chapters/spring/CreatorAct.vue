@@ -26,7 +26,7 @@ const nextHref = computed(() =>
   CREATOR.nextLead.anchor ? `#${CREATOR.nextLead.anchor}` : CREATOR.nextLead.href,
 )
 
-const SECTION_TITLE = '四、高产的代价：内容生态、观众倦怠与创作者困境'
+const SECTION_TITLE = '五、高产的代价：内容生态、观众倦怠与创作者困境'
 </script>
 
 <template>
@@ -45,7 +45,7 @@ const SECTION_TITLE = '四、高产的代价：内容生态、观众倦怠与创
         <RichText class="act-head__lead" :html="CREATOR.leadHtml" />
       </header>
 
-      <SectionSubhead no="4.4" title="创作者的劳动困境：岗位减少，重新被定义的创作价值" />
+      <SectionSubhead no="5.3" title="创作者的劳动困境：岗位减少，重新被定义的创作价值" />
 
       <PaperCard
         as="figure"

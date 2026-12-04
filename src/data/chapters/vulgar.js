@@ -9,9 +9,9 @@
 
 export const META = {
   id: 'vulgar',
-  chapter: '四',
-  eyebrow: '4.2 低俗化',
-  title: '四、高产的代价：内容生态、观众倦怠与创作者困境',
+  chapter: '五',
+  eyebrow: '5.2 低俗化',
+  title: '五、高产的代价：内容生态、观众倦怠与创作者困境',
   originalTitle: null,
 };
 
@@ -46,7 +46,7 @@ export const CALLIGRAPHY = {
 export const PINBAR = {
   group: 'infringement',
   kicker: '本章结案证据',
-  value: '证物 1-1 ~ 1-4 · 换脸 / 声音 / 洗稿',
+  value: '证物11 · 低俗化',
   button: '把侵权证据贴上线索板',
 };
 

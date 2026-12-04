@@ -64,9 +64,10 @@ const safeCalligraphy = computed(() => sanitizeRich(CALLIGRAPHY.html))
 
     <div class="chapter-body vulgar__body">
       <SectionSubhead
-        no="4.2"
-        title='【互动】低俗化：比同质化更可怕的"向下沉沦"'
+        no="5.2"
+        title='低俗化：比同质化更可怕的"向下沉沦"'
       />
+      <h3 class="vulgar-evidence">证物11｜AI短剧低俗化样本检索</h3>
       <!-- 标题下新导语：三处加粗 -->
       <!-- eslint-disable-next-line vue/no-v-html -->
       <p class="vulgar-lead" v-html="safeLead"></p>
@@ -96,6 +97,16 @@ html[data-scene-mode="1"] .vulgar {
 
 .vulgar__body {
   min-width: 0;
+}
+
+.vulgar-evidence {
+  width: min(100%, 64rem);
+  margin: clamp(1rem, 2vw, 1.4rem) auto 0;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.15rem, 1.02rem + 0.45vw, 1.35rem);
+  font-weight: 600;
+  line-height: 1.5;
 }
 
 /* 标题与导语要贴在一起：收紧 SectionHead 的默认大留白。 */

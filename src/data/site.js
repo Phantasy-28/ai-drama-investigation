@@ -5,8 +5,8 @@
 
 export const site = {
   name: 'AI 短剧狂飙',
-  title: 'AI 短剧狂飙：是内容的春天，还是侵权的温床？',
-  description: 'AI 短剧狂飙：是内容的春天，还是侵权的温床？数据新闻 · 调查报道',
+  title: 'AI短剧狂飙，是内容的春天还是侵权的温床？',
+  description: 'AI短剧狂飙，是内容的春天还是侵权的温床？数据新闻 · 调查报道',
   kicker: '数据新闻 · 调查报道',
   caseNo: 'CASE FILE No.2026-0921',
   lang: 'zh-CN',
@@ -20,8 +20,8 @@ export const site = {
 }
 
 export const hero = {
-  titleLead: 'AI 短剧狂飙',
-  titleEm: '是内容的春天，还是侵权的温床？',
+  titleLead: 'AI短剧狂飙，',
+  titleEm: '是内容的春天还是侵权的温床？',
   kicker: '数据新闻 · 调查报道',
   caseNo: 'CASE FILE No.2026-0921',
   stamp: 'CASE FILE No.2026-0921 · 已立案',

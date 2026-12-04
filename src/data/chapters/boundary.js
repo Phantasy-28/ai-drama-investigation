@@ -16,9 +16,9 @@ export const EVIDENCE_62 = GOVERNANCE_62;
 
 export const META = {
   id: 'boundary',
-  chapter: '六',
-  eyebrow: '第六章 · 边界与归途',
-  title: '六、边界与归途：从野蛮生长到有"规"可寻',
+  chapter: '七',
+  eyebrow: '第七章 · 边界与归途',
+  title: '七、边界与归途：在狂奔中锚定方向',
   originalTitle: null,
   leadHtml:
     '技术不断拓展创作的可能，规则也在为行业建立更加清晰的秩序。',
@@ -36,7 +36,7 @@ export const EVIDENCE_51 = {
   type: 'chaseBlock',
   id: 'ev5',
   anchor: 'ev5',
-  title: '证物6.1 规则渐明：为狂奔的技术划定边界',
+  title: '证物19｜规则渐明：为狂奔的技术划定边界',
   chase: CHASE,
 };
 
@@ -44,7 +44,7 @@ export const EVIDENCE_63 = {
   type: 'flipCards',
   id: 'ev63',
   anchor: 'ev63',
-  title: '证物6.3 | 结案时才能翻开的一页',
+  title: '证物21｜结案时才能翻开的一页',
   leadHtml:
     '查到结尾，还有两张卡片没翻开——它们记的是这条流水线的另一种可能。逐一点开。',
   leadText:
@@ -73,7 +73,7 @@ export const EVIDENCE_63 = {
 export const PINBAR = {
   group: 'boundary',
   kicker: '本章结案证据',
-  value: '证物6.1 · 边界与归途',
+  value: '证物19–21 · 边界与归途',
   button: '把本章证据贴上线索板',
 };
 
