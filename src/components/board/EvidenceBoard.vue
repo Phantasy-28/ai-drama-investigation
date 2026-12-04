@@ -45,14 +45,17 @@ const sceneMode =
 const SCENE_HASH_BY_GROUP = {
   intake: 'scene-intake',
   infringement: 'scene-homogeneous',
-  pleasure: 'scene-pleasure',
+  pleasure: 'scene-contentEcology',
+  vulgar: 'scene-vulgar',
   creator: 'scene-creator',
   capacity: 'scene-capacity',
   quality: 'scene-quality',
   boundary: 'scene-boundary',
 }
 
-const SCENE_HASH_OVERRIDES = {}
+const SCENE_HASH_OVERRIDES = {
+  ev22: 'scene-vulgar',
+}
 
 const HOMOGENEOUS_OPEN_KEY = 'homogeneous-open-card'
 const HOMOGENEOUS_OPEN_BY_CLUE = {

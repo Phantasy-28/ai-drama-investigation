@@ -173,6 +173,10 @@ function chooseSection(section) {
   if (scene) choose(scene)
 }
 
+function navTitle(section) {
+  return String(section?.label || '').split('：')[0]
+}
+
 function handleWindowKeydown(event) {
   if (event.key !== 'Escape') return
   if (!open.value || compact.value) return
@@ -344,7 +348,7 @@ onBeforeUnmount(() => {
               >
                 <span class="scene-nav__item-dot" aria-hidden="true"></span>
                 <span class="scene-nav__label">
-                  {{ isVisited(section.sceneId) ? section.label : '???' }}
+                  {{ isVisited(section.sceneId) ? navTitle(section) : '???' }}
                 </span>
                 <span
                   v-if="currentSection?.id === section.id"
@@ -567,7 +571,7 @@ onBeforeUnmount(() => {
   box-shadow: var(--shadow-1, 0 10px 30px -20px rgba(0, 0, 0, 0.6));
   color: var(--ink);
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: 0.78rem;
   letter-spacing: 0.08em;
   line-height: 1.5;
   text-overflow: ellipsis;
@@ -778,6 +782,8 @@ onBeforeUnmount(() => {
 .scene-nav__label {
   min-width: 0;
   overflow: hidden;
+  font-size: 1.1rem;
+  line-height: 1.5;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

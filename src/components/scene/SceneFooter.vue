@@ -75,11 +75,12 @@ const showPrevious = computed(
 const nextSection = computed(
   () => NAV_SECTIONS.find((section) => section.sceneIds?.includes(props.next)) || null,
 )
-const nextLabel = computed(() =>
-  currentSection.value && nextSection.value && currentSection.value.id === nextSection.value.id
+const nextLabel = computed(() => {
+  if (props.current === 'sources') return '回到卷宗'
+  return currentSection.value && nextSection.value && currentSection.value.id === nextSection.value.id
     ? '跳转到下一幕'
-    : '跳转到下一章',
-)
+    : '跳转到下一章'
+})
 const canGoPrevious = computed(
   () => Boolean(previousScene.value) && isVisited(previousScene.value.id),
 )

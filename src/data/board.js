@@ -29,9 +29,9 @@ export const CLUES = [
     cap: '低俗化内容',
     ar: '1200 / 678',
     x: 19,
-    y: 25,
+    y: 48,
     w: 30,
-    rot: 1.8,
+    rot: -2,
     pin: 1,
   },
   {
@@ -74,9 +74,9 @@ export const CLUES = [
     cap: '逐渐倦怠的观众',
     ar: '1200 / 678',
     x: 19,
-    y: 48,
+    y: 25,
     w: 30,
-    rot: -2,
+    rot: 1.8,
     pin: 1,
   },
   {

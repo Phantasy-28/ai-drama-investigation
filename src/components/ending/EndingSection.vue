@@ -1,4 +1,5 @@
 <script setup>
+import SectionSubhead from '@/components/ui/SectionSubhead.vue'
 import { VERDICT } from '@/data/ending.js'
 
 const props = defineProps({
@@ -28,6 +29,7 @@ const props = defineProps({
     aria-label="结案陈词"
     data-chapter="ending"
   >
+    <SectionSubhead no="8.1" title="结案陈词" />
     <div class="ending">
       <div class="verdict">
         <p class="verdict-ornament">{{ VERDICT.ornament }}</p>
@@ -62,6 +64,10 @@ const props = defineProps({
   padding: 0;
   border-top: 0;
   border-radius: 0;
+}
+
+.ending-section.is-embedded::before {
+  display: none;
 }
 
 /* 幕式舞台：压缩章节上下留白，让结案纸页更快进入视野（静态阅读保留原节奏） */
