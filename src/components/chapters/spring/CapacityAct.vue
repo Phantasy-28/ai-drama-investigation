@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import PinBar from '@/components/layout/PinBar.vue'
+import SectionSubhead from '@/components/ui/SectionSubhead.vue'
 import PaperCard from '@/components/design/PaperCard.vue'
 import Pin3D from '@/components/design/Pin3D.vue'
 import MarketChart from '@/components/charts/MarketChart.vue'
@@ -85,11 +86,14 @@ function toggleWaffle() {
     <div class="act-inner">
       <header class="act-head">
         <span class="section-folio act-folio" aria-hidden="true">{{ CAPACITY.chapter }}</span>
-        <h2 class="act-umbrella">{{ META.title }}</h2>
+        <h2 id="capacity-title" class="act-umbrella">{{ META.title }}</h2>
         <p class="act-head__eyebrow">{{ CAPACITY.eyebrow }}</p>
-        <h3 id="capacity-title" class="act-head__title">{{ CAPACITY.title }}</h3>
         <RichText class="act-head__lead" :html="leadHtml" />
       </header>
+
+      <SectionSubhead no="3.1" title="成本：单部从 30–50 万元压到 1.5–2 万元，约 1/20" />
+      <SectionSubhead no="3.2" title="效率：周期从 20–30 天压到 7–14 天，约 1/3" />
+      <SectionSubhead no="3.3" title="人力：团队从四五十人减到几人甚至 1 人，约 1/10" />
 
       <!-- 产能实况舞台：在场景内部滚动流中，不再 pin -->
       <section
@@ -164,6 +168,7 @@ function toggleWaffle() {
       </div>
 
       <!-- 证物 4-2：增速 -->
+      <SectionSubhead no="3.4" title="产量：从一年 6 万部到日均上线 1300 部" />
       <div :id="CAPACITY.speed.anchor" class="viz">
         <h4 class="viz__title">{{ CAPACITY.speed.title }}</h4>
         <div class="speed">
@@ -182,6 +187,7 @@ function toggleWaffle() {
       </div>
 
       <!-- 证物 4-3：waffle 95 / 5 -->
+      <SectionSubhead no="3.5" title="结构：每 100 部新微短剧，95 部出自 AI" />
       <div :id="CAPACITY.waffle.anchor" class="viz">
         <h4 class="viz__title">{{ CAPACITY.waffle.title }}</h4>
 
@@ -220,6 +226,7 @@ function toggleWaffle() {
       </div>
 
       <!-- 证物 4-4：市场规模 -->
+      <SectionSubhead no="3.6" title="产业规模：市场破千亿元，用户从 5.76 亿到 6.96 亿" />
       <div :id="CAPACITY.market.anchor" class="viz">
         <h4 class="viz__title">{{ CAPACITY.market.title }}</h4>
         <div class="chart-frame">

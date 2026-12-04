@@ -7,6 +7,7 @@ import {
 import {
   DEFAULT_SCENE_ID,
   SCENE_HASH_PREFIX,
+  SCENE_HASH_ALIASES,
   SCENE_MAP,
   isSceneId,
 } from '@/data/scenes.js'
@@ -52,7 +53,8 @@ function readHashSceneId() {
   const raw = String(window.location.hash || '').replace(/^#/, '')
   if (!raw.startsWith(SCENE_HASH_PREFIX)) return ''
   const id = raw.slice(SCENE_HASH_PREFIX.length)
-  return isSceneId(id) ? id : ''
+  const resolved = SCENE_HASH_ALIASES[id] || id
+  return isSceneId(resolved) ? resolved : ''
 }
 
 /** 只清旧键，不读写当前状态；跨刷新记忆从这里开始归零。 */

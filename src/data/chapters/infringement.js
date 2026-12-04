@@ -10,9 +10,9 @@ import { WASH_COPY } from '../wash.js';
 
 export const META = {
   id: 'homogeneous',
-  chapter: '01',
-  eyebrow: 'CHAPTER 01 · 线索一',
-  title: 'AI 短剧的侵权温床 · 同质化内容',
+  chapter: '二',
+  eyebrow: '第二章 · 换脸、偷声、洗稿',
+  title: '二、换脸、偷声、洗稿：谁在盗用他们的脸和声音',
   originalTitle: '除了你的面容，你的声音，甚至你的创意都岌岌可危......',
   subtitle: '除了你的面容，你的声音，甚至你的创意都岌岌可危......',
   leadHtml: '最初登记的那张照片，只是开始。<br>顺着它往下查<br><b>被偷走的，远不止一张脸。</b>',
@@ -29,8 +29,8 @@ export const CARDS = [
   {
     id: 'face',
     order: 1,
-    no: '01',
-    title: '千篇一律的面孔',
+    no: '2.1',
+    title: '被偷走的脸：一条明码标价的买脸产业链',
     tag: '换脸',
     eyebrow: null,
     evidenceNo: '证物 1-2',
@@ -59,8 +59,8 @@ export const CARDS = [
   {
     id: 'voice',
     order: 2,
-    no: '02',
-    title: '被克隆的声音',
+    no: '2.2',
+    title: '【互动】被克隆的声音：1.98 元就能永久克隆',
     tag: '声音',
     eyebrow: '（2）被克隆的声音',
     evidenceNo: '证物 1-3',
@@ -93,8 +93,8 @@ export const CARDS = [
   {
     id: 'wash',
     order: 3,
-    no: '03',
-    title: '被打劫的创意',
+    no: '2.3',
+    title: '【互动】被打劫的创意：小说被AI短剧偷走的情节',
     tag: '洗稿',
     eyebrow: '（3）被打劫的创意',
     evidenceNo: '证物 1-4',

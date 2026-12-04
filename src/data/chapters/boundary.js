@@ -16,9 +16,9 @@ export const EVIDENCE_62 = GOVERNANCE_62;
 
 export const META = {
   id: 'boundary',
-  chapter: '07',
-  eyebrow: 'CHAPTER 07 · 边界与归途',
-  title: '边界与归途：在狂奔中锚定方向',
+  chapter: '六',
+  eyebrow: '第六章 · 边界与归途',
+  title: '六、边界与归途：从野蛮生长到有"规"可寻',
   originalTitle: null,
   leadHtml:
     '技术不断拓展创作的可能，规则也在为行业建立更加清晰的秩序。',

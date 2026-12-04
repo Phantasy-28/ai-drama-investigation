@@ -15,9 +15,9 @@
 
 export const META = {
   id: 'intake',
-  chapter: '',
-  eyebrow: 'Case Intake · 案件导览',
-  title: '报案：AI短剧换脸侵权案',
+  chapter: '一',
+  eyebrow: '第一章 · 案件导览',
+  title: '一、一张脸，演了一部她不知道的戏',
   lead: '',
 };
 

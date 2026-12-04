@@ -8,17 +8,17 @@
 
 export const META = {
   id: 'spring',
-  chapter: '04',
-  eyebrow: 'CHAPTER 04 · 内容春天',
-  title: 'AI 短剧的内容春天 · 产能的狂飙',
+  chapter: '三',
+  eyebrow: '第三章 · 产能',
+  title: '三、狂飙的产能：被AI改写的生产逻辑',
   originalTitle: null,
   lead: null,
 };
 
 export const CREATOR = {
   id: 'creator',
-  chapter: '04',
-  eyebrow: 'CHAPTER 04 · 线索三',
+  chapter: '四',
+  eyebrow: '4.4 创作者的劳动困境',
   title: '被挤压的创作者：技术红利下的劳动困境',
   leadHtml:
     '当AI进入短剧生产流水线，对身处生产一线的创作者而言，他们正面临怎样的生存处境？',
@@ -104,8 +104,8 @@ export const CREATOR = {
 
 export const CAPACITY = {
   id: 'capacity',
-  chapter: '05',
-  eyebrow: 'CHAPTER 05 · 线索四',
+  chapter: '三',
+  eyebrow: '3 产能 · 六项指标',
   title: '狂飙的产能：被 AI 改写的生产逻辑',
   leadHtml:
     '被 AI 改写的生产逻辑：<br>当剧本、分镜、画面与配音进入AI辅助生产流程，一部短剧的诞生就此加速。',

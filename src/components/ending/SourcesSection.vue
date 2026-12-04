@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import PaperCard from '@/components/design/PaperCard.vue'
+import SectionHead from '@/components/ui/SectionHead.vue'
 import {
   SOURCE_CATEGORIES,
   SOURCE_CREDIT,
@@ -110,13 +111,26 @@ const notes = computed(() => SOURCE_NOTES.flatMap(splitNoteParagraphs))
     :data-link-count="SOURCE_LINK_COUNT"
     :data-unique-link-count="SOURCE_UNIQUE_LINK_COUNT"
   >
+    <SectionHead
+      heading-id="sources-section-title"
+      no="八"
+      kicker="8 数据清单"
+      title="八、数据清单"
+    />
+
     <PaperCard as="div" class="sources__sheet" tone="paper">
       <h2 id="sources-title" class="sources__title">{{ SOURCES_TITLE }}</h2>
       <p class="src-hint" v-html="hintHtml"></p>
 
       <div class="src-grid">
-        <div v-for="category in categories" :key="category.id" class="src-col">
-          <h3 class="src-col__title">{{ category.title }}</h3>
+        <div
+          v-for="(category, index) in categories"
+          :key="category.id"
+          class="src-col"
+        >
+          <h3 class="src-col__title">
+            8.{{ index + 1 }} {{ category.title.replace(/^[一二三四五六七八九十]+、/, '') }}
+          </h3>
           <ul class="src-list">
             <li
               v-for="item in category.items"
@@ -219,7 +233,7 @@ html[data-scene-mode="1"] .sources {
   padding-left: 0.7rem;
   border-left: 3px solid var(--alert);
   color: var(--ink);
-  font-size: var(--text-md);
+  font-size: clamp(1.18rem, 1.04rem + 0.5vw, 1.42rem);
   font-weight: 600;
   letter-spacing: 0.1em;
   line-height: 1.5;

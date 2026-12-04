@@ -1,5 +1,6 @@
 <script setup>
 import SectionHead from '@/components/ui/SectionHead.vue'
+import SectionSubhead from '@/components/ui/SectionSubhead.vue'
 import PaperCard from '@/components/design/PaperCard.vue'
 import Pin3D from '@/components/design/Pin3D.vue'
 import QualityCarousel from '@/components/chapters/quality/QualityCarousel.vue'
@@ -39,7 +40,14 @@ import { META, RETENTION } from '@/data/chapters/quality.js'
         <p v-if="META.leadHint" class="quality-lead-hint">{{ META.leadHint }}</p>
       </div>
 
+      <SectionSubhead no="5.1" title="【互动】破亿片单：16 部 AI 短剧跑出电影级质感" />
+
       <QualityCarousel />
+
+      <SectionSubhead
+        no="5.2"
+        title="【互动】精品化与互动化：海外付费订户留存不输真人剧"
+      />
 
       <section
         id="quality-retention"

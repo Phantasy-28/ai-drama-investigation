@@ -9,9 +9,9 @@
 
 export const META = {
   id: 'vulgar',
-  chapter: '02',
-  eyebrow: 'CHAPTER 02 · AI短剧“低俗化”',
-  title: 'AI 短剧的侵权温床 · 低俗化内容',
+  chapter: '四',
+  eyebrow: '4.2 低俗化',
+  title: '四、高产的代价：内容生态、观众倦怠与创作者困境',
   originalTitle: null,
 };
 

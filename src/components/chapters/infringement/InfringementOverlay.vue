@@ -58,7 +58,7 @@ const titleId = computed(
   () => `infringement-overlay-title-${props.card || 'none'}`,
 )
 const doneLabel = computed(() =>
-  props.allDone ? '前往低俗化' : '返回到上一幕',
+  props.allDone ? '前往产能章节' : '返回到上一幕',
 )
 const doneAnnouncement = computed(() =>
   cardMeta.value ? `${cardMeta.value.state.done}，${doneLabel.value}` : '',
@@ -87,11 +87,11 @@ function handleComplete() {
 
 function handleDoneAction() {
   if (!cardMeta.value) return
-  // 三卡全部完成才推进到低俗化；否则只关闭子幕，回到三选一 hub。
+  // 三卡全部完成才推进到产能；否则只关闭子幕，回到三选一 hub。
   if (props.allDone) {
     // 显式推进；scene store 的转场守卫若暂时拒绝（正在换幕），
     // 保持子幕打开，访问者可以再点一次，避免“点了没反应又关掉”。
-    if (!goToNext('vulgar')) return
+    if (!goToNext('capacity')) return
   }
   requestClose()
 }

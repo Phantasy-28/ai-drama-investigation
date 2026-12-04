@@ -184,7 +184,7 @@ function openOverlay(id, trigger) {
 
 /** hub 书法句下方的显式推进；只在三卡全部完成后渲染。 */
 function goVulgar() {
-  goToNext('vulgar')
+  goToNext('capacity')
 }
 
 /* ------------------------------------------------------------------ */
@@ -396,7 +396,7 @@ onBeforeUnmount(() => {
 
         <div v-if="allDone" class="hub-next">
           <button type="button" class="hub-next__btn" @click="goVulgar">
-            <span class="hub-next__label">前往低俗化章节</span>
+            <span class="hub-next__label">前往产能章节</span>
             <span class="hub-next__arrow" aria-hidden="true">→</span>
           </button>
         </div>
@@ -705,7 +705,7 @@ onBeforeUnmount(() => {
 
 .hub-card__title {
   font-family: var(--font-serif);
-  font-size: clamp(1.2rem, 1.02rem + 0.55vw, 1.5rem);
+  font-size: clamp(1.3rem, 1.08rem + 0.6vw, 1.62rem);
   font-weight: 600;
   letter-spacing: 0.01em;
   line-height: 1.32;

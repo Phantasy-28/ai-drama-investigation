@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ThemeToggle from '@/components/layout/ThemeToggle.vue'
-import { SCENE_META } from '@/data/scenes.js'
+import { SCENE_META, NAV_SECTIONS } from '@/data/scenes.js'
 import { useFocusTrap } from '@/composables/useFocusTrap.js'
 import { useScrollLock } from '@/composables/useScrollLock.js'
 import { current, goTo, isTransitioning, isVisited } from '@/stores/scene.js'
@@ -16,7 +16,7 @@ import { current, goTo, isTransitioning, isVisited } from '@/stores/scene.js'
  * 移动端：左缘圆钮打开全屏抽屉，Esc / 遮罩关闭，无 hover。
  */
 
-const NAV_ITEMS = SCENE_META.filter((scene) => scene.showNav)
+const SCENE_BY_ID = Object.fromEntries(SCENE_META.map((scene) => [scene.id, scene]))
 
 const railRef = ref(null)
 const panelRef = ref(null)
@@ -29,6 +29,18 @@ const lockTipId = ref('')
 const currentMeta = computed(
   () => SCENE_META.find((scene) => scene.id === current.value) || SCENE_META[0],
 )
+const currentSection = computed(
+  () => NAV_SECTIONS.find((section) => section.sceneId === current.value) ||
+    NAV_SECTIONS.find((section) =>
+      ['contentEcology', 'vulgar', 'audience', 'creator'].includes(current.value) &&
+      section.id === 'four',
+    ) ||
+    NAV_SECTIONS.find((section) =>
+      ['board', 'ending'].includes(current.value) && section.id === 'seven',
+    ) ||
+    null,
+)
+const currentLabel = computed(() => currentSection.value?.short || currentMeta.value?.navLabel || '')
 
 const { lock, unlock } = useScrollLock()
 const { deactivate } = useFocusTrap(panelRef, {
@@ -164,6 +176,11 @@ function choose(scene) {
   }
 }
 
+function chooseSection(section) {
+  const scene = SCENE_BY_ID[section?.sceneId]
+  if (scene) choose(scene)
+}
+
 function handleWindowKeydown(event) {
   if (event.key !== 'Escape') return
   if (!open.value || compact.value) return
@@ -247,31 +264,37 @@ onBeforeUnmount(() => {
       <span class="scene-nav__rail-line" aria-hidden="true"></span>
 
       <button
-        v-for="scene in NAV_ITEMS"
-        :key="scene.id"
+        v-for="section in NAV_SECTIONS"
+        :key="section.id"
         type="button"
         class="scene-nav__dot-item"
         :class="{
-          'is-current': current === scene.id,
-          'is-visited': isVisited(scene.id),
-          'is-locked': !isVisited(scene.id),
-          'is-shaking': shakeId === scene.id,
+          'is-current': currentSection?.id === section.id,
+          'is-visited': isVisited(section.sceneId),
+          'is-locked': !isVisited(section.sceneId),
+          'is-shaking': shakeId === section.sceneId,
         }"
         :aria-label="
-          current === scene.id
-            ? `当前：${scene.navLabel}`
-            : isVisited(scene.id)
-              ? `前往${scene.navLabel}`
-              : '未解锁场景'
+          currentSection?.id === section.id
+            ? `当前：${section.short}`
+            : isVisited(section.sceneId)
+              ? `前往${section.short}`
+              : '未解锁章节'
         "
-        :aria-current="current === scene.id ? 'step' : undefined"
-        @click="choose(scene)"
+        :aria-current="currentSection?.id === section.id ? 'step' : undefined"
+        @click="chooseSection(section)"
       >
         <span class="scene-nav__dot" aria-hidden="true"></span>
-        <span v-if="current === scene.id" class="scene-nav__current-label">
-          {{ scene.navLabel }}
+        <span v-if="currentSection?.id === section.id" class="scene-nav__current-label">
+          {{ section.short }}
         </span>
-        <span v-if="lockTipId === scene.id && !open" class="scene-nav__tip" role="status">???</span>
+        <span
+          v-if="lockTipId === section.sceneId && !open"
+          class="scene-nav__tip"
+          role="status"
+        >
+          ???
+        </span>
       </button>
     </nav>
 
@@ -307,28 +330,43 @@ onBeforeUnmount(() => {
           </button>
         </header>
 
-        <nav class="scene-nav__list-wrap" aria-label="主幕列表">
+        <nav class="scene-nav__list-wrap" aria-label="八节目录">
           <ol class="scene-nav__list">
-            <li v-for="scene in NAV_ITEMS" :key="scene.id" class="scene-nav__row">
+            <li
+              v-for="section in NAV_SECTIONS"
+              :key="section.id"
+              class="scene-nav__row"
+            >
               <button
                 type="button"
                 class="scene-nav__item"
                 :class="{
-                  'is-current': current === scene.id,
-                  'is-visited': isVisited(scene.id),
-                  'is-locked': !isVisited(scene.id),
-                  'is-shaking': shakeId === scene.id,
+                  'is-current': currentSection?.id === section.id,
+                  'is-visited': isVisited(section.sceneId),
+                  'is-locked': !isVisited(section.sceneId),
+                  'is-shaking': shakeId === section.sceneId,
                 }"
-                :aria-current="current === scene.id ? 'step' : undefined"
-                :aria-disabled="!isVisited(scene.id) ? 'true' : undefined"
-                @click="choose(scene)"
+                :aria-current="currentSection?.id === section.id ? 'step' : undefined"
+                :aria-disabled="!isVisited(section.sceneId) ? 'true' : undefined"
+                @click="chooseSection(section)"
               >
                 <span class="scene-nav__item-dot" aria-hidden="true"></span>
                 <span class="scene-nav__label">
-                  {{ isVisited(scene.id) ? scene.navLabel : '???' }}
+                  {{ isVisited(section.sceneId) ? section.label : '???' }}
                 </span>
-                <span v-if="current === scene.id" class="scene-nav__badge">当前</span>
-                <span v-if="lockTipId === scene.id" class="scene-nav__tip" role="status">???</span>
+                <span
+                  v-if="currentSection?.id === section.id"
+                  class="scene-nav__badge"
+                >
+                  当前
+                </span>
+                <span
+                  v-if="lockTipId === section.sceneId"
+                  class="scene-nav__tip"
+                  role="status"
+                >
+                  ???
+                </span>
               </button>
             </li>
           </ol>
@@ -358,7 +396,7 @@ onBeforeUnmount(() => {
     </button>
 
     <p class="sr-only" aria-live="polite">
-      {{ currentMeta ? `当前场景：${currentMeta.navLabel}` : '' }}
+      {{ currentLabel ? `当前章节：${currentLabel}` : '' }}
     </p>
   </aside>
 </template>

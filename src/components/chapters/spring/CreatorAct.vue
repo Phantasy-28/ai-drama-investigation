@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import PinBar from '@/components/layout/PinBar.vue'
+import SectionSubhead from '@/components/ui/SectionSubhead.vue'
 import PaperCard from '@/components/design/PaperCard.vue'
 import Pin3D from '@/components/design/Pin3D.vue'
 import RichText from '@/components/chapters/spring/RichText.vue'
@@ -10,7 +11,7 @@ import ScriptGuaranteeChart from '@/components/chapters/spring/ScriptGuaranteeCh
 import EditorQuoteChart from '@/components/chapters/spring/EditorQuoteChart.vue'
 import ScriptRangeChart from '@/components/chapters/spring/ScriptRangeChart.vue'
 import HiringSkillsChart from '@/components/chapters/spring/HiringSkillsChart.vue'
-import { CREATOR, META } from '@/data/chapters/spring.js'
+import { CREATOR } from '@/data/chapters/spring.js'
 
 /**
  * 04 · 子幕一：被挤压的创作者（原 ch4）。
@@ -24,6 +25,8 @@ import { CREATOR, META } from '@/data/chapters/spring.js'
 const nextHref = computed(() =>
   CREATOR.nextLead.anchor ? `#${CREATOR.nextLead.anchor}` : CREATOR.nextLead.href,
 )
+
+const SECTION_TITLE = '四、高产的代价：内容生态、观众倦怠与创作者困境'
 </script>
 
 <template>
@@ -36,11 +39,13 @@ const nextHref = computed(() =>
     <div class="act-inner">
       <header class="act-head">
         <span class="section-folio act-folio" aria-hidden="true">{{ CREATOR.chapter }}</span>
-        <h2 class="act-umbrella">{{ META.title }}</h2>
+        <h2 class="act-umbrella">{{ SECTION_TITLE }}</h2>
         <p class="act-head__eyebrow">{{ CREATOR.eyebrow }}</p>
         <h3 id="creator-title" class="act-head__title">{{ CREATOR.title }}</h3>
         <RichText class="act-head__lead" :html="CREATOR.leadHtml" />
       </header>
+
+      <SectionSubhead no="4.4" title="创作者的劳动困境：岗位减少，重新被定义的创作价值" />
 
       <PaperCard
         as="figure"

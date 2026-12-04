@@ -11,9 +11,9 @@
 
 export const META = {
   id: 'quality',
-  chapter: '06',
-  eyebrow: 'CHAPTER 06 · 高质量内容',
-  title: '破亿突围：AI短剧的高质量时代',
+  chapter: '五',
+  eyebrow: '第五章 · 高质量内容',
+  title: '五、破亿突围：AI短剧的高质量样本',
   lead: '摒弃噱头，回归内容本质。以下破亿播放的AI短剧，正以电影级的质感、扎实的剧本与富有张力的情节，证明AI不仅是生产力工具，更是优质内容的放大器。',
   leadHint: '请看下方爆款案例实证',
 };

@@ -1,4 +1,6 @@
 <script setup>
+import SectionHead from '@/components/ui/SectionHead.vue'
+import SectionSubhead from '@/components/ui/SectionSubhead.vue'
 import { VERDICT } from '@/data/ending.js'
 
 /**
@@ -20,6 +22,13 @@ import { VERDICT } from '@/data/ending.js'
     aria-label="结案陈词"
     data-chapter="ending"
   >
+    <SectionHead
+      heading-id="ending-title"
+      no="七"
+      kicker="7.2 结案陈词"
+      title="七、结语"
+    />
+    <SectionSubhead no="7.2" title="结案陈词：AI 不是洪水猛兽，滥用与滞后才是" />
     <div class="ending">
       <div class="verdict">
         <p class="verdict-ornament">{{ VERDICT.ornament }}</p>

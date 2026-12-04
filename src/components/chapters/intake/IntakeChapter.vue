@@ -1,6 +1,7 @@
 <script setup>
 import { nextTick, ref } from 'vue'
 import ChapterShell from '@/components/layout/ChapterShell.vue'
+import SectionSubhead from '@/components/ui/SectionSubhead.vue'
 import IntakeEvidence from '@/components/chapters/intake/IntakeEvidence.vue'
 import CourtroomExperience from '@/components/chapters/intake/CourtroomExperience.vue'
 import { useSceneNav } from '@/composables/useSceneNav.js'
@@ -96,6 +97,7 @@ function handleNext() {
     </template>
 
     <div class="intake">
+      <SectionSubhead no="1.1" title="【互动】角色扮演：穿上法袍，体验一场法庭宣判" />
       <!-- 庭审入口提前：先穿上法袍，再读报告 -->
       <section class="court-entry reveal" aria-labelledby="intake-court-title">
         <h3 id="intake-court-title" class="court-entry__title">
@@ -120,6 +122,7 @@ function handleNext() {
       </section>
 
       <!-- 旧报告标题：现在排在庭审入口之后 -->
+      <SectionSubhead no="1.2" title="案情陈述：一张 38 个赞的汉服照，成了短剧里的反派「何掌柜」" />
       <header ref="reportHeadRef" class="report reveal">
         <h3 id="intake-report-title" class="report__title">{{ REPORT.title }}</h3>
         <p class="report__lead">{{ REPORT.lead }}</p>
@@ -152,6 +155,7 @@ function handleNext() {
           class="evidence"
           aria-labelledby="intake-evidence-title"
         >
+          <SectionSubhead no="1.3" title="证物 1-1：一张脸被「偷走」的三格分镜" />
           <p class="evidence__eyebrow">{{ EVIDENCE_1.eyebrow }}</p>
           <p class="evidence__lead">{{ EVIDENCE_1.lead }}</p>
           <h5 id="intake-evidence-title" class="evidence__title">
@@ -167,6 +171,7 @@ function handleNext() {
       </article>
 
       <!-- 证物之后的正文：逐段保留原文 -->
+      <SectionSubhead no="1.4" title="维权之难：难不在发现侵权，而在证明侵权" />
       <div class="followup reveal">
         <p
           v-for="(paragraph, index) in FOLLOWUP"

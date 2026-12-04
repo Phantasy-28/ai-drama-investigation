@@ -9,7 +9,8 @@ import HeroSection from '@/components/cover/HeroSection.vue'
 import IntakeChapter from '@/components/chapters/intake/IntakeChapter.vue'
 import HomogeneousChapter from '@/components/chapters/infringement/HomogeneousChapter.vue'
 import VulgarChapter from '@/components/chapters/infringement/VulgarChapter.vue'
-import PleasureChapter from '@/components/chapters/pleasure/PleasureChapter.vue'
+import ContentEcology from '@/components/chapters/pleasure/ContentEcology.vue'
+import Audience from '@/components/chapters/pleasure/Audience.vue'
 import CreatorAct from '@/components/chapters/spring/CreatorAct.vue'
 import CapacityAct from '@/components/chapters/spring/CapacityAct.vue'
 import QualityChapter from '@/components/chapters/quality/QualityChapter.vue'
@@ -28,10 +29,11 @@ const SCENE_COMPONENTS = {
   hero: HeroSection,
   intake: IntakeChapter,
   homogeneous: HomogeneousChapter,
-  vulgar: VulgarChapter,
-  pleasure: PleasureChapter,
-  creator: CreatorAct,
   capacity: CapacityAct,
+  contentEcology: ContentEcology,
+  vulgar: VulgarChapter,
+  audience: Audience,
+  creator: CreatorAct,
   quality: QualityChapter,
   boundary: BoundaryChapter,
   board: EvidenceBoard,
