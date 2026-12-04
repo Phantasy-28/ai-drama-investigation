@@ -15,7 +15,6 @@ import CapacityAct from '@/components/chapters/spring/CapacityAct.vue'
 import QualityChapter from '@/components/chapters/quality/QualityChapter.vue'
 import BoundaryChapter from '@/components/chapters/boundary/BoundaryChapter.vue'
 import EvidenceBoard from '@/components/board/EvidenceBoard.vue'
-import EndingSection from '@/components/ending/EndingSection.vue'
 import SourcesSection from '@/components/ending/SourcesSection.vue'
 
 import { SCENE_META } from '@/data/scenes.js'
@@ -35,7 +34,6 @@ const SCENE_COMPONENTS = {
   quality: QualityChapter,
   boundary: BoundaryChapter,
   board: EvidenceBoard,
-  ending: EndingSection,
   sources: SourcesSection,
 }
 

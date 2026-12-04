@@ -730,7 +730,7 @@ onBeforeUnmount(() => {
   margin-top: 0.55rem;
   color: var(--ink);
   font-family: var(--font-serif);
-  font-size: clamp(1.08rem, 1rem + 0.35vw, 1.28rem);
+  font-size: clamp(1.22rem, 1.08rem + 0.5vw, 1.48rem);
   font-weight: 600;
   line-height: 1.55;
 }

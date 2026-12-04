@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import SectionHead from '@/components/ui/SectionHead.vue'
 import Pin3D from '@/components/design/Pin3D.vue'
+import EndingSection from '@/components/ending/EndingSection.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion.js'
 import { media } from '@/assets/media.js'
 import { BOARD_COPY, BOARD_GROUPS, BOARD_SVG, CLUES, INTAKE_CARD, THREADS } from '@/data/board.js'
@@ -267,7 +268,6 @@ onBeforeUnmount(() => {
         class="eb-head"
         heading-id="board-title"
         no="八"
-        kicker="互动 · 拼板"
         title="八、结语"
       />
 
@@ -421,6 +421,8 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </div>
+
+    <EndingSection embedded />
   </section>
 </template>
 
@@ -436,7 +438,7 @@ html[data-scene-mode="1"] .board-final {
 
 .board-wrap {
   width: min(100%, var(--content-max));
-  margin-inline: auto;
+  margin-inline: 0;
 }
 
 .eb-head {

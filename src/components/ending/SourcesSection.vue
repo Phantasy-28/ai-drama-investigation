@@ -114,7 +114,6 @@ const notes = computed(() => SOURCE_NOTES.flatMap(splitNoteParagraphs))
     <SectionHead
       heading-id="sources-section-title"
       no="九"
-      kicker="9 数据清单"
       title="九、数据清单"
     />
 

@@ -53,7 +53,6 @@ const closingHtml = computed(() => sanitizeRich(CLOSING.html))
     <SectionHead
       heading-id="boundary-title"
       :no="META.chapter"
-      :kicker="META.eyebrow"
       :title="META.title"
       :lead="META.leadText"
     />

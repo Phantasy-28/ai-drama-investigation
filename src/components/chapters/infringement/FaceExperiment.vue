@@ -350,10 +350,11 @@ onBeforeUnmount(clearTimers)
 
 .face-experiment__evidence {
   color: var(--gold);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  line-height: 1.7;
+  font-family: var(--font-serif);
+  font-size: clamp(1.12rem, 1.02rem + 0.35vw, 1.38rem);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.6;
 }
 
 .face-experiment__lead {

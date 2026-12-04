@@ -35,7 +35,7 @@ export const CARDS = [
     eyebrow: null,
     evidenceNo: '证物2',
     anchor: 'ev22',
-    evidenceTitle: '证物2互动实验·「千篇一律的面孔」：热门AI短剧主角面孔趋同实验',
+    evidenceTitle: '证物2｜互动实验·「千篇一律的面孔」：热门AI短剧主角面孔趋同实验',
     state: CARD_STATE,
     paragraphs: [
       {
@@ -65,7 +65,7 @@ export const CARDS = [
     eyebrow: '（2）被克隆的声音',
     evidenceNo: '证物3',
     anchor: 'ev23',
-    evidenceTitle: '证物3互动实验·「以假乱真的声音」：真人演员声音与AI克隆声音对比',
+    evidenceTitle: '证物3｜互动实验·「以假乱真的声音」：真人演员声音与AI克隆声音对比',
     state: CARD_STATE,
     paragraphs: [
       {
@@ -99,7 +99,7 @@ export const CARDS = [
     eyebrow: '（3）被打劫的创意',
     evidenceNo: '证物4',
     anchor: 'ev24',
-    evidenceTitle: '证物4互动实验·「处处相似的情节」·AI短剧与小说的情节鉴定',
+    evidenceTitle: '证物4｜互动实验·「处处相似的情节」·AI短剧与小说的情节鉴定',
     state: CARD_STATE,
     paragraphs: [
       {

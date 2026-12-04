@@ -277,6 +277,7 @@ onBeforeUnmount(() => {
     <SceneFooter
       v-if="showFooter && scene"
       :key="`footer-${scene.id}`"
+      :current="scene.id"
       :pin-group="scene.pinGroup || ''"
       :force-pinned="Boolean(scene.forcePinned)"
       :next="scene.next"
@@ -305,6 +306,10 @@ onBeforeUnmount(() => {
 
 .scene-stage.is-bare {
   --scene-footer-space: 0rem;
+}
+
+.scene-stage.is-bare.has-footer {
+  --scene-footer-space: clamp(7rem, 13vh, 9rem);
 }
 
 /* 桌面指针光斑：很轻的环境光，不覆盖正文，也不参与点击。 */
@@ -436,6 +441,8 @@ html[data-theme="light"] .scene-stage::before {
 .scene-stage__scene :deep(.pleasure-next),
 .scene-stage__scene :deep(.vulgar-next),
 .scene-stage__scene :deep(.intake-cta),
+.scene-stage__scene :deep(.intake-next),
+.scene-stage__scene :deep(.hub-next),
 .scene-stage__scene :deep(.cta),
 .scene-stage__scene :deep(.hero__hint) {
   display: none !important;

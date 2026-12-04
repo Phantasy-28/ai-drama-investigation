@@ -425,7 +425,7 @@ onBeforeUnmount(() => {
 .vt-title {
   max-width: 100%;
   color: var(--ink);
-  font-size: clamp(1.05rem, 0.98rem + 0.5vw, 1.35rem);
+  font-size: clamp(1.22rem, 1.08rem + 0.55vw, 1.55rem);
   font-weight: 600;
   line-height: 1.55;
   letter-spacing: 0.01em;

@@ -40,7 +40,6 @@ const SECTION_TITLE = '五、高产的代价：内容生态、观众倦怠与创
       <header class="act-head">
         <span class="section-folio act-folio" aria-hidden="true">{{ CREATOR.chapter }}</span>
         <h2 class="act-umbrella">{{ SECTION_TITLE }}</h2>
-        <p class="act-head__eyebrow">{{ CREATOR.eyebrow }}</p>
         <h3 id="creator-title" class="act-head__title">{{ CREATOR.title }}</h3>
         <RichText class="act-head__lead" :html="CREATOR.leadHtml" />
       </header>
@@ -157,7 +156,7 @@ html[data-scene-mode="1"] .creator-act {
   flex-direction: column;
   gap: clamp(2.2rem, 4.2vw, 3.6rem);
   min-width: 0;
-  margin-inline: auto;
+  margin-inline: 0;
 }
 
 .testimony,
@@ -171,7 +170,7 @@ html[data-scene-mode="1"] .creator-act {
 
 .act-head {
   position: relative;
-  padding-left: clamp(0rem, 1.2vw, 0.9rem);
+  padding-left: 0;
 }
 
 /* 右上角大号章节编号：位置/字号/透明度沿用全局 .section-folio，

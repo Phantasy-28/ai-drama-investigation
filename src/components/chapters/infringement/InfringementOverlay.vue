@@ -58,7 +58,7 @@ const titleId = computed(
   () => `infringement-overlay-title-${props.card || 'none'}`,
 )
 const doneLabel = computed(() =>
-  props.allDone ? '前往产能章节' : '返回到上一幕',
+  props.allDone ? '跳转到下一章' : '返回到上一幕',
 )
 const doneAnnouncement = computed(() =>
   cardMeta.value ? `${cardMeta.value.state.done}，${doneLabel.value}` : '',
@@ -118,10 +118,8 @@ onBeforeUnmount(() => {
       >
         <header class="overlay-head infringement-overlay__head">
           <div class="infringement-overlay__heading">
-            <p class="infringement-overlay__kicker">
-              {{ cardMeta.no }} · {{ cardMeta.evidenceNo }}
-            </p>
             <h2 :id="titleId" class="infringement-overlay__title">
+              <span class="infringement-overlay__no">{{ cardMeta.no }}</span>
               {{ cardMeta.title }}
             </h2>
             <div class="infringement-overlay__tags">
@@ -177,9 +175,6 @@ onBeforeUnmount(() => {
             />
 
             <p class="infringement-overlay__tray-meta">
-              <span class="infringement-overlay__tray-kicker">
-                {{ cardMeta.evidenceNo }}
-              </span>
               <span class="infringement-overlay__tray-title">
                 {{ cardMeta.title }} · {{ cardMeta.tag }}
               </span>
@@ -274,6 +269,14 @@ onBeforeUnmount(() => {
   font-family: var(--font-serif);
   font-size: clamp(1.45rem, 1.15rem + 1.4vw, 2.35rem);
   line-height: 1.24;
+}
+
+.infringement-overlay__no {
+  margin-right: 0.35em;
+  color: var(--gold);
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
 }
 
 .infringement-overlay__tags {

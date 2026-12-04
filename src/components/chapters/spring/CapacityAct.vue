@@ -86,7 +86,6 @@ function toggleWaffle() {
       <header class="act-head">
         <span class="section-folio act-folio" aria-hidden="true">{{ CAPACITY.chapter }}</span>
         <h2 id="capacity-title" class="act-umbrella">{{ META.title }}</h2>
-        <p class="act-head__eyebrow">{{ CAPACITY.eyebrow }}</p>
         <RichText class="act-head__lead" :html="leadHtml" />
       </header>
 
@@ -262,7 +261,7 @@ html[data-scene-mode="1"] .capacity-act {
   flex-direction: column;
   gap: clamp(1.7rem, 3.2vw, 2.7rem);
   min-width: 0;
-  margin-inline: auto;
+  margin-inline: 0;
 }
 
 .live-stage,
@@ -276,7 +275,7 @@ html[data-scene-mode="1"] .capacity-act {
 
 .act-head {
   position: relative;
-  padding-left: clamp(0rem, 1.2vw, 0.9rem);
+  padding-left: 0;
 }
 
 /* 右上角大号章节编号：位置/字号/透明度沿用全局 .section-folio，

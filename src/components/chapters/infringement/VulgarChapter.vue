@@ -58,7 +58,6 @@ const safeCalligraphy = computed(() => sanitizeRich(CALLIGRAPHY.html))
     <SectionHead
       heading-id="vulgar-title"
       :no="META.chapter"
-      :kicker="META.eyebrow"
       :title="META.title"
     />
 

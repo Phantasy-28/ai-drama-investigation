@@ -21,7 +21,6 @@ const SECTION_TITLE = '五、高产的代价：内容生态、观众倦怠与创
     <SectionHead
       heading-id="content-ecology-title"
       no="五"
-      kicker="5.1 内容生态"
       :title="SECTION_TITLE"
     />
     <div class="chapter-body content-ecology__body">

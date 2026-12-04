@@ -20,7 +20,7 @@ export const SCENE_META = Object.freeze([
     next: 'homogeneous',
     footerLabel: '',
     pinGroup: null,
-    showFooter: false,
+    showFooter: true,
     showNav: true,
     bare: true,
   },
@@ -30,7 +30,7 @@ export const SCENE_META = Object.freeze([
     next: 'capacity',
     footerLabel: '',
     pinGroup: null,
-    showFooter: false,
+    showFooter: true,
     showNav: true,
     bare: true,
   },
@@ -96,16 +96,6 @@ export const SCENE_META = Object.freeze([
   },
   {
     id: 'board',
-    navLabel: '八 结语',
-    next: 'ending',
-    footerLabel: '查看结案陈词',
-    pinGroup: null,
-    showFooter: true,
-    showNav: true,
-    bare: false,
-  },
-  {
-    id: 'ending',
     navLabel: '八 结语',
     next: 'sources',
     footerLabel: '查看证据清单',
@@ -182,7 +172,7 @@ export const NAV_SECTIONS = Object.freeze([
     label: '八、结语',
     short: '八 结语',
     sceneId: 'board',
-    sceneIds: ['board', 'ending'],
+    sceneIds: ['board'],
   },
   {
     id: 'nine',
@@ -206,6 +196,7 @@ export const SCENE_HASH_ALIASES = Object.freeze({
   pleasure: 'contentEcology',
   spring: 'capacity',
   audience: 'contentEcology',
+  ending: 'board',
 })
 
 export function isSceneId(id) {

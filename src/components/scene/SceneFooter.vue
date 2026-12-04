@@ -1,9 +1,12 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { isPinned as isGroupPinned } from '@/stores/progress.js'
+import { SCENE_META, NAV_SECTIONS } from '@/data/scenes.js'
 import {
   completeAndGo,
+  goTo,
   isTransitioning,
+  isVisited,
   pinAndGo,
 } from '@/stores/scene.js'
 
@@ -17,6 +20,10 @@ import {
  */
 
 const props = defineProps({
+  current: {
+    type: String,
+    required: true,
+  },
   pinGroup: {
     type: String,
     default: '',
@@ -46,6 +53,24 @@ const props = defineProps({
 const hasPin = computed(() => Boolean(props.pinGroup) || props.forcePinned)
 const pinned = computed(
   () => props.forcePinned || (props.pinGroup ? isGroupPinned(props.pinGroup) : false),
+)
+const currentIndex = computed(() => SCENE_META.findIndex((scene) => scene.id === props.current))
+const previousScene = computed(() =>
+  currentIndex.value > 0 ? SCENE_META[currentIndex.value - 1] : null,
+)
+const currentSection = computed(
+  () => NAV_SECTIONS.find((section) => section.sceneIds?.includes(props.current)) || null,
+)
+const nextSection = computed(
+  () => NAV_SECTIONS.find((section) => section.sceneIds?.includes(props.next)) || null,
+)
+const nextLabel = computed(() =>
+  currentSection.value && nextSection.value && currentSection.value.id === nextSection.value.id
+    ? '跳转到下一幕'
+    : '跳转到下一章',
+)
+const canGoPrevious = computed(
+  () => Boolean(previousScene.value) && isVisited(previousScene.value.id),
 )
 const busy = ref(false)
 const stamping = ref(false)
@@ -133,6 +158,11 @@ function advance() {
   }, 420)
 }
 
+function goPrevious() {
+  if (disabled.value || !previousScene.value) return
+  goTo(previousScene.value.id)
+}
+
 onBeforeUnmount(clearTimers)
 </script>
 
@@ -154,17 +184,30 @@ onBeforeUnmount(clearTimers)
         <span class="scene-footer__state">{{ stateLabel }}</span>
       </div>
 
-      <button
-        type="button"
-        class="scene-footer__btn"
-        :class="{ 'is-pinned': pinned }"
-        :aria-disabled="disabled ? 'true' : undefined"
-        @click="advance"
-      >
-        <span v-if="hasPin" class="scene-footer__pin" aria-hidden="true"></span>
-        <span class="scene-footer__text">{{ buttonLabel }}</span>
-        <span class="scene-footer__arrow" aria-hidden="true">{{ ' →' }}</span>
-      </button>
+      <div class="scene-footer__actions">
+        <button
+          v-if="previousScene"
+          type="button"
+          class="scene-footer__prev"
+          :aria-disabled="(!canGoPrevious || disabled) ? 'true' : undefined"
+          @click="goPrevious"
+        >
+          <span class="scene-footer__arrow" aria-hidden="true">←</span>
+          <span class="scene-footer__text">跳转到上一幕</span>
+        </button>
+
+        <button
+          type="button"
+          class="scene-footer__btn"
+          :class="{ 'is-pinned': pinned }"
+          :aria-disabled="disabled ? 'true' : undefined"
+          @click="advance"
+        >
+          <span v-if="hasPin" class="scene-footer__pin" aria-hidden="true"></span>
+          <span class="scene-footer__text">{{ nextLabel }}</span>
+          <span class="scene-footer__arrow" aria-hidden="true">{{ ' →' }}</span>
+        </button>
+      </div>
 
       <span v-if="hasPin" class="scene-footer__stamp" aria-hidden="true">已钉</span>
       <span v-if="pinGroup" class="scene-footer__fly" aria-hidden="true"></span>
@@ -232,6 +275,53 @@ onBeforeUnmount(clearTimers)
   padding-left: 0.15rem;
   font-family: var(--font-mono);
   line-height: 1.35;
+}
+
+.scene-footer__actions {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  margin-left: auto;
+}
+
+.scene-footer__prev {
+  display: inline-flex;
+  min-height: 2.9rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  border-radius: var(--radius-button, 14px);
+  background: transparent;
+  color: var(--ink-dim);
+  font-family: var(--font-serif);
+  font-size: clamp(0.86rem, 0.8rem + 0.22vw, 0.98rem);
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.scene-footer__prev:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.scene-footer__prev:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--accent));
+  outline-offset: 3px;
+}
+
+.scene-footer__prev[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .scene-footer__kicker {
@@ -452,11 +542,22 @@ onBeforeUnmount(clearTimers)
     display: none;
   }
 
-  .scene-footer__btn {
+  .scene-footer__actions {
     width: 100%;
+  }
+
+  .scene-footer__prev {
+    flex: 0 0 auto;
+    padding-inline: 0.7rem;
+    font-size: 0.82rem;
+  }
+
+  .scene-footer__btn {
+    width: auto;
+    flex: 1 1 auto;
     min-height: 2.75rem;
-    padding-inline: 0.85rem;
-    font-size: 0.92rem;
+    padding-inline: 0.75rem;
+    font-size: 0.88rem;
     letter-spacing: 0.03em;
   }
 

@@ -301,7 +301,6 @@ onBeforeUnmount(() => {
     <SectionHead
       heading-id="homogeneous-title"
       :no="META.chapter"
-      :kicker="META.eyebrow"
       :title="META.title"
     />
 
@@ -362,11 +361,11 @@ onBeforeUnmount(() => {
 
             <span class="hub-card__body">
               <span class="hub-card__head">
-                <span class="hub-card__no">{{ card.no }}</span>
                 <span class="hub-card__tag">{{ card.tag }}</span>
               </span>
-              <span class="hub-card__title">{{ card.title }}</span>
-              <span class="hub-card__meta">{{ card.evidenceNo }}</span>
+              <span class="hub-card__title">
+                <span class="hub-card__no">{{ card.no }}</span> {{ card.title }}
+              </span>
             </span>
 
             <Stamp3D
@@ -396,7 +395,7 @@ onBeforeUnmount(() => {
 
         <div v-if="allDone" class="hub-next">
           <button type="button" class="hub-next__btn" @click="goVulgar">
-            <span class="hub-next__label">前往产能章节</span>
+            <span class="hub-next__label">跳转到下一章</span>
             <span class="hub-next__arrow" aria-hidden="true">→</span>
           </button>
         </div>
@@ -692,7 +691,12 @@ onBeforeUnmount(() => {
 }
 
 .hub-card__no {
+  margin-right: 0.35em;
   color: var(--gold);
+  font-family: var(--font-serif);
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
 }
 
 .hub-card__tag {

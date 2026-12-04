@@ -87,16 +87,13 @@ function handleNext() {
   <ChapterShell
     id="intake"
     :no="META.chapter"
-    :kicker="META.eyebrow"
     :title="META.title"
     :lead="META.lead"
     alt
   >
-    <template #before-title>
-      <p class="intake-alert" role="note">{{ ALERT }}</p>
-    </template>
-
     <div class="intake">
+      <p class="intake-alert" role="note">{{ ALERT }}</p>
+
       <!-- 庭审入口提前：先穿上法袍，再读报告；本互动不单独做标题 -->
       <section class="court-entry reveal" aria-labelledby="intake-court-title">
         <h3 id="intake-court-title" class="court-entry__title">
@@ -153,7 +150,6 @@ function handleNext() {
           class="evidence"
           aria-labelledby="intake-evidence-title"
         >
-          <p class="evidence__eyebrow">{{ EVIDENCE_1.eyebrow }}</p>
           <p class="evidence__lead">{{ EVIDENCE_1.lead }}</p>
           <h5 id="intake-evidence-title" class="evidence__title">
             {{ EVIDENCE_1.title }}
@@ -217,7 +213,7 @@ function handleNext() {
   margin: 0 0 clamp(0.9rem, 2vw, 1.35rem);
   color: var(--ink-dim);
   font-family: var(--font-serif);
-  font-size: var(--text-sm);
+  font-size: clamp(0.98rem, 0.92rem + 0.25vw, 1.12rem);
   font-weight: 400;
   letter-spacing: 0.01em;
   line-height: 1.75;
@@ -608,7 +604,7 @@ function handleNext() {
 @media (max-width: 640px) {
   .intake-alert {
     margin-bottom: 0.8rem;
-    font-size: 0.78rem;
+    font-size: 0.94rem;
     line-height: 1.7;
   }
 

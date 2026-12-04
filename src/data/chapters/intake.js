@@ -67,7 +67,7 @@ export const EVIDENCE_1 = {
   anchor: 'ev21',
   eyebrow: '（1）被偷走的脸',
   lead: '收集的证据记录在这里。',
-  title: '证物 1：取证记录：一张脸被偷走的过程',
+  title: '证物1｜取证记录：一张脸被偷走的过程',
   frames: [
     {
       mediaKey: 'fictionalSelf',

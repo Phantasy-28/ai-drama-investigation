@@ -1,7 +1,12 @@
 <script setup>
-import SectionHead from '@/components/ui/SectionHead.vue'
-import SectionSubhead from '@/components/ui/SectionSubhead.vue'
 import { VERDICT } from '@/data/ending.js'
+
+const props = defineProps({
+  embedded: {
+    type: Boolean,
+    default: false,
+  },
+})
 
 /**
  * EndingSection —— 结案陈词（ending 主幕）。
@@ -19,16 +24,10 @@ import { VERDICT } from '@/data/ending.js'
   <section
     id="ending"
     class="chapter ending-section"
+    :class="{ 'is-embedded': props.embedded }"
     aria-label="结案陈词"
     data-chapter="ending"
   >
-    <SectionHead
-      heading-id="ending-title"
-      no="八"
-      kicker="8.1 结案陈词"
-      title="八、结语"
-    />
-    <SectionSubhead no="8.1" title="结案陈词" />
     <div class="ending">
       <div class="verdict">
         <p class="verdict-ornament">{{ VERDICT.ornament }}</p>
@@ -57,6 +56,12 @@ import { VERDICT } from '@/data/ending.js'
   --doc-line: rgba(122, 96, 52, 0.3);
   --doc-red: #8e1712;
   --doc-red-bright: #b3201f;
+}
+
+.ending-section.is-embedded {
+  padding: 0;
+  border-top: 0;
+  border-radius: 0;
 }
 
 /* 幕式舞台：压缩章节上下留白，让结案纸页更快进入视野（静态阅读保留原节奏） */

@@ -21,7 +21,7 @@ defineProps({
   align-items: baseline;
   gap: 0.55rem 0.8rem;
   width: min(100%, 64rem);
-  margin: clamp(2rem, 4vw, 3rem) auto clamp(1rem, 2vw, 1.35rem);
+  margin: clamp(2rem, 4vw, 3rem) 0 clamp(1rem, 2vw, 1.35rem);
   padding-bottom: 0.55rem;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
   color: var(--ink);
@@ -34,10 +34,10 @@ defineProps({
 
 .section-subhead__no {
   color: color-mix(in srgb, var(--gold) 82%, var(--ink));
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  font-weight: 500;
-  letter-spacing: 0.12em;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
 }
 
 .section-subhead__title {

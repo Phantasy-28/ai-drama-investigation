@@ -22,7 +22,7 @@ export const WASH_CASE = {
 
 export const WASH_COPY = {
   /** 旧卡片元数据仍会读取这个字段，保留以免父级数据变成 undefined。 */
-  evidenceTitle: '证物4互动实验·「处处相似的情节」·AI短剧与小说的情节鉴定',
+  evidenceTitle: '证物4｜互动实验·「处处相似的情节」·AI短剧与小说的情节鉴定',
 
   eyebrow: 'AI 短剧调查 / 01 侵权',
   benchKicker: '洗稿鉴定台 / EVIDENCE REVIEW',

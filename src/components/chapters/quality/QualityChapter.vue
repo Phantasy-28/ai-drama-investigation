@@ -28,7 +28,6 @@ import { META, RETENTION } from '@/data/chapters/quality.js'
     <SectionHead
       heading-id="quality-title"
       :no="META.chapter"
-      :kicker="META.eyebrow"
       :title="META.title"
     />
 
