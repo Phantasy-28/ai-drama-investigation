@@ -156,7 +156,7 @@ html[data-scene-mode="1"] .creator-act {
   flex-direction: column;
   gap: clamp(2.2rem, 4.2vw, 3.6rem);
   min-width: 0;
-  margin-inline: 0;
+  margin-inline: auto;
 }
 
 .testimony,

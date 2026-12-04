@@ -61,6 +61,17 @@ const previousScene = computed(() =>
 const currentSection = computed(
   () => NAV_SECTIONS.find((section) => section.sceneIds?.includes(props.current)) || null,
 )
+const previousSection = computed(
+  () =>
+    NAV_SECTIONS.find((section) => section.sceneIds?.includes(previousScene.value?.id)) ||
+    null,
+)
+const showPrevious = computed(
+  () =>
+    Boolean(previousScene.value) &&
+    Boolean(currentSection.value) &&
+    currentSection.value.id === previousSection.value?.id,
+)
 const nextSection = computed(
   () => NAV_SECTIONS.find((section) => section.sceneIds?.includes(props.next)) || null,
 )
@@ -186,7 +197,7 @@ onBeforeUnmount(clearTimers)
 
       <div class="scene-footer__actions">
         <button
-          v-if="previousScene"
+          v-if="showPrevious"
           type="button"
           class="scene-footer__prev"
           :aria-disabled="(!canGoPrevious || disabled) ? 'true' : undefined"

@@ -261,7 +261,7 @@ html[data-scene-mode="1"] .capacity-act {
   flex-direction: column;
   gap: clamp(1.7rem, 3.2vw, 2.7rem);
   min-width: 0;
-  margin-inline: 0;
+  margin-inline: auto;
 }
 
 .live-stage,

@@ -53,7 +53,7 @@
 
 .chapter-body {
   width: min(100%, var(--content-max));
-  margin-inline: 0;
+  margin-inline: auto;
 }
 
 .chapter-body > * + * {
@@ -123,8 +123,8 @@
 .section-head {
   position: relative;
   width: min(100%, var(--content-max));
-  max-width: 58rem;
-  margin: 0 0 clamp(2.5rem, 5vw, 4.25rem);
+  max-width: none;
+  margin: 0 auto clamp(2.5rem, 5vw, 4.25rem);
 }
 
 .section-kicker {

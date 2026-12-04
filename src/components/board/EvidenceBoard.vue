@@ -438,7 +438,7 @@ html[data-scene-mode="1"] .board-final {
 
 .board-wrap {
   width: min(100%, var(--content-max));
-  margin-inline: 0;
+  margin-inline: auto;
 }
 
 .eb-head {
