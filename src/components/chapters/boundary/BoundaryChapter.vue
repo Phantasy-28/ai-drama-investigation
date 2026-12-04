@@ -74,7 +74,7 @@ const closingHtml = computed(() => sanitizeRich(CLOSING.html))
 
       <SectionSubhead
         no="6.2"
-        title="【互动】专项治理：2026 年两轮，从“低俗与盗版”到“同质化”"
+        title='【互动】专项治理：2026 年两轮，从"低俗与盗版"到"同质化"'
       />
       <TwoRoundsGovernance class="boundary__trg" />
 

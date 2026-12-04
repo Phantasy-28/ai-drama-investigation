@@ -65,7 +65,7 @@ const safeCalligraphy = computed(() => sanitizeRich(CALLIGRAPHY.html))
     <div class="chapter-body vulgar__body">
       <SectionSubhead
         no="4.2"
-        title="【互动】低俗化：比同质化更可怕的“向下沉沦”"
+        title='【互动】低俗化：比同质化更可怕的"向下沉沦"'
       />
       <!-- 标题下新导语：三处加粗 -->
       <!-- eslint-disable-next-line vue/no-v-html -->
