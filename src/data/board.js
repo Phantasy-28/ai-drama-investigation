@@ -29,7 +29,7 @@ export const CLUES = [
     cap: '低俗化内容',
     ar: '1200 / 678',
     x: 19,
-    y: 48,
+    y: 55,
     w: 30,
     rot: -2,
     pin: 1,
