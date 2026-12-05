@@ -2,6 +2,12 @@
   "name": "ai-drama-investigation",
   "version": "1.0.0",
   "private": true,
+  "description": "AI短剧狂飙：一份关于换脸、偷声、洗稿与产能狂飙的互动调查卷宗。",
+  "homepage": "https://aidramainvestigation-d2a3064bf24-1542551984.tcloudbaseapp.com/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Phantasy-28/ai-drama-investigation.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
